@@ -1,0 +1,25 @@
+# B27 静态检查（2026-12-10 14:15:59)
+
+## 1) 源文件中文行数（两个新组件应为 0；页面/测试的数字是既有硬编码，本批新增行见第 2 节）
+85	admin/src/pages/ShipyardOutbound.jsx
+0	admin/src/components/OutboundReverseModal.jsx
+0	admin/src/components/OutboundReversalResolveModal.jsx
+272	admin/src/test/shipyard-outbound.test.jsx
+
+## 2) 新增页面行中的中文残留（应为 0）
+added-CJK-lines: 0
+
+## 3) 可见英文未翻译字面量 grep（应为 0 行，退出码 1）
+exit=1
+
+## 4) eslint
+eslint exit=0
+
+## 5) 未改动共享组件与 App.css（git status 应只有本批路径）
+ M admin/src/i18n/en.json
+ M admin/src/i18n/zh-CN.json
+ M admin/src/pages/ShipyardOutbound.jsx
+ M admin/src/test/shipyard-outbound.test.jsx
+?? admin/src/components/OutboundReversalResolveModal.jsx
+?? admin/src/components/OutboundReverseModal.jsx
+?? docs/evidence/27-F/

@@ -1,0 +1,38 @@
+B28 验收复核（计划会话独立复跑，2026-12-10）
+============================================
+
+一、范围
+git diff --name-only 61da6c9..HEAD → api/、db/、docs/evidence/28/；无 admin/、无 miniprogram/、无新依赖。
+唯一改动的既有测试：api/tests/test_084_shipyard_receipt_migration.py 的 1 处断言
+（原「on_hand > received 必须 CheckViolation」→「on_hand = -1 必须 CheckViolation」），
+原因是 094 把票货约束从 `on_hand >= 0 AND on_hand <= received` 放宽为 `on_hand >= 0`（裁决 D-20）。
+计划会话确认接受该放宽：盘盈必须能落库，另开票货属设计变更。
+
+二、门禁
+- 后端全量：3187 passed, 59 skipped, 11 warnings in 356.23 s（基线 3167/59，+20，与报告一致）。
+
+三、迁移 094（sentry_test 连跑两次）
+run1 exit=0（NOTICE: ix_shipyard_count_line_count already exists）
+run2 exit=0（同上）
+约束核验（sentry_test）：shipyard_cargo_ticket_on_hand_quantity = CHECK (on_hand_quantity >= 0)。
+
+四、Live 端点复核（dev 栈，区域 RCV 内 1 张在库票）
+[OK] GET /inventory/counts → 200 {"items":[],"total":0}
+[OK] GET counts?status=XX → 400 invalid_status
+[OK] POST 建单 → 201，快照 1 行（票货 SY-20261209-4E33A37AA897，账面 5.000）
+[OK] 提交但有空行 → 409 count_lines_incomplete（带 line_ids）
+[OK] 录入 6.000 → 200；提交 → 200
+[OK] 提交后再录入 → 409 count_not_editable
+[OK] 确认 → 200 applied=[{variance:"1.000", on_hand_quantity:"6.000"}]；重复确认 → 409 count_state_conflict
+[OK] 回补盘点（实盘 5.000）→ 确认 200 applied=[{variance:"-1.000", on_hand_quantity:"5.000"}]
+[OK] 取消草稿 → 200；再次取消 → 409 count_state_conflict
+[OK] viewer GET counts → 200（只读放行）；viewer POST 建单 → 403 role_forbidden
+
+五、账实核对
+- 两次确认各写一条 ADJUSTMENT 流水（+1 / -1），票货最终 PARTIAL / on_hand 5.000 / received 5.000，
+  盘盈时 on_hand 6.000 > received 5.000 可落库，证明 D-20 放宽生效。
+- 复核产生的临时盘点单与 ADJUSTMENT 流水已清理（sentry：count_sessions=0、count_lines=0、ledger=0），
+  票货还原 PARTIAL / 5.000。
+
+六、结论
+数字与报告逐项一致；唯一需要计划会话拍板的约束放宽已按 D-20 接受，无返工项。

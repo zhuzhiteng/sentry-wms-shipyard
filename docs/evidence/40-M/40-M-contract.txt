@@ -1,0 +1,60 @@
+B40 · 契约对拍（39 拆票载荷 / 43 收货库位端点）
+日期: 2026-12-11
+
+一、请求体 `splits`（B39 后端 schema）
+api/schemas/shipyard.py:161-177
+    class ReceiptSplitRequest(BaseModel):
+        bin_id: int = Field(..., gt=0)
+        tag_suffixes: list[str] = Field(..., min_length=1, max_length=100)
+        reason: str = Field(..., min_length=1, max_length=500)
+        # reason 与 tag_suffixes 均 strip 后校验
+
+api/schemas/shipyard.py:190
+    splits: list[ReceiptSplitRequest] | None = Field(None, max_length=5)
+
+小程序产出（miniprogram/utils/payload.js buildReceiptConfirmation）
+    splits[].bin_id        <- Number(group.bin_id)      -> 数字（协议 gt=0）
+    splits[].tag_suffixes  <- 本次 scans 中该库位的后缀 -> 必来自本次 pallets
+    splits[].reason        <- 页面「差异原因」trim 后   -> 1..500
+    splits 组数上限        5（页面在提交前拦截，见 receipt.js MAX_SPLIT_GROUPS）
+    未拆票时 body 无 splits 键（逐字节对照见 40-M-payload.txt）
+
+后端校验顺序（api/services/shipyard/ticket_split_service.py:118-225）
+    - 每个 tag_suffix 必须属于本次提交的托盘，且不能跨组重复；
+    - 目标库位必须存在、属于当前仓库、未停用；
+    - 拆票后原票计划量/本次实收都必须 > 0，否则 422 ticket_split_would_empty_source。
+
+二、响应（成功后文案用的字段）
+api/services/shipyard/receipt_service.py:977-1143  _receipt_summary() 顶层键：
+    receipt{...} / pallets / evidence / splits[...] / ticket{...} / manifest{...}
+    （splits 在顶层，不在 receipt 里；页面读 result.splits）
+api/services/shipyard/ticket_split_service.py:438-477  splits_for_receipt()
+    splits[].quantity / pallet_count / bin_code / location_path_snapshot / new_ticket_no
+小程序只用 quantity（汇总「拆到别处 M 件」）与 splits.length（K 个库位）；
+本次共收 N = receipt.received_quantity（原票部分）+ Σsplits[].quantity，不把
+receipt.received_quantity 当作总量（B39 语义）。
+
+三、错误码
+api/services/shipyard/errors.py:76-78   ticket_split_would_empty_source  422
+api/services/shipyard/errors.py:81-83   pallet_validation_failed         422
+api/services/shipyard/errors.py:28-30   shipyard_validation_error        400
+api/services/shipyard/errors.py:180-181 bin_inactive                     409
+api/routes/shipyard/__init__.py:37-44   错误体 {"error": <code>, "message": ...}
+小程序读 error.code（utils/request.js:63-72 已透出），只出两句本地文案：
+    ticket_split_would_empty_source -> 原票不能全部拆走，请留至少 1 件/1 托
+    其余三种                       -> 拆票信息有误，请检查勾选的托盘与库位
+且仅在本次提交带 splits 时启用该分支；后端 message 不上屏（测试覆盖）。
+
+四、收货库位端点（B43）
+api/routes/shipyard/inbound.py:78-98
+    GET /shipyard/inbound/receiving-bins?warehouse_id=<int>
+    权限: inbound 页面键 + 仓库归属校验；非法 warehouse_id -> 400 invalid_warehouse_id
+api/services/shipyard/ticket_move_service.py:58-67 单条库位载荷字段
+    bin_id / bin_code / zone_id / zone_code / zone_name / is_active / location_path
+    location_path = "zone_code / bin_code"
+api/services/shipyard/ticket_move_service.py:125-136
+    只返回启用库位（停用库位与停用库区的库位都不出现）
+
+小程序只消费 bin_id 与 location_path（其余字段忽略），见
+miniprogram/pages/receive/index.js loadReceivingBins()；
+请求路径实际发出：/shipyard/inbound/receiving-bins?warehouse_id=1（测试断言）。

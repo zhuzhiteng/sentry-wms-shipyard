@@ -1,0 +1,927 @@
+commit 6bcad6cbb2e237f8af15250f67dea7ed98400139
+Author: wang <2335060221@st.usst.edu.cn>
+Date:   Fri Dec 11 18:16:34 2026 +0800
+
+    feat(shipyard): 临时存放标记与搬库提示数据（B44）
+
+ api/routes/shipyard/inventory.py                 |  23 +
+ api/schemas/shipyard.py                          |   5 +
+ api/services/shipyard/inventory_query_service.py |  13 +
+ api/services/shipyard/ticket_move_service.py     |  57 ++-
+ api/tests/shipyard/test_receiving_bins.py        |   2 +
+ api/tests/shipyard/test_temporary_storage.py     | 526 +++++++++++++++++++++++
+ api/tests/shipyard/test_ticket_moves.py          |   2 +
+ db/migrations/099_shipyard_temporary_storage.sql |  47 ++
+ db/schema.sql                                    |  19 +-
+ 9 files changed, 685 insertions(+), 9 deletions(-)
+
+commit 6bcad6cbb2e237f8af15250f67dea7ed98400139
+Author: wang <2335060221@st.usst.edu.cn>
+Date:   Fri Dec 11 18:16:34 2026 +0800
+
+    feat(shipyard): 临时存放标记与搬库提示数据（B44）
+
+diff --git a/api/routes/shipyard/inventory.py b/api/routes/shipyard/inventory.py
+index b571d93..92013a7 100644
+--- a/api/routes/shipyard/inventory.py
++++ b/api/routes/shipyard/inventory.py
+@@ -57,6 +57,23 @@ def _optional_int(name: str, code: str) -> tuple[int | None, tuple | None]:
+         return None, _invalid(code)
+ 
+ 
++def _temporary_flag() -> tuple[bool | None, tuple | None]:
++    """Parse the optional ``temporary`` filter (B44 / D-28).
++
++    Absent or blank means "do not filter" -- that is different from
++    ``temporary=false`` (only unmarked tickets).
++    """
++
++    raw = (request.args.get("temporary") or "").strip().lower()
++    if not raw:
++        return None, None
++    if raw in _TRUE_FLAGS:
++        return True, None
++    if raw in _FALSE_FLAGS:
++        return False, None
++    return None, _invalid("invalid_temporary")
++
++
+ @shipyard_bp.get("/inventory/tickets")
+ @require_auth
+ @require_admin_or_page_permission("inventory")
+@@ -94,6 +111,10 @@ def get_inventory_tickets():
+     if error is not None:
+         return error
+ 
++    temporary, error = _temporary_flag()
++    if error is not None:
++        return error
++
+     q = (request.args.get("q") or "").strip() or None
+     ship_no = (request.args.get("ship_no") or "").strip() or None
+ 
+@@ -106,6 +127,7 @@ def get_inventory_tickets():
+             status=status,
+             zone_id=zone_id,
+             bin_id=bin_id,
++            temporary=temporary,
+             limit=limit,
+             offset=offset,
+         )
+@@ -210,5 +232,6 @@ def move_inventory_ticket(ticket_id, validated):
+         bin_id=validated.bin_id,
+         reason=validated.reason,
+         moved_by=g.current_user["username"],
++        temporary=validated.temporary,
+     )
+     return jsonify(payload)
+diff --git a/api/schemas/shipyard.py b/api/schemas/shipyard.py
+index 929e7cf..9a70a47 100644
+--- a/api/schemas/shipyard.py
++++ b/api/schemas/shipyard.py
+@@ -471,10 +471,15 @@ class TicketMoveRequest(BaseModel):
+ 
+     The warehouse is not part of the body: it is derived from the ticket so a
+     caller cannot address a bin of a warehouse it has no access to.
++
++    ``temporary`` (B44 / D-28) is tri-state and defaults to "leave the marker
++    alone": ``true`` marks the ticket as parked temporarily (reason reused as
++    the temporary reason), ``false`` clears the marker.
+     """
+ 
+     bin_id: int = Field(..., gt=0)
+     reason: str = Field(..., min_length=1, max_length=500)
++    temporary: bool | None = None
+ 
+     @field_validator("reason")
+     @classmethod
+diff --git a/api/services/shipyard/inventory_query_service.py b/api/services/shipyard/inventory_query_service.py
+index ecb38cc..20d6f66 100644
+--- a/api/services/shipyard/inventory_query_service.py
++++ b/api/services/shipyard/inventory_query_service.py
+@@ -52,9 +52,12 @@ SELECT t.ticket_id,
+        z.zone_id,
+        z.zone_code,
+        z.zone_name,
++       z.zone_type,
+        b.bin_id,
+        b.bin_code,
+        t.location_path_snapshot,
++       t.temporary_since,
++       t.temporary_reason,
+        t.created_at,
+        (SELECT COUNT(*)::int
+           FROM shipyard_pallet_units p
+@@ -165,6 +168,7 @@ def _ticket_filters(
+     status: str | None,
+     zone_id: int | None,
+     bin_id: int | None,
++    temporary: bool | None = None,
+ ) -> tuple[str, dict[str, Any]]:
+     clauses = ["m.warehouse_id = :warehouse_id", "m.status <> :void_status"]
+     params: dict[str, Any] = {
+@@ -206,6 +210,10 @@ def _ticket_filters(
+     if bin_id is not None:
+         clauses.append("t.assigned_bin_id = :bin_id")
+         params["bin_id"] = bin_id
++    if temporary is True:
++        clauses.append("t.temporary_since IS NOT NULL")
++    elif temporary is False:
++        clauses.append("t.temporary_since IS NULL")
+     return " AND ".join(clauses), params
+ 
+ 
+@@ -233,9 +241,12 @@ def _ticket_payload(row) -> dict[str, Any]:
+         "zone_id": row.zone_id,
+         "zone_code": row.zone_code,
+         "zone_name": row.zone_name,
++        "zone_type": row.zone_type,
+         "bin_id": row.bin_id,
+         "bin_code": row.bin_code,
+         "location_path": row.location_path_snapshot,
++        "temporary_since": _iso(row.temporary_since),
++        "temporary_reason": row.temporary_reason,
+         "created_at": _iso(row.created_at),
+     }
+ 
+@@ -249,6 +260,7 @@ def list_tickets(
+     status: str | None = None,
+     zone_id: int | None = None,
+     bin_id: int | None = None,
++    temporary: bool | None = None,
+     limit: int = _DEFAULT_LIMIT,
+     offset: int = 0,
+ ) -> dict[str, Any]:
+@@ -259,6 +271,7 @@ def list_tickets(
+         status=status,
+         zone_id=zone_id,
+         bin_id=bin_id,
++        temporary=temporary,
+     )
+     total = db.execute(
+         text(
+diff --git a/api/services/shipyard/ticket_move_service.py b/api/services/shipyard/ticket_move_service.py
+index d0f745a..15aec1f 100644
+--- a/api/services/shipyard/ticket_move_service.py
++++ b/api/services/shipyard/ticket_move_service.py
+@@ -32,7 +32,21 @@ MOVE_ALLOWED_STATUSES = (SHIPYARD_TICKET_IN_STOCK, SHIPYARD_TICKET_PARTIAL)
+ 
+ _BIN_COLUMNS = """
+        b.bin_id, b.bin_code, COALESCE(b.is_active, TRUE) AS is_active,
+-       z.zone_id, z.zone_code, z.zone_name
++       z.zone_id, z.zone_code, z.zone_name, z.zone_type
++"""
++
++# Active zone-ship mappings that cover "now", deduplicated and sorted (B44 /
++# D-28). A bin with no live mapping gets an empty array.
++_MAPPED_SHIPS_COLUMN = """
++       ARRAY(
++           SELECT DISTINCT m.ship_no
++             FROM shipyard_zone_ship_mappings m
++            WHERE m.bin_id = b.bin_id
++              AND m.status = 'ACTIVE'
++              AND m.effective_from <= NOW()
++              AND (m.effective_to IS NULL OR m.effective_to > NOW())
++            ORDER BY m.ship_no
++       ) AS mapped_ship_nos
+ """
+ 
+ _MOVE_SELECT = """
+@@ -62,8 +76,10 @@ def _bin_payload(row) -> dict[str, Any]:
+         "zone_id": row.zone_id,
+         "zone_code": row.zone_code,
+         "zone_name": row.zone_name,
++        "zone_type": row.zone_type,
+         "is_active": bool(row.is_active),
+         "location_path": _location_path(row.zone_code, row.bin_code),
++        "mapped_ship_nos": list(row.mapped_ship_nos or []),
+     }
+ 
+ 
+@@ -94,6 +110,8 @@ def _query_bins(
+     query = (
+         "SELECT\n"  # nosec B608
+         + _BIN_COLUMNS
++        + ","
++        + _MAPPED_SHIPS_COLUMN
+         + "  FROM bins b\n"
+         "  JOIN zones z ON z.zone_id = b.zone_id\n"
+         " WHERE b.warehouse_id = :warehouse_id\n"
+@@ -181,8 +199,15 @@ def move_ticket(
+     bin_id: int,
+     reason: str,
+     moved_by: str,
++    temporary: bool | None = None,
+ ) -> dict[str, Any]:
+-    """Relocate one ticket to another active bin of the same warehouse."""
++    """Relocate one ticket to another active bin of the same warehouse.
++
++    ``temporary`` is tri-state (B44 / D-28): ``None`` leaves the temporary
++    marker exactly as it was, ``True`` stamps ``temporary_since``/``reason``,
++    ``False`` clears both. Only the location and the marker change: quantities,
++    ticket status and the stock ledger are untouched.
++    """
+ 
+     ticket = _locked_ticket(
+         db, warehouse_id=warehouse_id, ticket_id=ticket_id
+@@ -223,21 +248,37 @@ def move_ticket(
+             },
+         )
+ 
++    marker_set = ""
++    params: dict[str, Any] = {
++        "bin_id": target.bin_id,
++        "location_path": to_location_path,
++        "ticket_id": ticket_id,
++    }
++    if temporary is True:
++        marker_set = (
++            ",\n               temporary_since = NOW(),"
++            "\n               temporary_reason = :temporary_reason"
++        )
++        params["temporary_reason"] = reason
++    elif temporary is False:
++        marker_set = (
++            ",\n               temporary_since = NULL,"
++            "\n               temporary_reason = NULL"
++        )
++
+     db.execute(
+         text(
+             """
+             UPDATE shipyard_cargo_tickets
+                SET assigned_bin_id = :bin_id,
+                    location_path_snapshot = :location_path,
+-                   updated_at = NOW()
++                   updated_at = NOW()"""
++            + marker_set
++            + """
+              WHERE ticket_id = :ticket_id
+             """
+         ),
+-        {
+-            "bin_id": target.bin_id,
+-            "location_path": to_location_path,
+-            "ticket_id": ticket_id,
+-        },
++        params,
+     )
+     move = db.execute(
+         text(
+diff --git a/api/tests/shipyard/test_receiving_bins.py b/api/tests/shipyard/test_receiving_bins.py
+index 4033bee..b2d5283 100644
+--- a/api/tests/shipyard/test_receiving_bins.py
++++ b/api/tests/shipyard/test_receiving_bins.py
+@@ -131,8 +131,10 @@ def test_receiver_sees_only_active_bins_of_the_requested_warehouse(
+         "zone_id": active["zone_id"],
+         "zone_code": active["zone_code"],
+         "zone_name": active["zone_name"],
++        "zone_type": "STORAGE",
+         "is_active": True,
+         "location_path": f"{active['zone_code']} / {active['bin_code']}",
++        "mapped_ship_nos": [],
+     }
+     ordered = [(item["zone_code"], item["bin_code"]) for item in bins]
+     assert ordered == sorted(ordered)
+diff --git a/api/tests/shipyard/test_temporary_storage.py b/api/tests/shipyard/test_temporary_storage.py
+new file mode 100644
+index 0000000..8680b62
+--- /dev/null
++++ b/api/tests/shipyard/test_temporary_storage.py
+@@ -0,0 +1,526 @@
++"""Temporary storage marker and relocation hints (B44 / D-28).
++
++A ticket can be parked "temporarily" while its home bin is decided. The marker
++is advisory: marking or clearing it must not move stock, change the ticket
++status or write a ledger row. Bin lists also carry the zone type and the ships
++a bin is currently reserved for, so the client can warn before relocating
++cargo into another ship's fixed slot.
++"""
++
++import os
++import uuid
++from pathlib import Path
++
++import psycopg2
++import pytest
++
++from db_test_context import get_raw_connection
++from shipyard.helpers import (
++    confirm_manifest,
++    create_binding,
++    create_zone_mapping,
++    single_line_manifest_bytes,
++    upload_manifest,
++)
++
++BINS_URL = "/api/shipyard/inventory/bins"
++RECEIVING_BINS_URL = "/api/shipyard/inbound/receiving-bins"
++TICKETS_URL = "/api/shipyard/inventory/tickets"
++TICKET_URL = "/api/shipyard/inventory/tickets/{ticket_id}"
++MOVE_URL = "/api/shipyard/inventory/tickets/{ticket_id}/move"
++
++MIGRATION_PATH = (
++    Path(__file__).resolve().parents[3]
++    / "db"
++    / "migrations"
++    / "099_shipyard_temporary_storage.sql"
++)
++SCHEMA_PATH = Path(__file__).resolve().parents[3] / "db" / "schema.sql"
++
++
++def _execute(query, params=None):
++    conn = get_raw_connection()
++    cursor = conn.cursor()
++    cursor.execute(query, params)
++    cursor.close()
++
++
++def _sql(query, params=None):
++    conn = get_raw_connection()
++    cursor = conn.cursor()
++    cursor.execute(query, params)
++    rows = cursor.fetchall()
++    cursor.close()
++    return rows
++
++
++def _create_bin(warehouse_id, *, zone_type="STORAGE", active=True):
++    suffix = uuid.uuid4().hex[:8].upper()
++    zone_code = f"ZT{suffix}"
++    bin_code = f"BT{suffix}"
++    zone_id = _sql(
++        """
++        INSERT INTO zones (warehouse_id, zone_code, zone_name, zone_type)
++        VALUES (%s, %s, %s, %s)
++        RETURNING zone_id
++        """,
++        (warehouse_id, zone_code, f"{zone_code} 区域", zone_type),
++    )[0][0]
++    bin_id = _sql(
++        """
++        INSERT INTO bins
++            (zone_id, warehouse_id, bin_code, bin_barcode, bin_type,
++             is_active, external_id)
++        VALUES (%s, %s, %s, %s, 'Pickable', %s, gen_random_uuid())
++        RETURNING bin_id
++        """,
++        (zone_id, warehouse_id, bin_code, bin_code, active),
++    )[0][0]
++    return {
++        "bin_id": bin_id,
++        "bin_code": bin_code,
++        "zone_id": zone_id,
++        "zone_code": zone_code,
++        "zone_type": zone_type,
++    }
++
++
++def _create_ticket(client, headers, *, quantity=6):
++    ship_no = f"H{uuid.uuid4().hex[:6].upper()}"
++    create_binding(client, headers, ship_no)
++    create_zone_mapping(client, headers, ship_no)
++    preview = upload_manifest(
++        client,
++        headers,
++        single_line_manifest_bytes(
++            ship_no,
++            quantity=quantity,
++            material_code=f"MAT-{uuid.uuid4().hex[:8].upper()}",
++        ),
++        manifest_no=f"IN-B44-{uuid.uuid4().hex[:10]}",
++    )
++    assert preview.status_code == 201, preview.get_json()
++    manifest_id = preview.get_json()["manifest"]["manifest_id"]
++    confirmed = confirm_manifest(client, headers, manifest_id)
++    return confirmed["tickets"][0]
++
++
++def _set_status(ticket_id, status):
++    _execute(
++        """
++        UPDATE shipyard_cargo_tickets
++           SET status = %s,
++               received_quantity = declared_quantity,
++               on_hand_quantity = declared_quantity
++         WHERE ticket_id = %s
++        """,
++        (status, ticket_id),
++    )
++
++
++def _in_stock_ticket(client, headers, *, quantity=6):
++    ticket = _create_ticket(client, headers, quantity=quantity)
++    _set_status(ticket["ticket_id"], "IN_STOCK")
++    return ticket
++
++
++def _move(client, headers, ticket_id, bin_id, *, reason="临时寄放", temporary=None):
++    body = {"bin_id": bin_id, "reason": reason}
++    if temporary is not None:
++        body["temporary"] = temporary
++    return client.post(
++        MOVE_URL.format(ticket_id=ticket_id), json=body, headers=headers
++    )
++
++
++def _ticket_row(ticket_id):
++    return _sql(
++        """
++        SELECT assigned_bin_id, status, on_hand_quantity,
++               temporary_since, temporary_reason
++          FROM shipyard_cargo_tickets
++         WHERE ticket_id = %s
++        """,
++        (ticket_id,),
++    )[0]
++
++
++def _move_count(ticket_id):
++    return _sql(
++        "SELECT COUNT(*) FROM shipyard_ticket_moves WHERE ticket_id = %s",
++        (ticket_id,),
++    )[0][0]
++
++
++def _ledger_count(ticket_id):
++    return _sql(
++        "SELECT COUNT(*) FROM shipyard_stock_ledger WHERE ticket_id = %s",
++        (ticket_id,),
++    )[0][0]
++
++
++def _login(client, username, password):
++    response = client.post(
++        "/api/auth/login",
++        json={"username": username, "password": password},
++    )
++    assert response.status_code == 200, response.get_json()
++    return {"Authorization": f"Bearer {response.get_json()['token']}"}
++
++
++def _create_role_user(client, admin_headers, *, role, page_keys, warehouse_ids):
++    username = f"b44_{uuid.uuid4().hex[:8]}"
++    password = "TempStore2026!"
++    created = client.post(
++        "/api/admin/users",
++        json={
++            "username": username,
++            "password": password,
++            "full_name": username,
++            "role": role,
++            "warehouse_ids": list(warehouse_ids),
++        },
++        headers=admin_headers,
++    )
++    assert created.status_code == 201, created.get_json()
++    permissions = client.put(
++        f"/api/admin/users/{created.get_json()['user_id']}/permissions",
++        json={"page_keys": page_keys},
++        headers=admin_headers,
++    )
++    assert permissions.status_code == 200, permissions.get_json()
++    return _login(client, username, password)
++
++
++def _manager(client, admin_headers, warehouse_ids=(1,)):
++    return _create_role_user(
++        client,
++        admin_headers,
++        role="SHIPYARD_MANAGER",
++        page_keys=["dashboard", "inbound", "inventory"],
++        warehouse_ids=warehouse_ids,
++    )
++
++
++def _bin_entry(client, headers, bin_id, *, url=BINS_URL):
++    response = client.get(f"{url}?warehouse_id=1", headers=headers)
++    assert response.status_code == 200, response.get_json()
++    return next(
++        item for item in response.get_json()["bins"] if item["bin_id"] == bin_id
++    )
++
++
++@pytest.mark.skipif(
++    not os.environ.get("DATABASE_URL"), reason="needs a live database"
++)
++def test_migration_099_is_idempotent_and_adds_the_marker():
++    connection = psycopg2.connect(os.environ["DATABASE_URL"])
++    connection.autocommit = True
++    try:
++        # Both runs must succeed: re-applying the migration is a no-op.
++        migration = MIGRATION_PATH.read_text(encoding="utf-8")
++        connection.cursor().execute(migration)
++        connection.cursor().execute(migration)
++
++        cursor = connection.cursor()
++        cursor.execute(
++            """
++            SELECT column_name, data_type, is_nullable, character_maximum_length
++              FROM information_schema.columns
++             WHERE table_schema = 'public'
++               AND table_name = 'shipyard_cargo_tickets'
++               AND column_name IN ('temporary_since', 'temporary_reason')
++            """
++        )
++        columns = {row[0]: row[1:] for row in cursor.fetchall()}
++        assert columns["temporary_since"] == (
++            "timestamp with time zone",
++            "YES",
++            None,
++        )
++        assert columns["temporary_reason"] == (
++            "character varying",
++            "YES",
++            500,
++        )
++
++        cursor.execute(
++            """
++            SELECT pg_get_constraintdef(oid)
++              FROM pg_constraint
++             WHERE conname = 'shipyard_cargo_ticket_temporary_pair'
++               AND conrelid = 'shipyard_cargo_tickets'::regclass
++            """
++        )
++        definition = cursor.fetchone()[0]
++        assert "temporary_since IS NULL" in definition
++        assert "temporary_reason IS NULL" in definition
++        assert "btrim" in definition
++
++        cursor.execute(
++            """
++            SELECT indexdef
++              FROM pg_indexes
++             WHERE schemaname = 'public'
++               AND indexname = 'ix_shipyard_cargo_ticket_temporary'
++            """
++        )
++        index_def = cursor.fetchone()[0]
++        assert "(temporary_since)" in index_def
++        assert "WHERE (temporary_since IS NOT NULL)" in index_def
++    finally:
++        connection.close()
++
++
++def test_schema_sql_mirrors_migration_099():
++    schema = SCHEMA_PATH.read_text(encoding="utf-8")
++    assert "temporary_since         TIMESTAMPTZ" in schema
++    assert "temporary_reason        VARCHAR(500)" in schema
++    assert "CONSTRAINT shipyard_cargo_ticket_temporary_pair" in schema
++    assert "ix_shipyard_cargo_ticket_temporary" in schema
++    assert "WHERE temporary_since IS NOT NULL" in schema
++
++
++def test_marking_temporary_writes_both_fields_and_leaves_stock_alone(
++    client, auth_headers
++):
++    ticket = _in_stock_ticket(client, auth_headers)
++    target = _create_bin(1)
++    before = _ticket_row(ticket["ticket_id"])
++    ledger_before = _ledger_count(ticket["ticket_id"])
++    assert _move_count(ticket["ticket_id"]) == 0
++
++    response = _move(
++        client,
++        auth_headers,
++        ticket["ticket_id"],
++        target["bin_id"],
++        reason="  等定置确认  ",
++        temporary=True,
++    )
++
++    assert response.status_code == 200, response.get_json()
++    payload = response.get_json()
++    updated = payload["ticket"]
++    assert updated["temporary_since"]
++    assert updated["temporary_reason"] == "等定置确认"
++    assert updated["zone_type"] == "STORAGE"
++
++    row = _ticket_row(ticket["ticket_id"])
++    assert row[0] == target["bin_id"]
++    assert row[3] is not None
++    assert row[4] == "等定置确认"
++
++    # 反证: the marker is metadata only -- status, on-hand and the ledger are
++    # exactly what they were, and the move still wrote a single move row.
++    assert row[1] == before[1]
++    assert row[2] == before[2]
++    assert _ledger_count(ticket["ticket_id"]) == ledger_before
++    assert _move_count(ticket["ticket_id"]) == 1
++
++    detail = client.get(
++        f"{TICKET_URL.format(ticket_id=ticket['ticket_id'])}?warehouse_id=1",
++        headers=auth_headers,
++    )
++    assert detail.status_code == 200
++    assert detail.get_json()["temporary_reason"] == "等定置确认"
++
++
++def test_temporary_false_clears_the_marker(client, auth_headers):
++    ticket = _in_stock_ticket(client, auth_headers)
++    first = _create_bin(1)
++    second = _create_bin(1)
++    assert (
++        _move(
++            client,
++            auth_headers,
++            ticket["ticket_id"],
++            first["bin_id"],
++            temporary=True,
++        ).status_code
++        == 200
++    )
++
++    response = _move(
++        client, auth_headers, ticket["ticket_id"], second["bin_id"], temporary=False
++    )
++
++    assert response.status_code == 200, response.get_json()
++    assert response.get_json()["ticket"]["temporary_since"] is None
++    assert response.get_json()["ticket"]["temporary_reason"] is None
++    row = _ticket_row(ticket["ticket_id"])
++    assert row[0] == second["bin_id"]
++    assert row[3] is None
++    assert row[4] is None
++    assert _move_count(ticket["ticket_id"]) == 2
++
++
++def test_omitting_temporary_keeps_an_existing_marker(client, auth_headers):
++    ticket = _in_stock_ticket(client, auth_headers)
++    first = _create_bin(1)
++    second = _create_bin(1)
++    assert (
++        _move(
++            client,
++            auth_headers,
++            ticket["ticket_id"],
++            first["bin_id"],
++            reason="临时寄放",
++            temporary=True,
++        ).status_code
++        == 200
++    )
++    marked = _ticket_row(ticket["ticket_id"])
++
++    response = _move(
++        client, auth_headers, ticket["ticket_id"], second["bin_id"], reason="换个位置"
++    )
++
++    assert response.status_code == 200, response.get_json()
++    row = _ticket_row(ticket["ticket_id"])
++    assert row[3] == marked[3]
++    assert row[4] == "临时寄放"
++    assert response.get_json()["ticket"]["temporary_since"]
++
++
++def test_blank_reason_is_rejected_and_keeps_the_marker(client, auth_headers):
++    ticket = _in_stock_ticket(client, auth_headers)
++    target = _create_bin(1)
++
++    response = _move(
++        client,
++        auth_headers,
++        ticket["ticket_id"],
++        target["bin_id"],
++        reason="   ",
++        temporary=True,
++    )
++
++    assert response.status_code == 400, response.get_json()
++    row = _ticket_row(ticket["ticket_id"])
++    assert row[0] != target["bin_id"]
++    assert row[3] is None
++    assert row[4] is None
++    assert _move_count(ticket["ticket_id"]) == 0
++
++
++def test_ticket_list_filters_by_temporary(client, auth_headers):
++    marked = _in_stock_ticket(client, auth_headers)
++    plain = _in_stock_ticket(client, auth_headers)
++    target = _create_bin(1)
++    assert (
++        _move(
++            client,
++            auth_headers,
++            marked["ticket_id"],
++            target["bin_id"],
++            temporary=True,
++        ).status_code
++        == 200
++    )
++
++    only_temporary = client.get(
++        f"{TICKETS_URL}?warehouse_id=1&temporary=true", headers=auth_headers
++    )
++    assert only_temporary.status_code == 200, only_temporary.get_json()
++    temporary_items = only_temporary.get_json()["items"]
++    temporary_ids = {item["ticket_id"] for item in temporary_items}
++    assert marked["ticket_id"] in temporary_ids
++    assert plain["ticket_id"] not in temporary_ids
++    marked_item = next(
++        item for item in temporary_items if item["ticket_id"] == marked["ticket_id"]
++    )
++    assert marked_item["temporary_reason"] == "临时寄放"
++    assert marked_item["zone_type"] == "STORAGE"
++
++    only_plain = client.get(
++        f"{TICKETS_URL}?warehouse_id=1&temporary=false", headers=auth_headers
++    )
++    assert only_plain.status_code == 200
++    plain_ids = {item["ticket_id"] for item in only_plain.get_json()["items"]}
++    assert plain["ticket_id"] in plain_ids
++    assert marked["ticket_id"] not in plain_ids
++
++    unfiltered = client.get(
++        f"{TICKETS_URL}?warehouse_id=1", headers=auth_headers
++    )
++    assert unfiltered.status_code == 200
++    all_ids = {item["ticket_id"] for item in unfiltered.get_json()["items"]}
++    assert {marked["ticket_id"], plain["ticket_id"]} <= all_ids
++
++
++def test_invalid_temporary_filter_is_rejected(client, auth_headers):
++    response = client.get(
++        f"{TICKETS_URL}?warehouse_id=1&temporary=maybe", headers=auth_headers
++    )
++
++    assert response.status_code == 400, response.get_json()
++    assert response.get_json() == {"error": "invalid_temporary"}
++
++
++def test_bin_lists_expose_zone_type_and_only_live_mapped_ship_nos(
++    client, auth_headers
++):
++    bin_row = _create_bin(1, zone_type="STAGING")
++    suffix = uuid.uuid4().hex[:6].upper()
++    live_ship = f"B44-{suffix}-LIVE"
++    blocked_ship = f"B44-{suffix}-INACTIVE"
++    expired_ship = f"B44-{suffix}-EXPIRED"
++    # A live mapping, an inactive one and one whose window has already closed.
++    _execute(
++        """
++        INSERT INTO shipyard_zone_ship_mappings
++            (bin_id, ship_no, is_primary, status, effective_from, effective_to)
++        VALUES
++            (%s, %s, FALSE, 'ACTIVE', NOW() - INTERVAL '1 day', NULL),
++            (%s, %s, FALSE, 'INACTIVE', NOW() - INTERVAL '1 day', NULL),
++            (%s, %s, FALSE, 'ACTIVE',
++             NOW() - INTERVAL '10 days', NOW() - INTERVAL '1 day')
++        """,
++        (
++            bin_row["bin_id"],
++            live_ship,
++            bin_row["bin_id"],
++            blocked_ship,
++            bin_row["bin_id"],
++            expired_ship,
++        ),
++    )
++
++    for url in (BINS_URL, RECEIVING_BINS_URL):
++        entry = _bin_entry(client, auth_headers, bin_row["bin_id"], url=url)
++        assert entry["zone_type"] == "STAGING"
++        assert entry["mapped_ship_nos"] == [live_ship]
++
++
++def test_temporary_move_keeps_warehouse_and_role_rules(client, auth_headers):
++    ticket = _in_stock_ticket(client, auth_headers)
++    target = _create_bin(2)
++    foreign_manager = _manager(client, auth_headers, warehouse_ids=(2,))
++
++    cross_warehouse = _move(
++        client,
++        foreign_manager,
++        ticket["ticket_id"],
++        target["bin_id"],
++        temporary=True,
++    )
++    assert cross_warehouse.status_code == 403, cross_warehouse.get_json()
++    assert cross_warehouse.get_json()["error"] == "Access denied for this warehouse"
++
++    viewer = _create_role_user(
++        client,
++        auth_headers,
++        role="VIEWER",
++        page_keys=["dashboard", "inbound", "inventory"],
++        warehouse_ids=(1,),
++    )
++    forbidden = _move(
++        client, viewer, ticket["ticket_id"], target["bin_id"], temporary=True
++    )
++    assert forbidden.status_code == 403, forbidden.get_json()
++    assert forbidden.get_json()["error"] == "role_forbidden"
++
++    row = _ticket_row(ticket["ticket_id"])
++    assert row[3] is None
++    assert _move_count(ticket["ticket_id"]) == 0
+diff --git a/api/tests/shipyard/test_ticket_moves.py b/api/tests/shipyard/test_ticket_moves.py
+index 99b8ced..9b4ad21 100644
+--- a/api/tests/shipyard/test_ticket_moves.py
++++ b/api/tests/shipyard/test_ticket_moves.py
+@@ -173,8 +173,10 @@ def test_bin_list_is_warehouse_scoped_and_hides_inactive_bins(
+         "zone_id": active["zone_id"],
+         "zone_code": active["zone_code"],
+         "zone_name": f"{active['zone_code']} 区域",
++        "zone_type": "STORAGE",
+         "is_active": True,
+         "location_path": f"{active['zone_code']} / {active['bin_code']}",
++        "mapped_ship_nos": [],
+     }
+     ordered = [(item["zone_code"], item["bin_code"]) for item in bins]
+     assert ordered == sorted(ordered)
+diff --git a/db/migrations/099_shipyard_temporary_storage.sql b/db/migrations/099_shipyard_temporary_storage.sql
+new file mode 100644
+index 0000000..a6cb559
+--- /dev/null
++++ b/db/migrations/099_shipyard_temporary_storage.sql
+@@ -0,0 +1,47 @@
++-- 099: temporary storage marker on cargo tickets (B44 / D-28). A ticket can be
++-- parked somewhere temporarily while its home bin is decided; the marker is
++-- advisory only (no stock, ledger or status change), so it lives as two
++-- nullable columns next to the put-away location.
++--
++-- Both columns are either empty or set together, and the reason must carry
++-- visible text: an all-blank reason is not a reason.
++--
++-- Re-running this migration must be safe (IF NOT EXISTS everywhere).
++
++SET lock_timeout = '5s';
++SET statement_timeout = '120s';
++
++BEGIN;
++
++ALTER TABLE shipyard_cargo_tickets
++    ADD COLUMN IF NOT EXISTS temporary_since TIMESTAMPTZ,
++    ADD COLUMN IF NOT EXISTS temporary_reason VARCHAR(500);
++
++DO $$
++BEGIN
++    IF NOT EXISTS (
++        SELECT 1
++          FROM pg_constraint
++         WHERE conname = 'shipyard_cargo_ticket_temporary_pair'
++           AND conrelid = 'shipyard_cargo_tickets'::regclass
++    ) THEN
++        ALTER TABLE shipyard_cargo_tickets
++            ADD CONSTRAINT shipyard_cargo_ticket_temporary_pair
++            CHECK (
++                (temporary_since IS NULL AND temporary_reason IS NULL)
++                OR (
++                    temporary_since IS NOT NULL
++                    AND temporary_reason IS NOT NULL
++                    AND btrim(temporary_reason) <> ''
++                )
++            );
++    END IF;
++END $$;
++
++-- Only marked tickets are ever filtered on; a partial index keeps the rest
++-- out of the way.
++CREATE INDEX IF NOT EXISTS ix_shipyard_cargo_ticket_temporary
++    ON shipyard_cargo_tickets (temporary_since)
++    WHERE temporary_since IS NOT NULL;
++
++COMMIT;
+diff --git a/db/schema.sql b/db/schema.sql
+index acd19b5..485ea5a 100644
+--- a/db/schema.sql
++++ b/db/schema.sql
+@@ -2358,6 +2358,10 @@ CREATE TABLE IF NOT EXISTS shipyard_cargo_tickets (
+     part_index              INT NOT NULL DEFAULT 1,
+     split_from_ticket_id    UUID
+                                 REFERENCES shipyard_cargo_tickets(ticket_id),
++    -- mig 099: advisory "parked temporarily" marker (D-28); both columns are
++    -- empty or set together, and the reason must have visible text.
++    temporary_since         TIMESTAMPTZ,
++    temporary_reason        VARCHAR(500),
+     CONSTRAINT uq_shipyard_cargo_ticket_no UNIQUE (ticket_no),
+     CONSTRAINT uq_shipyard_cargo_ticket_line_part
+         UNIQUE (inbound_line_id, part_index),
+@@ -2372,12 +2376,25 @@ CREATE TABLE IF NOT EXISTS shipyard_cargo_tickets (
+         CHECK (status IN (
+             'EXPECTED', 'PARTIAL', 'IN_STOCK', 'ALLOCATED', 'OUTBOUND',
+             'CANCELLED', 'EXCEPTION'
+-        ))
++        )),
++    CONSTRAINT shipyard_cargo_ticket_temporary_pair
++        CHECK (
++            (temporary_since IS NULL AND temporary_reason IS NULL)
++            OR (
++                temporary_since IS NOT NULL
++                AND temporary_reason IS NOT NULL
++                AND btrim(temporary_reason) <> ''
++            )
++        )
+ );
+ 
+ CREATE INDEX IF NOT EXISTS ix_shipyard_cargo_ticket_status
+     ON shipyard_cargo_tickets (status, assigned_bin_id);
+ 
++CREATE INDEX IF NOT EXISTS ix_shipyard_cargo_ticket_temporary
++    ON shipyard_cargo_tickets (temporary_since)
++    WHERE temporary_since IS NOT NULL;
++
+ CREATE INDEX IF NOT EXISTS ix_shipyard_cargo_ticket_item_lot
+     ON shipyard_cargo_tickets (item_id, stock_lot_number);
+ 

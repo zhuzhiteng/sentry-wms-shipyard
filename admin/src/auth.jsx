@@ -49,15 +49,27 @@ export function AuthProvider({ children }) {
     if (!res || !res.ok) {
       const data = res ? await res.json().catch(() => ({})) : {};
       // V-021: never echo the raw backend error string to the user.
-      throw new Error(friendlyError(data, 'Login failed. Please try again.'));
+      throw new Error(friendlyError(data));
     }
     const data = await res.json();
     // Page permissions (mig 061): USERs are allowed into the admin shell.
     // Per-page permissions decide what they can actually do; the
     // sidebar hides ungranted pages and the api gate returns 403 for
     // direct URL hits. Any user with valid credentials proceeds.
-    setUser(data.user);
-    return data.user;
+    //
+    // The login response user (User.to_dict()) does not include
+    // allowed_pages; only /auth/me does. Hydrate from /auth/me after a
+    // successful login, falling back to the login response user if the
+    // refresh fails so login itself still succeeds.
+    let hydratedUser = null;
+    try {
+      hydratedUser = await refreshUser();
+    } catch {
+      hydratedUser = null;
+    }
+    const finalUser = hydratedUser || data.user;
+    setUser(finalUser);
+    return finalUser;
   }
 
   async function logout() {

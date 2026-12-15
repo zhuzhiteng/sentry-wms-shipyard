@@ -1,0 +1,30 @@
+== mutation harness ==
+snapshot: .run/B25-modal.jsx / .run/B25-page.jsx (copied before mutating); restore verified by Get-FileHash equality.
+
+M1  把 POST body 的 bin_id 由 Number(binId) 改成原始字符串 binId
+ ❯ src/test/shipyard-inventory.test.jsx (22 tests | 1 failed) 3144ms
+     × 填原因提交：POST 路径与 body 正确（数字 bin_id、去首尾空白） 180ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+      Tests  1 failed | 21 passed (22)
+   Duration  5.40s (transform 614ms, setup 406ms, import 520ms, tests 3.14s, environment 1.07s)
+restore: modal hash equal -> True
+
+M2  noOptions 去掉 !binsError 守卫（让 bins 失败时同时显示空态）
+ ❯ src/test/shipyard-inventory.test.jsx (22 tests | 1 failed) 3425ms
+     × bins 加载失败：显示错误与重试，不显示空态；重试后再拉一次 155ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+      Tests  1 failed | 21 passed (22)
+   Duration  5.59s (transform 607ms, setup 378ms, import 515ms, tests 3.43s, environment 1.04s)
+restore: modal hash equal -> True
+
+M3  handleMoved 删掉 setDetailNonce((v)=>v+1)（成功后不刷新详情/历史）
+ ❯ src/test/shipyard-inventory.test.jsx (22 tests | 1 failed) 4422ms
+     × 改派成功：关闭弹窗、显示成功提示并刷新详情、历史与列表 1208ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+      Tests  1 failed | 21 passed (22)
+   Duration  6.78s (transform 652ms, setup 402ms, import 574ms, tests 4.42s, environment 1.07s)
+restore: page numstat back to 152/2 -> 152	2	admin/src/pages/ShipyardInventory.jsx
+
+== final restore check ==
+modal hash equal -> True
+page  hash equal -> True

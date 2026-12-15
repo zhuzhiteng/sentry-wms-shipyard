@@ -1,0 +1,39 @@
+=== -t "已退回任务显示本地中文" ===
+
+ RUN  v4.1.12 C:/Users/wang/IdeaProjects/sentry-wms-shipyard/admin
+
+ ✓ src/test/shipyard-outbound.test.jsx (79 tests | 78 skipped) 778ms
+     ✓ 已退回任务显示本地中文「已退回」，不透出后端原始码  771ms
+
+ Test Files  1 passed (1)
+      Tests  1 passed | 78 skipped (79)
+   Start at  19:25:06
+   Duration  4.89s (transform 703ms, setup 653ms, import 867ms, tests 778ms, environment 2.12s)
+
+exit=0
+=== -t "已撤销与待处置任务" ===
+
+ RUN  v4.1.12 C:/Users/wang/IdeaProjects/sentry-wms-shipyard/admin
+
+ ✓ src/test/shipyard-outbound.test.jsx (79 tests | 78 skipped) 636ms
+     ✓ 已撤销与待处置任务各自显示本地中文  628ms
+
+ Test Files  1 passed (1)
+      Tests  1 passed | 78 skipped (79)
+   Start at  19:25:12
+   Duration  4.95s (transform 824ms, setup 691ms, import 976ms, tests 636ms, environment 2.19s)
+
+exit=0
+=== -t "未知任务状态仍回退" ===
+
+ RUN  v4.1.12 C:/Users/wang/IdeaProjects/sentry-wms-shipyard/admin
+
+ ✓ src/test/shipyard-outbound.test.jsx (79 tests | 78 skipped) 549ms
+     ✓ 未知任务状态仍回退显示原始码  540ms
+
+ Test Files  1 passed (1)
+      Tests  1 passed | 78 skipped (79)
+   Start at  19:25:18
+   Duration  4.84s (transform 681ms, setup 644ms, import 912ms, tests 549ms, environment 2.26s)
+
+exit=0

@@ -1,0 +1,3 @@
+command: node node_modules/eslint/bin/eslint.js src/pages/ShipyardOutbound.jsx src/test/shipyard-outbound.test.jsx
+exit=0
+output: (empty) -> 0 problems

@@ -1,12 +1,30 @@
 import { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { api } from '../api.js';
 import DataTable from '../components/DataTable.jsx';
 import PageHeader from '../components/PageHeader.jsx';
 import Modal from '../components/Modal.jsx';
 import StatusTag from '../components/StatusTag.jsx';
 
-const STATUS_OPTIONS = ['All', 'OPEN', 'PARTIAL', 'RECEIVED', 'CLOSED', 'ARCHIVED'];
+const STATUS_OPTIONS = [
+  { value: 'All', labelKey: 'common.all' },
+  { value: 'OPEN', labelKey: 'purchaseOrders.status.open' },
+  { value: 'PARTIAL', labelKey: 'purchaseOrders.status.partial' },
+  { value: 'RECEIVED', labelKey: 'purchaseOrders.status.received' },
+  { value: 'CLOSED', labelKey: 'purchaseOrders.status.closed' },
+  { value: 'ARCHIVED', labelKey: 'purchaseOrders.status.archived' },
+];
+
+// Maps a raw PO status code to its display label. The code itself is
+// never translated: it is the value sent to the backend.
+const STATUS_LABEL_KEYS = {
+  OPEN: 'purchaseOrders.status.open',
+  PARTIAL: 'purchaseOrders.status.partial',
+  RECEIVED: 'purchaseOrders.status.received',
+  CLOSED: 'purchaseOrders.status.closed',
+  ARCHIVED: 'purchaseOrders.status.archived',
+};
 const ALL_PO_STATUSES = ['OPEN', 'PARTIAL', 'RECEIVED', 'CLOSED', 'ARCHIVED'];
 // ARCHIVED is reachable only from CLOSED in the backend state
 // machine. Surface that rule in the dropdown so an operator never
@@ -39,6 +57,7 @@ function formatApiError(data, fallback) {
 }
 
 export default function PurchaseOrders() {
+  const { t } = useTranslation();
   const [searchParams] = useSearchParams();
   const [search, setSearch] = useState(searchParams.get('q') || '');
   const [orders, setOrders] = useState([]);
@@ -194,7 +213,7 @@ export default function PurchaseOrders() {
     } else {
       let data = null;
       try { data = await res?.json(); } catch (_) { /* non-JSON body */ }
-      setEditError(formatApiError(data, 'Failed to save'));
+      setEditError(formatApiError(data, t('purchaseOrders.error.saveFailed')));
     }
   }
 
@@ -215,7 +234,7 @@ export default function PurchaseOrders() {
       try { data = await res?.json(); } catch (_) { /* non-JSON body */ }
       setLineErrors((e) => ({
         ...e,
-        [line.po_line_id]: formatApiError(data, 'Failed to update'),
+        [line.po_line_id]: formatApiError(data, t('purchaseOrders.error.updateLineFailed')),
       }));
     }
   }
@@ -232,7 +251,7 @@ export default function PurchaseOrders() {
       try { data = await res?.json(); } catch (_) { /* non-JSON body */ }
       setLineErrors((e) => ({
         ...e,
-        [line.po_line_id]: formatApiError(data, 'Failed to remove'),
+        [line.po_line_id]: formatApiError(data, t('purchaseOrders.error.removeLineFailed')),
       }));
     }
   }
@@ -258,11 +277,11 @@ export default function PurchaseOrders() {
     const sku = newLineSku.trim();
     const qty = parseInt(newLineQty, 10);
     if (!sku) {
-      setNewLineError('Enter a SKU');
+      setNewLineError(t('purchaseOrders.form.enterSku'));
       return;
     }
     if (isNaN(qty) || qty <= 0) {
-      setNewLineError('Enter a positive quantity');
+      setNewLineError(t('purchaseOrders.form.enterPositiveQty'));
       return;
     }
     setAddingLine(true);
@@ -277,7 +296,7 @@ export default function PurchaseOrders() {
         item = await resolveSku(sku);
       }
       if (!item) {
-        setNewLineError(`Unknown SKU: ${sku}`);
+        setNewLineError(t('purchaseOrders.form.unknownSku', { sku }));
         return;
       }
       const res = await api.post(
@@ -297,7 +316,7 @@ export default function PurchaseOrders() {
       } else {
         let data = null;
         try { data = await res?.json(); } catch (_) { /* non-JSON body */ }
-        setNewLineError(formatApiError(data, 'Failed to add line'));
+        setNewLineError(formatApiError(data, t('purchaseOrders.error.addLineFailed')));
       }
     } finally {
       setAddingLine(false);
@@ -315,6 +334,9 @@ export default function PurchaseOrders() {
       const s = String(v);
       return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
     };
+    // CSV headers stay English on purpose: the file is a machine-readable
+    // export (same contract as the bins / preferred-bins exports), so the
+    // column names must not change with the UI locale.
     const headers = ['SKU', 'Item Name', 'Ordered', 'Received', 'Variance'];
     const lines = [headers.join(',')];
     for (const l of poLines) {
@@ -341,29 +363,29 @@ export default function PurchaseOrders() {
   }
 
   const columns = [
-    { key: 'po_number', label: 'PO Number', mono: true },
-    { key: 'vendor_name', label: 'Vendor' },
-    { key: 'expected_date', label: 'Expected Date', mono: true, render: (r) => r.expected_date ? new Date(r.expected_date).toLocaleDateString() : '-' },
-    { key: 'status', label: 'Status', render: (r) => <StatusTag status={r.status} /> },
-    { key: 'created_at', label: 'Created', render: (r) => r.created_at ? new Date(r.created_at).toLocaleDateString() : '-' },
+    { key: 'po_number', label: t('purchaseOrders.table.colPoNumber'), mono: true },
+    { key: 'vendor_name', label: t('purchaseOrders.table.colVendor') },
+    { key: 'expected_date', label: t('purchaseOrders.table.colExpectedDate'), mono: true, render: (r) => r.expected_date ? new Date(r.expected_date).toLocaleDateString() : '-' },
+    { key: 'status', label: t('purchaseOrders.table.colStatus'), render: (r) => <StatusTag status={r.status} /> },
+    { key: 'created_at', label: t('purchaseOrders.table.colCreated'), render: (r) => r.created_at ? new Date(r.created_at).toLocaleDateString() : '-' },
     { key: 'actions', label: '', render: (r) => (
-      <button className="btn btn-sm" onClick={(e) => { e.stopPropagation(); openEdit(r); }} aria-label="Edit" title="Edit">&#9998;</button>
+      <button className="btn btn-sm" onClick={(e) => { e.stopPropagation(); openEdit(r); }} aria-label={t('common.edit')} title={t('common.edit')}>&#9998;</button>
     )},
   ];
 
   return (
     <div>
-      <PageHeader title="Purchase Orders" />
+      <PageHeader title={t('purchaseOrders.title')} />
 
       <div style={{ marginBottom: 16, display: 'flex', alignItems: 'center', gap: 8 }}>
-        <label style={{ fontSize: 13, color: 'var(--text-secondary)' }}>Status:</label>
+        <label style={{ fontSize: 13, color: 'var(--text-secondary)' }}>{t('purchaseOrders.filters.statusLabel')}</label>
         <select className="form-select" value={statusFilter} onChange={handleStatusChange} style={{ width: 160 }}>
-          {STATUS_OPTIONS.map((s) => <option key={s} value={s}>{s}</option>)}
+          {STATUS_OPTIONS.map((s) => <option key={s.value} value={s.value}>{t(s.labelKey)}</option>)}
         </select>
         <input
           className="form-input"
           style={{ maxWidth: 320 }}
-          placeholder="Search by PO number or vendor"
+          placeholder={t('purchaseOrders.searchPlaceholder')}
           value={search}
           onChange={(e) => { setSearch(e.target.value); setPage(1); }}
         />
@@ -376,7 +398,7 @@ export default function PurchaseOrders() {
             checked={showArchived}
             onChange={(e) => { setShowArchived(e.target.checked); setPage(1); }}
           />
-          Show Archived
+          {t('purchaseOrders.filters.showArchived')}
         </label>
       </div>
 
@@ -387,44 +409,44 @@ export default function PurchaseOrders() {
         pagination={pagination}
         onPageChange={handlePageChange}
         onRowClick={viewPO}
-        emptyMessage="No purchase orders found"
+        emptyMessage={t('purchaseOrders.empty')}
       />
 
       {selectedPO && (
         <Modal
-          title={`PO ${selectedPO.po_number}`}
+          title={t('purchaseOrders.detail.title', { poNumber: selectedPO.po_number })}
           onClose={() => { setSelectedPO(null); setPOLines([]); }}
           footer={
             <>
-              <button className="btn" onClick={exportPOCsv} disabled={poLines.length === 0}>Export CSV</button>
-              <button className="btn" onClick={() => { setSelectedPO(null); setPOLines([]); }}>Close</button>
+              <button className="btn" onClick={exportPOCsv} disabled={poLines.length === 0}>{t('common.exportCsv')}</button>
+              <button className="btn" onClick={() => { setSelectedPO(null); setPOLines([]); }}>{t('common.close')}</button>
             </>
           }
           size="wide"
         >
           <section className="section">
-            <div className="section-title">PO Summary</div>
+            <div className="section-title">{t('purchaseOrders.detail.summary')}</div>
             <div className="detail-grid detail-grid-2col" style={{ marginBottom: 0 }}>
-              <span className="detail-label">Vendor</span><span>{selectedPO.vendor_name || '-'}</span>
-              <span className="detail-label">Status</span><span><StatusTag status={selectedPO.status} /></span>
-              <span className="detail-label">Expected Date</span><span className="mono">{selectedPO.expected_date ? new Date(selectedPO.expected_date).toLocaleDateString() : '-'}</span>
-              <span className="detail-label">Notes</span><span>{selectedPO.notes || '-'}</span>
+              <span className="detail-label">{t('purchaseOrders.table.colVendor')}</span><span>{selectedPO.vendor_name || '-'}</span>
+              <span className="detail-label">{t('purchaseOrders.table.colStatus')}</span><span><StatusTag status={selectedPO.status} /></span>
+              <span className="detail-label">{t('purchaseOrders.table.colExpectedDate')}</span><span className="mono">{selectedPO.expected_date ? new Date(selectedPO.expected_date).toLocaleDateString() : '-'}</span>
+              <span className="detail-label">{t('purchaseOrders.detail.notes')}</span><span>{selectedPO.notes || '-'}</span>
             </div>
           </section>
 
           <section className="section" style={{ marginBottom: 0 }}>
-            <div className="section-title">Line Items</div>
+            <div className="section-title">{t('purchaseOrders.section.lineItems')}</div>
             {poLines.length > 0 ? (
               <table className="lines-table">
                 <thead>
                   <tr>
-                    <th>SKU</th>
-                    <th>UPC</th>
-                    <th>MPN</th>
-                    <th>Item Name</th>
-                    <th style={{ textAlign: 'right' }}>Ordered</th>
-                    <th style={{ textAlign: 'right' }}>Received</th>
-                    <th style={{ textAlign: 'right' }}>Remaining</th>
+                    <th>{t('purchaseOrders.table.colSku')}</th>
+                    <th>{t('purchaseOrders.table.colUpc')}</th>
+                    <th>{t('purchaseOrders.table.colMpn')}</th>
+                    <th>{t('purchaseOrders.table.colItemName')}</th>
+                    <th style={{ textAlign: 'right' }}>{t('purchaseOrders.table.colOrdered')}</th>
+                    <th style={{ textAlign: 'right' }}>{t('purchaseOrders.table.colReceived')}</th>
+                    <th style={{ textAlign: 'right' }}>{t('purchaseOrders.table.colRemaining')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -445,7 +467,7 @@ export default function PurchaseOrders() {
                 </tbody>
               </table>
             ) : (
-              <p style={{ fontSize: 13, color: 'var(--text-secondary)' }}>No line items</p>
+              <p style={{ fontSize: 13, color: 'var(--text-secondary)' }}>{t('purchaseOrders.section.noLineItems')}</p>
             )}
           </section>
         </Modal>
@@ -453,12 +475,12 @@ export default function PurchaseOrders() {
 
       {editing && (
         <Modal
-          title={`Edit PO ${editing.po_number}`}
+          title={t('purchaseOrders.edit.title', { poNumber: editing.po_number })}
           onClose={closeEdit}
           footer={
             <>
-              <button className="btn" onClick={closeEdit}>Cancel</button>
-              <button className="btn btn-primary" onClick={saveEdit}>Save</button>
+              <button className="btn" onClick={closeEdit}>{t('common.cancel')}</button>
+              <button className="btn btn-primary" onClick={saveEdit}>{t('common.save')}</button>
             </>
           }
           size="wide"
@@ -482,10 +504,10 @@ export default function PurchaseOrders() {
           )}
 
           <section className="section">
-            <div className="section-title">Header</div>
+            <div className="section-title">{t('purchaseOrders.edit.header')}</div>
             <div className="form-row">
               <div className="form-group">
-                <label>PO Number</label>
+                <label>{t('purchaseOrders.table.colPoNumber')}</label>
                 <input
                   className="form-input"
                   value={editForm.po_number}
@@ -494,7 +516,7 @@ export default function PurchaseOrders() {
                 />
               </div>
               <div className="form-group">
-                <label>Vendor</label>
+                <label>{t('purchaseOrders.table.colVendor')}</label>
                 <input
                   className="form-input"
                   value={editForm.vendor_name}
@@ -505,7 +527,7 @@ export default function PurchaseOrders() {
             </div>
             <div className="form-row">
               <div className="form-group">
-                <label>Expected Date</label>
+                <label>{t('purchaseOrders.table.colExpectedDate')}</label>
                 <input
                   className="form-input"
                   type="date"
@@ -515,20 +537,20 @@ export default function PurchaseOrders() {
                 />
               </div>
               <div className="form-group">
-                <label>Status</label>
+                <label>{t('purchaseOrders.table.colStatus')}</label>
                 <select
                   className="form-select"
                   value={editForm.status}
                   onChange={(e) => setEditForm({ ...editForm, status: e.target.value })}
                 >
                   {statusDropdownOptions(editing.status).map((s) => (
-                    <option key={s} value={s}>{s}</option>
+                    <option key={s} value={s}>{t(STATUS_LABEL_KEYS[s])}</option>
                   ))}
                 </select>
               </div>
             </div>
             <div className="form-group">
-              <label>Notes</label>
+              <label>{t('purchaseOrders.detail.notes')}</label>
               <textarea
                 className="form-input"
                 rows={2}
@@ -539,23 +561,22 @@ export default function PurchaseOrders() {
             </div>
             {EDIT_LOCKED_STATUSES.has(editing.status) && (
               <p style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
-                Header + line edits are locked while the PO is {editing.status}.
-                Move the status off {editing.status} via the dropdown to resume editing.
+                {t('purchaseOrders.edit.lockedHint', { status: editing.status })}
               </p>
             )}
           </section>
 
           <section className="section">
-            <div className="section-title">Line Items</div>
+            <div className="section-title">{t('purchaseOrders.section.lineItems')}</div>
             {editLines.length > 0 ? (
               <table className="lines-table">
                 <thead>
                   <tr>
-                    <th>SKU</th>
-                    <th>Item Name</th>
-                    <th style={{ textAlign: 'right' }}>Ordered</th>
-                    <th style={{ textAlign: 'right' }}>Received</th>
-                    <th style={{ textAlign: 'right' }}>Variance</th>
+                    <th>{t('purchaseOrders.table.colSku')}</th>
+                    <th>{t('purchaseOrders.table.colItemName')}</th>
+                    <th style={{ textAlign: 'right' }}>{t('purchaseOrders.table.colOrdered')}</th>
+                    <th style={{ textAlign: 'right' }}>{t('purchaseOrders.table.colReceived')}</th>
+                    <th style={{ textAlign: 'right' }}>{t('purchaseOrders.table.colVariance')}</th>
                     <th style={{ width: 40 }}></th>
                   </tr>
                 </thead>
@@ -590,9 +611,9 @@ export default function PurchaseOrders() {
                             onClick={() => removeLine(l)}
                             disabled={!removable}
                             title={!removable
-                              ? (lineLocked ? 'Locked while PO is ' + editing.status : 'Line has received units; reverse receipts first')
-                              : 'Remove line'}
-                            aria-label="Remove line"
+                              ? (lineLocked ? t('purchaseOrders.edit.lockedTitle', { status: editing.status }) : t('purchaseOrders.edit.lineHasReceipts'))
+                              : t('purchaseOrders.edit.removeLine')}
+                            aria-label={t('purchaseOrders.edit.removeLine')}
                           >&#10005;</button>
                         </td>
                       </tr>
@@ -601,7 +622,7 @@ export default function PurchaseOrders() {
                 </tbody>
               </table>
             ) : (
-              <p style={{ fontSize: 13, color: 'var(--text-secondary)' }}>No line items yet.</p>
+              <p style={{ fontSize: 13, color: 'var(--text-secondary)' }}>{t('purchaseOrders.section.noLineItemsYet')}</p>
             )}
 
             {!EDIT_LOCKED_STATUSES.has(editing.status) && (
@@ -612,10 +633,10 @@ export default function PurchaseOrders() {
               }}>
                 <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8 }}>
                   <div style={{ flex: '0 0 240px' }}>
-                    <label style={{ fontSize: 11, color: 'var(--text-secondary)', fontWeight: 500 }}>SKU</label>
+                    <label style={{ fontSize: 11, color: 'var(--text-secondary)', fontWeight: 500 }}>{t('purchaseOrders.table.colSku')}</label>
                     <input
                       className="form-input mono"
-                      placeholder="Type SKU to search"
+                      placeholder={t('purchaseOrders.form.skuPlaceholder')}
                       list="po-edit-sku-suggestions"
                       value={newLineSku}
                       onChange={(e) => setNewLineSku(e.target.value)}
@@ -628,7 +649,7 @@ export default function PurchaseOrders() {
                     </datalist>
                   </div>
                   <div style={{ flex: '0 0 120px' }}>
-                    <label style={{ fontSize: 11, color: 'var(--text-secondary)', fontWeight: 500 }}>Quantity</label>
+                    <label style={{ fontSize: 11, color: 'var(--text-secondary)', fontWeight: 500 }}>{t('purchaseOrders.form.quantity')}</label>
                     <input
                       className="form-input"
                       type="number"
@@ -646,7 +667,7 @@ export default function PurchaseOrders() {
                     disabled={addingLine}
                     style={{ marginTop: 16 }}
                   >
-                    {addingLine ? 'Adding...' : 'Add Line'}
+                    {addingLine ? t('purchaseOrders.form.adding') : t('purchaseOrders.form.addLine')}
                   </button>
                 </div>
                 {/* Live resolution preview / error sit immediately under
@@ -658,12 +679,12 @@ export default function PurchaseOrders() {
                 )}
                 {!newLineError && resolvedItem && (
                   <div style={{ marginTop: 8, fontSize: 12, color: 'var(--success)' }}>
-                    Found: <strong>{resolvedItem.sku}</strong> - {resolvedItem.item_name}
+                    {t('purchaseOrders.form.found')} <strong>{resolvedItem.sku}</strong> - {resolvedItem.item_name}
                   </div>
                 )}
                 {!newLineError && !resolvedItem && newLineSku.trim().length >= 2 && skuSuggestions.length === 0 && (
                   <div style={{ marginTop: 8, fontSize: 12, color: 'var(--text-secondary)' }}>
-                    No matches for "{newLineSku.trim()}". Click Add Line to retry the lookup.
+                    {t('purchaseOrders.form.noMatches', { sku: newLineSku.trim() })}
                   </div>
                 )}
               </div>

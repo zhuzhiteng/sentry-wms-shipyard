@@ -1,0 +1,15 @@
+# B52 语言包计数与新文案（中英对称校验）
+# 命令：node -e 展开 zh-CN.json / en.json 的叶子 key，取集合差
+
+zh 2713 en 2713 zhOnly 0 enOnly 0
+
+任务书要求 2,712 -> 2,713，实际 2,712 -> 2,713，集合差 0。
+
+zh-CN: shipyardOutbound.reverse.errors.loaded = 
+该出库单已装车 → 请先撤销装车再撤销出库。
+en   : shipyardOutbound.reverse.errors.loaded = 
+This outbound order is loaded → undo the loading before reversing.
+
+=== 术语守卫（shipyard-terminology.test.jsx:77「船厂错误提示统一为『发生了什么 → 下一步』」） ===
+本批两次踩到该守卫：首版按任务书原文写「该出库单已装车，请先撤销装车再撤销出库。」，
+该断言要求所有 *.errors.* 文案含 '→'；改为「该出库单已装车 → 请先撤销装车再撤销出库。」后通过。

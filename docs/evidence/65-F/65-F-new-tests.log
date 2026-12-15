@@ -1,0 +1,27 @@
+### vitest -t 签收（5 项：无记录 / 抬头+表格 / 北京时间 / 倒序 / 回单照片）
+
+
+ RUN  v4.1.12 C:/Users/wang/IdeaProjects/sentry-wms-shipyard/admin
+
+ ✓ src/test/shipyard-outbound.test.jsx (85 tests | 80 skipped) 1219ms
+     ✓ 未登记签收时不渲染签收表，抬头显示未登记签收  495ms
+
+ Test Files  1 passed (1)
+      Tests  5 passed | 80 skipped (85)
+   Start at  17:08:20
+   Duration  4.14s (transform 453ms, setup 427ms, import 713ms, tests 1.22s, environment 1.49s)
+
+
+### vitest -t 未装车（1 项）
+
+
+ RUN  v4.1.12 C:/Users/wang/IdeaProjects/sentry-wms-shipyard/admin
+
+ ✓ src/test/shipyard-outbound.test.jsx (85 tests | 84 skipped) 480ms
+     ✓ 未装车的单据不显示签收区  473ms
+
+ Test Files  1 passed (1)
+      Tests  1 passed | 84 skipped (85)
+   Start at  17:08:26
+   Duration  5.21s (transform 863ms, setup 742ms, import 1.11s, tests 480ms, environment 2.44s)
+

@@ -1,0 +1,70 @@
+B61 红先：本批新用例跑在 HEAD（未改）代码上。
+
+做法：把 HEAD 的 5 个被改文件（receipt_service / outbound_turnover_service /
+            routes/shipyard/receipts.py / routes/shipyard/formal_outbound.py /
+            routes/shipyard/__init__.py）临时换回 HEAD 版本，新用例本身不动，
+            跑完立刻还原（还原后再跑一遍 35 passed，见 61-datalayer.txt）。
+数据库已应用迁移 104，所以纯结构断言（列/索引/触发器）这一轮是绿的——
+这正是「结构先落、行为后落」的对照：红的是行为与端点，不是 DDL。
+
+--- 原文 ---
+            )
+        response = client.post(
+            PURGE_URL, json={"confirm": "PURGE", "limit": 2}, headers=auth_headers
+        )
+>       assert response.status_code == 200, response.get_json()
+E       AssertionError: None
+E       assert 404 == 200
+E        +  where 404 = <WrapperTestResponse streamed [404 NOT FOUND]>.status_code
+
+tests/shipyard/test_photo_governance.py:804: AssertionError
+__________________ test_purge_and_retention_need_a_supervisor __________________
+
+client = <FlaskClient <Flask 'app'>>
+auth_headers = {'Authorization': 'Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoxLCJ1c2VybmFtZSI6ImFkbWluIiwicm9sZSI6IkF...1OTAxMTU1My0wY2IyLTRjNzAtOTE0ZS0xMjQyN2YwYzczNTciLCJleHAiOjE3OTcyNTk3NDB9.ujQ4qnRJOIIMI_7QMBjVUjIHCz7ym8CBvVbaXE9yC8o'}
+
+    def test_purge_and_retention_need_a_supervisor(client, auth_headers):
+        outbound_headers = _create_role_user(
+            client,
+            auth_headers,
+            role="OUTBOUND",
+            page_keys=["shipyard-outbound"],
+            warehouse_ids=[1],
+        )
+        denied = client.post(
+            PURGE_URL, json={"confirm": "PURGE"}, headers=outbound_headers
+        )
+>       assert denied.status_code == 403, denied.get_json()
+E       AssertionError: None
+E       assert 404 == 403
+E        +  where 404 = <WrapperTestResponse streamed [404 NOT FOUND]>.status_code
+
+tests/shipyard/test_photo_governance.py:824: AssertionError
+=========================== short test summary info ============================
+FAILED tests/shipyard/test_photo_governance.py::test_receipt_label_photo_is_watermarked_in_place
+FAILED tests/shipyard/test_photo_governance.py::test_every_receipt_photo_kind_gets_the_watermark[PALLET]
+FAILED tests/shipyard/test_photo_governance.py::test_every_receipt_photo_kind_gets_the_watermark[GROUP]
+FAILED tests/shipyard/test_photo_governance.py::test_every_receipt_photo_kind_gets_the_watermark[AREA]
+FAILED tests/shipyard/test_photo_governance.py::test_every_receipt_photo_kind_gets_the_watermark[DIFFERENCE]
+FAILED tests/shipyard/test_photo_governance.py::test_outbound_exception_photos_are_watermarked[PALLET]
+FAILED tests/shipyard/test_photo_governance.py::test_outbound_exception_photos_are_watermarked[AREA]
+FAILED tests/shipyard/test_photo_governance.py::test_outbound_exception_photos_are_watermarked[EXCEPTION]
+FAILED tests/shipyard/test_photo_governance.py::test_verify_confirms_an_untouched_photo
+FAILED tests/shipyard/test_photo_governance.py::test_verify_flags_a_digest_that_does_not_match_the_bytes
+FAILED tests/shipyard/test_photo_governance.py::test_void_marks_the_photo_and_keeps_every_byte
+FAILED tests/shipyard/test_photo_governance.py::test_a_photo_can_only_be_voided_once
+FAILED tests/shipyard/test_photo_governance.py::test_void_requires_a_non_blank_reason
+FAILED tests/shipyard/test_photo_governance.py::test_void_needs_a_supervisor
+FAILED tests/shipyard/test_photo_governance.py::test_retention_is_a_dry_run
+FAILED tests/shipyard/test_photo_governance.py::test_invalid_retention_days_fall_back_to_ninety[]
+FAILED tests/shipyard/test_photo_governance.py::test_invalid_retention_days_fall_back_to_ninety[abc]
+FAILED tests/shipyard/test_photo_governance.py::test_invalid_retention_days_fall_back_to_ninety[0]
+FAILED tests/shipyard/test_photo_governance.py::test_invalid_retention_days_fall_back_to_ninety[-5]
+FAILED tests/shipyard/test_photo_governance.py::test_a_positive_retention_override_is_used
+FAILED tests/shipyard/test_photo_governance.py::test_purge_clears_bytes_but_keeps_the_row_and_the_hash
+FAILED tests/shipyard/test_photo_governance.py::test_purge_writes_exactly_one_audit_row
+FAILED tests/shipyard/test_photo_governance.py::test_purging_twice_is_a_no_op
+FAILED tests/shipyard/test_photo_governance.py::test_purge_requires_the_confirmation_word
+FAILED tests/shipyard/test_photo_governance.py::test_purge_limit_is_respected_and_clamped
+FAILED tests/shipyard/test_photo_governance.py::test_purge_and_retention_need_a_supervisor
+======================== 26 failed, 9 passed in 11.98s =========================

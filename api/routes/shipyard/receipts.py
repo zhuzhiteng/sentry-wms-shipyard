@@ -16,6 +16,13 @@ from schemas.shipyard import (
     ReceiveTicketRequest,
     ShortageReportRequest,
 )
+from services.shipyard.errors import PalletValidationError, PhotoPurgedError
+from services.shipyard.label_mismatch_service import (
+    try_record_label_mismatch,
+)
+from services.shipyard.receipt_exception_service import (
+    try_record_ticket_receipt_exception,
+)
 from services.shipyard.receipt_service import (
     confirm_ticket_receipt,
     get_photo,
@@ -27,6 +34,7 @@ from utils.uploads import (
     UnsupportedImageError,
     UploadTooLargeError,
     detect_image_content_type,
+    ensure_decodable,
     read_upload_bytes,
     safe_upload_name,
 )
@@ -65,6 +73,7 @@ def recognize_inbound_ticket_label(ticket_id):
     try:
         content = read_upload_bytes(uploaded)
         content_type = detect_image_content_type(content)
+        ensure_decodable(content, content_type)
     except UploadTooLargeError as exc:
         return jsonify({"error": "file_too_large", "message": str(exc)}), 413
     except UnsupportedImageError as exc:
@@ -90,11 +99,27 @@ def receive_inbound_ticket(ticket_id, validated):
     _context, ok, denied = _check_ticket_access(ticket_id)
     if not ok:
         return denied
-    payload = confirm_ticket_receipt(
+    try:
+        payload = confirm_ticket_receipt(
+            g.db,
+            ticket_id=str(ticket_id),
+            validated=validated,
+            received_by=g.current_user["username"],
+        )
+    except PalletValidationError as exc:
+        # D-23: a rejected receipt is still rejected exactly as before; the
+        # mismatch record is written afterwards, in its own session (the
+        # rollback releases the ticket row lock the insert needs).
+        mismatch = getattr(exc, "label_mismatch", None)
+        if mismatch is not None:
+            g.db.rollback()
+            try_record_label_mismatch(mismatch)
+        raise
+    # D-19: the first confirmed receipt opens/backfills the manifest exception.
+    try_record_ticket_receipt_exception(
         g.db,
         ticket_id=str(ticket_id),
-        validated=validated,
-        received_by=g.current_user["username"],
+        actor=g.current_user["username"],
     )
     return jsonify(payload)
 
@@ -128,6 +153,13 @@ def download_shipyard_photo(photo_id):
     ok, denied = check_warehouse_access(photo["warehouse_id"])
     if not ok:
         return denied
+    if photo["file_bytes"] is None:
+        # D-39: the row (and its hash) survive the retention purge, the bytes do
+        # not; 410 tells the client "gone on purpose" instead of a 500.
+        raise PhotoPurgedError(
+            "照片原图已按保留期清理（元数据与哈希仍可查）",
+            {"photo_id": photo["photo_id"], "purged_at": photo["purged_at"]},
+        )
     return send_file(
         BytesIO(photo["file_bytes"]),
         mimetype=photo["content_type"],

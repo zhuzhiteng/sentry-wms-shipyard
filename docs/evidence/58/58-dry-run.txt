@@ -1,0 +1,51 @@
+========================================================================
+B58 船厂出库端到端冒烟 · DRY-RUN（只读）
+目标 http://127.0.0.1:5000 · 仓库 1 · 账号 demo_shipyard_manager
+========================================================================
+
+[0 目标单据]
+  PASS 登录成功：demo_shipyard_manager / SHIPYARD_MANAGER（0.31s）
+  PASS 找到 LOADED 出库单：5 张（0.01s）
+  PASS 识别到已回库的票（上次运行留下）：SY-20261211-8FD327DCC78C status=IN_STOCK（0.08s）
+  SKIP A/B 装车闸门与退回入库：票已 IN_STOCK，直接跑 C（任务书「可重复运行」）
+  PLAN GET /api/shipyard/outbound/orders/647a6ebc-880c-428e-9abd-95e9612202a1  # 上次退回来源 OUT-20261212-124628-24CD8A
+
+[A 装车闸门（B51/B52）]
+  SKIP A 装车闸门：本轮没有可退回的 LOADED 单
+
+[B 退回入库（B53/B54）]
+  SKIP B 退回入库：本轮没有可退回的 LOADED 单
+
+[C 回库后再出库（B54）]
+  PASS 票在库且有可出库数量：on_hand=4.000 托盘=2（0.01s）
+  PASS 票有托盘标签号：1-1,1-2（0.00s）
+  绑定：H41771BB → 工程号 H41771BB / 制作图 D-001
+  PLAN POST /api/shipyard/outbound/manual-manifests  # 为 SY-20261211-8FD327DCC78C 建手工出库单（CX-SMOKE-EBA946B2）
+  PLAN POST /api/shipyard/outbound/formal-manifests/<id>/confirm  # 期望生成 1 个 PENDING 任务
+  PLAN POST /api/shipyard/outbound/tasks/<id>/exception-photos  # 2 托 × 3 张（PALLET/AREA/EXCEPTION）
+  PLAN POST /api/shipyard/outbound/tasks/<id>/confirm  # 全托异常放行核销
+  PLAN POST /api/shipyard/outbound/orders/<id>/loading  # 装车确认
+  SKIP C 再出库：dry-run 不写
+
+[D 撤销链（B26/B41）]
+  PLAN POST /api/shipyard/outbound/orders/<id>/unload  # 撤装车
+  PLAN POST /api/shipyard/outbound/tasks/<id>/reverse  # 撤销出库
+  PLAN POST /api/shipyard/outbound/reversals/<id>/restock  # 回库
+  SKIP D 撤销链：dry-run 不写
+
+[E 收尾]
+  本次改动：
+    - 无（dry-run / 全部跳过）
+  行数变化：0（前后一致）
+  PASS dry-run 未写入任何数据（行数前后一致）（0.23s）
+
+  受影响 id（按 id 精确处理；脚本不删除任何行）：
+    - 无（dry-run / 全部跳过）
+
+  复原说明：本次只新增/改动上面列出的行；脚本不执行 pg_restore / DROP / DELETE，也不终止其他连接。
+    整库恢复（pg_restore --clean）会 drop 全部对象并踢掉连接，dev 库共享，禁止使用；是否清理上面这些行由负责人按 id 决定。
+
+  说明：重复 --apply 会识别已回库的票并跳过 A/B，直接跑 C/D；若想再验 A/B，需先让一张票重新处于「LOADED 单 + OUTBOUND 任务」。
+
+------------------------------------------------------------------------
+结果：6/6 PASS，0 FAIL，5 SKIP

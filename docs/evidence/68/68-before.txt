@@ -1,0 +1,17 @@
+# B68 改动前（基线 46fe4df / 任务书前序 215d54e）
+
+## 1) 端点不存在：git grep "tickets/.*/split" 46fe4df -- api（无输出即不存在）
+(no matches)
+
+## 2) 服务函数不存在：git grep "split_ticket_manually" 46fe4df -- api（无输出即不存在）
+(no matches)
+
+## 3) 现有拆票只在收货自动发生（ticket_split_service 调用方）
+46fe4df:api/services/shipyard/receipt_service.py:65:    apply_ticket_splits,
+46fe4df:api/services/shipyard/receipt_service.py:66:    plan_ticket_splits,
+46fe4df:api/services/shipyard/receipt_service.py:1363:    split_groups = plan_ticket_splits(
+46fe4df:api/services/shipyard/receipt_service.py:1439:    applied_splits = apply_ticket_splits(
+
+## 4) 基线门禁（任务书 / STATUS）：后端 3423 passed / 59 skipped；船厂 405 passed
+## 5) 手工拆票测试文件不存在：git cat-file -e 46fe4df:api/tests/shipyard/test_ticket_manual_split.py -> 失败即不存在
+missing (cat-file exit=128)

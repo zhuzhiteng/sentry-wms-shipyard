@@ -1,0 +1,7 @@
+B36 构建体积
+基线（B35, wang@9d8d38e）: JS 1,090,910 B / CSS 29,654 B (index-C-_3DjPE.css)
+本批（B36）            : JS 1,105,737 B / CSS 29,654 B (index-C-_3DjPE.css)
+JS 增量                : +14,827 B (+1.36%)
+CSS                    : 同 hash 同字节（未改 App.css / 共享组件）
+构建命令: docker run ... node:20-alpine sh -c 'npm run build'
+原始日志: B36-build.log

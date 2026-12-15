@@ -1,0 +1,90 @@
+login 200
+POST create -> 201
+{
+  "matched_manifest": null,
+  "sheet": {
+    "buyer": null,
+    "content_type": "image/png",
+    "created_at": "2026-12-09T09:37:08.371991+00:00",
+    "delivered_by": null,
+    "delivery_note_no": null,
+    "file_name": "acceptance-e7f36acd.png",
+    "file_sha256": "80aa7345e63752db2f2bbc13800670c6c645da5191d02dbd5cf5afdd9a08b796",
+    "file_size": 65,
+    "manifest_id": null,
+    "ocr_status": "FAILED",
+    "parsed": {
+      "fields": {},
+      "items": [],
+      "warnings": []
+    },
+    "po_no": null,
+    "project_no": null,
+    "sheet_id": "c6ed39a2-f7a8-43f0-9afd-b1f63e3205f9",
+    "supplier": null,
+    "uploaded_by": "demo_shipyard_admin",
+    "urgent": false,
+    "warehouse_id": 1
+  },
+  "warnings": [
+    "OCR 识别失败，已保留原图：OCR 尚未配置",
+    "未识别到送货单号，未关联入库清单"
+  ]
+}
+POST duplicate -> 409
+{"error": "duplicate_acceptance_sheet", "message": "该验收单已上传", "sheet_id": "c6ed39a2-f7a8-43f0-9afd-b1f63e3205f9"}
+POST non-image -> 415
+{"error": "unsupported_file_type", "message": "仅支持 JPEG、PNG 或 WebP 照片"}
+GET list -> 200 total= 2
+[
+  {
+    "buyer": null,
+    "content_type": "image/png",
+    "created_at": "2026-12-09T09:37:08.371991+00:00",
+    "delivered_by": null,
+    "delivery_note_no": null,
+    "file_name": "acceptance-e7f36acd.png",
+    "file_sha256": "80aa7345e63752db2f2bbc13800670c6c645da5191d02dbd5cf5afdd9a08b796",
+    "file_size": 65,
+    "item_count": 0,
+    "manifest_id": null,
+    "ocr_status": "FAILED",
+    "po_no": null,
+    "project_no": null,
+    "sheet_id": "c6ed39a2-f7a8-43f0-9afd-b1f63e3205f9",
+    "supplier": null,
+    "uploaded_by": "demo_shipyard_admin",
+    "urgent": false,
+    "warehouse_id": 1
+  }
+]
+GET detail -> 200
+{
+  "sheet": {
+    "buyer": null,
+    "content_type": "image/png",
+    "created_at": "2026-12-09T09:37:08.371991+00:00",
+    "delivered_by": null,
+    "delivery_note_no": null,
+    "file_name": "acceptance-e7f36acd.png",
+    "file_sha256": "80aa7345e63752db2f2bbc13800670c6c645da5191d02dbd5cf5afdd9a08b796",
+    "file_size": 65,
+    "manifest_id": null,
+    "ocr_status": "FAILED",
+    "parsed": {
+      "fields": {},
+      "items": [],
+      "warnings": []
+    },
+    "po_no": null,
+    "project_no": null,
+    "sheet_id": "c6ed39a2-f7a8-43f0-9afd-b1f63e3205f9",
+    "supplier": null,
+    "uploaded_by": "demo_shipyard_admin",
+    "urgent": false,
+    "warehouse_id": 1
+  }
+}
+GET file -> 200 image/png
+file bytes match: True size: 65
+GET missing -> 404 {"error": "acceptance_sheet_not_found", "message": "验收单不存在"}

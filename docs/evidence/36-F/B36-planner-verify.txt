@@ -1,0 +1,25 @@
+B36 验收复核（计划会话独立复跑，2026-12-11）
+============================================
+
+一、范围
+git diff def6aa1..HEAD 只有 admin/（ShipyardOutbound、ShipyardSettings、两个语言包、
+shipyard-settings.test.jsx）与 docs/evidence/36-F/；无 api/、无 db/、无共享组件、无 App.css。
+
+二、管理端门禁
+Test Files 41 passed (41) / Tests 383 passed (383)，exit 0（与基线同数，本批无新增用例；
+`shipyard-outbound.test.jsx` 44 项一行未改仍全绿）。
+
+三、构建
+index-BLR_lkDX.js = 1,105,737 B（基线 1,090,910 B，+14,827 B / +1.36%）；
+index-C-_3DjPE.css = 29,654 B（同 hash）；build exit 0。
+
+四、核心验收项：非注释中文归零
+- `admin/src/pages/ShipyardOutbound.jsx`：非注释中文字符行 = **0**
+- `admin/src/pages/ShipyardSettings.jsx`：非注释中文字符行 = **0**
+（正则 `[\u4e00-\u9fff]`，过滤以 `//`、`/*`、`*` 开头的行）
+
+五、i18n
+zh=2622 / en=2622，集合差 0；本批新增 136 key（2,486 → 2,622），无删除、无既有改值。
+
+六、结论
+与报告数字逐项一致；B-13 遗留的两页硬编码中文已清干净，无返工项。

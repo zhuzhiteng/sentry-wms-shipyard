@@ -1,0 +1,261 @@
+No /app/BUILD_VERSION found. Skipping version check. Expected in development, may indicate stale image in production.
+ProxyFix inactive: not trusting proxy headers (TRUST_PROXY not set)
+127.0.0.1 - - [14/Dec/2026 07:19:35] "POST /api/auth/login HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:36] "POST /api/shipyard/bindings HTTP/1.1" 201 -
+127.0.0.1 - - [14/Dec/2026 07:19:36] "POST /api/shipyard/zone-mappings HTTP/1.1" 201 -
+127.0.0.1 - - [14/Dec/2026 07:19:36] "POST /api/shipyard/inbound/manifests/preview HTTP/1.1" 201 -
+127.0.0.1 - - [14/Dec/2026 07:19:36] "POST /api/shipyard/inbound/manifests/cb3a59e2-7248-4aef-8142-d92a290e364c/confirm HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:36] "POST /api/shipyard/inbound/tickets/e2d989ac-004c-4531-9e1d-cf617f2e20bc/label-recognition HTTP/1.1" 201 -
+127.0.0.1 - - [14/Dec/2026 07:19:36] "POST /api/shipyard/inbound/tickets/e2d989ac-004c-4531-9e1d-cf617f2e20bc/label-recognition HTTP/1.1" 201 -
+127.0.0.1 - - [14/Dec/2026 07:19:36] "POST /api/shipyard/inbound/tickets/e2d989ac-004c-4531-9e1d-cf617f2e20bc/receipts HTTP/1.1" 422 -
+127.0.0.1 - - [14/Dec/2026 07:19:36] "POST /api/shipyard/inbound/tickets/e2d989ac-004c-4531-9e1d-cf617f2e20bc/receipts HTTP/1.1" 404 -
+127.0.0.1 - - [14/Dec/2026 07:19:36] "POST /api/shipyard/inbound/tickets/e2d989ac-004c-4531-9e1d-cf617f2e20bc/receipts HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:36] "POST /api/shipyard/inbound/tickets/e2d989ac-004c-4531-9e1d-cf617f2e20bc/receipts HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:36] "POST /api/shipyard/inbound/tickets/e2d989ac-004c-4531-9e1d-cf617f2e20bc/receipts HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:36] "POST /api/shipyard/inbound/tickets/e2d989ac-004c-4531-9e1d-cf617f2e20bc/receipts HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:36] "POST /api/shipyard/inbound/tickets/e2d989ac-004c-4531-9e1d-cf617f2e20bc/receipts HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:36] "POST /api/shipyard/inbound/tickets/e2d989ac-004c-4531-9e1d-cf617f2e20bc/receipts HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:36] "POST /api/shipyard/inbound/tickets/e2d989ac-004c-4531-9e1d-cf617f2e20bc/receipts HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:36] "POST /api/shipyard/inbound/tickets/e2d989ac-004c-4531-9e1d-cf617f2e20bc/receipts HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:36] "POST /api/shipyard/inbound/tickets/e2d989ac-004c-4531-9e1d-cf617f2e20bc/receipts HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:36] "POST /api/shipyard/inbound/tickets/e2d989ac-004c-4531-9e1d-cf617f2e20bc/receipts HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:36] "POST /api/shipyard/inbound/tickets/e2d989ac-004c-4531-9e1d-cf617f2e20bc/receipts HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:36] "POST /api/shipyard/inbound/tickets/e2d989ac-004c-4531-9e1d-cf617f2e20bc/receipts HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:36] "POST /api/shipyard/inbound/tickets/e2d989ac-004c-4531-9e1d-cf617f2e20bc/receipts HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:36] "POST /api/shipyard/inbound/tickets/e2d989ac-004c-4531-9e1d-cf617f2e20bc/receipts HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:36] "POST /api/shipyard/inbound/tickets/e2d989ac-004c-4531-9e1d-cf617f2e20bc/receipts HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:36] "POST /api/shipyard/inbound/tickets/e2d989ac-004c-4531-9e1d-cf617f2e20bc/receipts HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:36] "POST /api/shipyard/inbound/tickets/e2d989ac-004c-4531-9e1d-cf617f2e20bc/receipts HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:36] "POST /api/shipyard/inbound/tickets/e2d989ac-004c-4531-9e1d-cf617f2e20bc/receipts HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:36] "POST /api/shipyard/inbound/tickets/e2d989ac-004c-4531-9e1d-cf617f2e20bc/receipts HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:36] "POST /api/shipyard/inbound/tickets/e2d989ac-004c-4531-9e1d-cf617f2e20bc/receipts HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:36] "POST /api/shipyard/inbound/tickets/e2d989ac-004c-4531-9e1d-cf617f2e20bc/receipts HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:37] "POST /api/shipyard/inbound/tickets/e2d989ac-004c-4531-9e1d-cf617f2e20bc/receipts HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:37] "POST /api/shipyard/inbound/tickets/e2d989ac-004c-4531-9e1d-cf617f2e20bc/receipts HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:37] "POST /api/shipyard/inbound/tickets/e2d989ac-004c-4531-9e1d-cf617f2e20bc/receipts HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:37] "POST /api/shipyard/inbound/tickets/e2d989ac-004c-4531-9e1d-cf617f2e20bc/receipts HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:37] "POST /api/shipyard/inbound/tickets/e2d989ac-004c-4531-9e1d-cf617f2e20bc/receipts HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:37] "POST /api/shipyard/inbound/tickets/e2d989ac-004c-4531-9e1d-cf617f2e20bc/receipts HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:37] "POST /api/shipyard/inbound/tickets/e2d989ac-004c-4531-9e1d-cf617f2e20bc/receipts HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:37] "POST /api/shipyard/inbound/tickets/e2d989ac-004c-4531-9e1d-cf617f2e20bc/receipts HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:37] "POST /api/shipyard/inbound/tickets/e2d989ac-004c-4531-9e1d-cf617f2e20bc/receipts HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:37] "POST /api/shipyard/inbound/tickets/e2d989ac-004c-4531-9e1d-cf617f2e20bc/receipts HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:37] "POST /api/shipyard/inbound/tickets/e2d989ac-004c-4531-9e1d-cf617f2e20bc/receipts HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:37] "POST /api/shipyard/inbound/tickets/e2d989ac-004c-4531-9e1d-cf617f2e20bc/receipts HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:37] "POST /api/shipyard/inbound/tickets/e2d989ac-004c-4531-9e1d-cf617f2e20bc/receipts HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:37] "POST /api/shipyard/inbound/tickets/e2d989ac-004c-4531-9e1d-cf617f2e20bc/receipts HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:37] "POST /api/shipyard/inbound/tickets/e2d989ac-004c-4531-9e1d-cf617f2e20bc/receipts HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:37] "POST /api/shipyard/inbound/tickets/e2d989ac-004c-4531-9e1d-cf617f2e20bc/receipts HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:37] "POST /api/shipyard/inbound/tickets/e2d989ac-004c-4531-9e1d-cf617f2e20bc/receipts HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:37] "POST /api/shipyard/inbound/tickets/e2d989ac-004c-4531-9e1d-cf617f2e20bc/receipts HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:37] "POST /api/shipyard/inbound/tickets/e2d989ac-004c-4531-9e1d-cf617f2e20bc/receipts HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:37] "POST /api/shipyard/inbound/tickets/e2d989ac-004c-4531-9e1d-cf617f2e20bc/receipts HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:37] "POST /api/shipyard/inbound/tickets/e2d989ac-004c-4531-9e1d-cf617f2e20bc/receipts HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:37] "POST /api/shipyard/inbound/tickets/e2d989ac-004c-4531-9e1d-cf617f2e20bc/receipts HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:37] "POST /api/shipyard/inbound/tickets/e2d989ac-004c-4531-9e1d-cf617f2e20bc/receipts HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:37] "POST /api/shipyard/inbound/tickets/e2d989ac-004c-4531-9e1d-cf617f2e20bc/receipts HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:37] "POST /api/shipyard/inbound/tickets/e2d989ac-004c-4531-9e1d-cf617f2e20bc/receipts HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:37] "POST /api/shipyard/inbound/tickets/e2d989ac-004c-4531-9e1d-cf617f2e20bc/receipts HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:37] "POST /api/shipyard/inbound/tickets/e2d989ac-004c-4531-9e1d-cf617f2e20bc/receipts HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:37] "POST /api/shipyard/inbound/tickets/e2d989ac-004c-4531-9e1d-cf617f2e20bc/receipts HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:37] "POST /api/shipyard/inbound/tickets/e2d989ac-004c-4531-9e1d-cf617f2e20bc/receipts HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:37] "POST /api/shipyard/inbound/tickets/e2d989ac-004c-4531-9e1d-cf617f2e20bc/receipts HTTP/1.1" 409 -
+127.0.0.1 - - [14/Dec/2026 07:19:37] "POST /api/shipyard/outbound/formal-manifests/preview HTTP/1.1" 201 -
+127.0.0.1 - - [14/Dec/2026 07:19:37] "POST /api/shipyard/outbound/formal-manifests/abff37fd-efea-41a6-aa83-ecbc8d12651a/confirm HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:37] "POST /api/admin/users HTTP/1.1" 201 -
+127.0.0.1 - - [14/Dec/2026 07:19:37] "PUT /api/admin/users/2/permissions HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:38] "POST /api/auth/login HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:38] "POST /api/admin/users HTTP/1.1" 201 -
+127.0.0.1 - - [14/Dec/2026 07:19:38] "PUT /api/admin/users/3/permissions HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:38] "POST /api/auth/login HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:38] "POST /api/admin/users HTTP/1.1" 201 -
+127.0.0.1 - - [14/Dec/2026 07:19:38] "PUT /api/admin/users/4/permissions HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:39] "POST /api/auth/login HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:39] "POST /api/admin/users HTTP/1.1" 201 -
+127.0.0.1 - - [14/Dec/2026 07:19:39] "PUT /api/admin/users/5/permissions HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:39] "POST /api/auth/login HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:40] "POST /api/admin/users HTTP/1.1" 201 -
+127.0.0.1 - - [14/Dec/2026 07:19:40] "PUT /api/admin/users/6/permissions HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:40] "POST /api/auth/login HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:40] "POST /api/admin/users HTTP/1.1" 201 -
+127.0.0.1 - - [14/Dec/2026 07:19:40] "PUT /api/admin/users/7/permissions HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:40] "POST /api/auth/login HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:41] "POST /api/admin/users HTTP/1.1" 201 -
+127.0.0.1 - - [14/Dec/2026 07:19:41] "PUT /api/admin/users/8/permissions HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:41] "POST /api/auth/login HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:41] "POST /api/shipyard/inbound/tickets/2e9006c3-926d-4bd2-a0a0-1a7f9b9e524a/label-recognition HTTP/1.1" 404 -
+127.0.0.1 - - [14/Dec/2026 07:19:41] "POST /api/shipyard/outbound/tasks/660514f9-3478-44fc-9874-20236d9f447e/label-recognition HTTP/1.1" 403 -
+127.0.0.1 - - [14/Dec/2026 07:19:41] "POST /api/shipyard/inbound/tickets/5d32ed38-501d-4065-a8ec-7e4799af03a4/label-recognition HTTP/1.1" 403 -
+127.0.0.1 - - [14/Dec/2026 07:19:41] "POST /api/shipyard/outbound/tasks/2d8b8f1b-b438-44d6-804d-aa7f22275a1c/label-recognition HTTP/1.1" 404 -
+127.0.0.1 - - [14/Dec/2026 07:19:41] "POST /api/shipyard/inbound/tickets/d51f4a3e-8467-4da0-aacd-17c4a5ce647b/label-recognition HTTP/1.1" 403 -
+127.0.0.1 - - [14/Dec/2026 07:19:41] "POST /api/shipyard/inbound/tickets/e2d989ac-004c-4531-9e1d-cf617f2e20bc/label-recognition HTTP/1.1" 403 -
+127.0.0.1 - - [14/Dec/2026 07:19:41] "POST /api/shipyard/outbound/tasks/e38dcb60-c593-42bc-888f-beca5ae0b3ad/label-recognition HTTP/1.1" 403 -
+127.0.0.1 - - [14/Dec/2026 07:19:41] "GET /api/shipyard/inbound/manifests?warehouse_id=1 HTTP/1.1" 403 -
+127.0.0.1 - - [14/Dec/2026 07:19:41] "GET /api/shipyard/inbound/manifests/cb3a59e2-7248-4aef-8142-d92a290e364c HTTP/1.1" 403 -
+127.0.0.1 - - [14/Dec/2026 07:19:41] "GET /api/shipyard/inbound/manifests/cb3a59e2-7248-4aef-8142-d92a290e364c/file HTTP/1.1" 403 -
+127.0.0.1 - - [14/Dec/2026 07:19:41] "GET /api/shipyard/photos/fa71b035-cbee-4f3f-a291-e09cc798cd28 HTTP/1.1" 403 -
+127.0.0.1 - - [14/Dec/2026 07:19:41] "GET /api/shipyard/outbound/formal-manifests?warehouse_id=1 HTTP/1.1" 403 -
+127.0.0.1 - - [14/Dec/2026 07:19:41] "GET /api/shipyard/outbound/formal-manifests/abff37fd-efea-41a6-aa83-ecbc8d12651a HTTP/1.1" 403 -
+127.0.0.1 - - [14/Dec/2026 07:19:41] "GET /api/shipyard/outbound/formal-manifests/abff37fd-efea-41a6-aa83-ecbc8d12651a/file HTTP/1.1" 403 -
+127.0.0.1 - - [14/Dec/2026 07:19:41] "GET /api/shipyard/outbound/orders?warehouse_id=1 HTTP/1.1" 403 -
+127.0.0.1 - - [14/Dec/2026 07:19:41] "GET /api/shipyard/outbound/orders/a1f2ba19-642b-48fd-a371-a6af9ba726d3 HTTP/1.1" 403 -
+127.0.0.1 - - [14/Dec/2026 07:19:41] "GET /api/shipyard/outbound/mobile/orders?warehouse_id=1 HTTP/1.1" 403 -
+127.0.0.1 - - [14/Dec/2026 07:19:41] "GET /api/shipyard/outbound/mobile/orders/a1f2ba19-642b-48fd-a371-a6af9ba726d3 HTTP/1.1" 403 -
+127.0.0.1 - - [14/Dec/2026 07:19:41] "POST /api/shipyard/inbound/tickets/8e70589c-2fe9-40ba-b132-9633c82e90cb/label-recognition HTTP/1.1" 403 -
+127.0.0.1 - - [14/Dec/2026 07:19:41] "POST /api/shipyard/outbound/tasks/d9238e26-c0dc-4c59-81c1-079675fa75d6/label-recognition HTTP/1.1" 403 -
+127.0.0.1 - - [14/Dec/2026 07:19:41] "GET /api/shipyard/outbound/mobile/orders?warehouse_id=1 HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:41] "GET /api/shipyard/outbound/orders?warehouse_id=1 HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:41] "POST /api/shipyard/outbound/tasks/e38dcb60-c593-42bc-888f-beca5ae0b3ad/label-recognition HTTP/1.1" 502 -
+127.0.0.1 - - [14/Dec/2026 07:19:41] "POST /api/shipyard/outbound/tasks/e38dcb60-c593-42bc-888f-beca5ae0b3ad/label-recognition HTTP/1.1" 201 -
+127.0.0.1 - - [14/Dec/2026 07:19:41] "POST /api/shipyard/outbound/tasks/e38dcb60-c593-42bc-888f-beca5ae0b3ad/label-recognition HTTP/1.1" 201 -
+127.0.0.1 - - [14/Dec/2026 07:19:41] "POST /api/shipyard/outbound/tasks/e38dcb60-c593-42bc-888f-beca5ae0b3ad/label-recognition HTTP/1.1" 201 -
+127.0.0.1 - - [14/Dec/2026 07:19:41] "POST /api/shipyard/outbound/tasks/e38dcb60-c593-42bc-888f-beca5ae0b3ad/confirm HTTP/1.1" 422 -
+127.0.0.1 - - [14/Dec/2026 07:19:41] "POST /api/shipyard/outbound/tasks/e38dcb60-c593-42bc-888f-beca5ae0b3ad/confirm HTTP/1.1" 404 -
+127.0.0.1 - - [14/Dec/2026 07:19:42] "POST /api/shipyard/outbound/tasks/e38dcb60-c593-42bc-888f-beca5ae0b3ad/confirm HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:42] "POST /api/shipyard/outbound/tasks/e38dcb60-c593-42bc-888f-beca5ae0b3ad/confirm HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:42] "POST /api/shipyard/outbound/tasks/e38dcb60-c593-42bc-888f-beca5ae0b3ad/confirm HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:42] "POST /api/shipyard/outbound/tasks/e38dcb60-c593-42bc-888f-beca5ae0b3ad/confirm HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:42] "POST /api/shipyard/outbound/tasks/e38dcb60-c593-42bc-888f-beca5ae0b3ad/confirm HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:42] "POST /api/shipyard/outbound/tasks/e38dcb60-c593-42bc-888f-beca5ae0b3ad/confirm HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:42] "POST /api/shipyard/outbound/tasks/e38dcb60-c593-42bc-888f-beca5ae0b3ad/confirm HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:42] "POST /api/shipyard/outbound/tasks/e38dcb60-c593-42bc-888f-beca5ae0b3ad/confirm HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:42] "POST /api/shipyard/outbound/tasks/e38dcb60-c593-42bc-888f-beca5ae0b3ad/confirm HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:42] "POST /api/shipyard/outbound/tasks/e38dcb60-c593-42bc-888f-beca5ae0b3ad/confirm HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:42] "POST /api/shipyard/outbound/tasks/e38dcb60-c593-42bc-888f-beca5ae0b3ad/confirm HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:42] "POST /api/shipyard/outbound/tasks/e38dcb60-c593-42bc-888f-beca5ae0b3ad/confirm HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:42] "POST /api/shipyard/outbound/tasks/e38dcb60-c593-42bc-888f-beca5ae0b3ad/confirm HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:42] "POST /api/shipyard/outbound/tasks/e38dcb60-c593-42bc-888f-beca5ae0b3ad/confirm HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:42] "POST /api/shipyard/outbound/tasks/e38dcb60-c593-42bc-888f-beca5ae0b3ad/confirm HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:42] "POST /api/shipyard/outbound/tasks/e38dcb60-c593-42bc-888f-beca5ae0b3ad/confirm HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:42] "POST /api/shipyard/outbound/tasks/e38dcb60-c593-42bc-888f-beca5ae0b3ad/confirm HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:42] "POST /api/shipyard/outbound/tasks/e38dcb60-c593-42bc-888f-beca5ae0b3ad/confirm HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:42] "POST /api/shipyard/outbound/tasks/e38dcb60-c593-42bc-888f-beca5ae0b3ad/confirm HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:42] "POST /api/shipyard/outbound/tasks/e38dcb60-c593-42bc-888f-beca5ae0b3ad/confirm HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:42] "POST /api/shipyard/outbound/tasks/e38dcb60-c593-42bc-888f-beca5ae0b3ad/confirm HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:42] "POST /api/shipyard/outbound/tasks/e38dcb60-c593-42bc-888f-beca5ae0b3ad/confirm HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:42] "POST /api/shipyard/outbound/tasks/e38dcb60-c593-42bc-888f-beca5ae0b3ad/confirm HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:42] "POST /api/shipyard/outbound/tasks/e38dcb60-c593-42bc-888f-beca5ae0b3ad/confirm HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:42] "POST /api/shipyard/outbound/tasks/e38dcb60-c593-42bc-888f-beca5ae0b3ad/confirm HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:42] "POST /api/shipyard/outbound/tasks/e38dcb60-c593-42bc-888f-beca5ae0b3ad/confirm HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:42] "POST /api/shipyard/outbound/tasks/e38dcb60-c593-42bc-888f-beca5ae0b3ad/confirm HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:42] "POST /api/shipyard/outbound/tasks/e38dcb60-c593-42bc-888f-beca5ae0b3ad/confirm HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:42] "POST /api/shipyard/outbound/tasks/e38dcb60-c593-42bc-888f-beca5ae0b3ad/confirm HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:42] "POST /api/shipyard/outbound/tasks/e38dcb60-c593-42bc-888f-beca5ae0b3ad/confirm HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:42] "POST /api/shipyard/outbound/tasks/e38dcb60-c593-42bc-888f-beca5ae0b3ad/confirm HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:42] "POST /api/shipyard/outbound/tasks/e38dcb60-c593-42bc-888f-beca5ae0b3ad/confirm HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:42] "POST /api/shipyard/outbound/tasks/e38dcb60-c593-42bc-888f-beca5ae0b3ad/confirm HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:42] "POST /api/shipyard/outbound/tasks/e38dcb60-c593-42bc-888f-beca5ae0b3ad/confirm HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:42] "POST /api/shipyard/outbound/tasks/e38dcb60-c593-42bc-888f-beca5ae0b3ad/confirm HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:42] "POST /api/shipyard/outbound/tasks/e38dcb60-c593-42bc-888f-beca5ae0b3ad/confirm HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:42] "POST /api/shipyard/outbound/tasks/e38dcb60-c593-42bc-888f-beca5ae0b3ad/confirm HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:42] "POST /api/shipyard/outbound/tasks/e38dcb60-c593-42bc-888f-beca5ae0b3ad/confirm HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:42] "POST /api/shipyard/outbound/tasks/e38dcb60-c593-42bc-888f-beca5ae0b3ad/confirm HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:42] "POST /api/shipyard/outbound/tasks/e38dcb60-c593-42bc-888f-beca5ae0b3ad/confirm HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:42] "POST /api/shipyard/outbound/tasks/e38dcb60-c593-42bc-888f-beca5ae0b3ad/confirm HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:42] "POST /api/shipyard/outbound/tasks/e38dcb60-c593-42bc-888f-beca5ae0b3ad/confirm HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:42] "POST /api/shipyard/outbound/tasks/e38dcb60-c593-42bc-888f-beca5ae0b3ad/confirm HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:42] "POST /api/shipyard/outbound/tasks/e38dcb60-c593-42bc-888f-beca5ae0b3ad/confirm HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:42] "POST /api/shipyard/outbound/tasks/e38dcb60-c593-42bc-888f-beca5ae0b3ad/confirm HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:42] "POST /api/shipyard/outbound/tasks/e38dcb60-c593-42bc-888f-beca5ae0b3ad/confirm HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:42] "POST /api/shipyard/outbound/tasks/e38dcb60-c593-42bc-888f-beca5ae0b3ad/confirm HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:42] "POST /api/shipyard/outbound/tasks/e38dcb60-c593-42bc-888f-beca5ae0b3ad/confirm HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:42] "POST /api/shipyard/outbound/tasks/e38dcb60-c593-42bc-888f-beca5ae0b3ad/confirm HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:42] "POST /api/shipyard/outbound/tasks/e38dcb60-c593-42bc-888f-beca5ae0b3ad/confirm HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:42] "POST /api/shipyard/outbound/tasks/e38dcb60-c593-42bc-888f-beca5ae0b3ad/confirm HTTP/1.1" 409 -
+127.0.0.1 - - [14/Dec/2026 07:19:42] "POST /api/shipyard/outbound/orders/a1f2ba19-642b-48fd-a371-a6af9ba726d3/loading HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:42] "POST /api/shipyard/outbound/orders/a1f2ba19-642b-48fd-a371-a6af9ba726d3/loading HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:42] "POST /api/shipyard/outbound/orders/a1f2ba19-642b-48fd-a371-a6af9ba726d3/loading HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:42] "POST /api/shipyard/outbound/orders/a1f2ba19-642b-48fd-a371-a6af9ba726d3/loading HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:42] "POST /api/shipyard/outbound/orders/a1f2ba19-642b-48fd-a371-a6af9ba726d3/loading HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:42] "POST /api/shipyard/outbound/orders/a1f2ba19-642b-48fd-a371-a6af9ba726d3/loading HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:42] "POST /api/shipyard/outbound/orders/a1f2ba19-642b-48fd-a371-a6af9ba726d3/loading HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:42] "POST /api/shipyard/outbound/orders/a1f2ba19-642b-48fd-a371-a6af9ba726d3/loading HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:42] "POST /api/shipyard/outbound/orders/a1f2ba19-642b-48fd-a371-a6af9ba726d3/loading HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:42] "POST /api/shipyard/outbound/orders/a1f2ba19-642b-48fd-a371-a6af9ba726d3/loading HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:42] "POST /api/shipyard/outbound/orders/a1f2ba19-642b-48fd-a371-a6af9ba726d3/loading HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:42] "POST /api/shipyard/outbound/orders/a1f2ba19-642b-48fd-a371-a6af9ba726d3/loading HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:42] "POST /api/shipyard/outbound/orders/a1f2ba19-642b-48fd-a371-a6af9ba726d3/loading HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:42] "POST /api/shipyard/outbound/orders/a1f2ba19-642b-48fd-a371-a6af9ba726d3/loading HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:42] "POST /api/shipyard/outbound/orders/a1f2ba19-642b-48fd-a371-a6af9ba726d3/loading HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:42] "POST /api/shipyard/outbound/orders/a1f2ba19-642b-48fd-a371-a6af9ba726d3/loading HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:42] "POST /api/shipyard/outbound/orders/a1f2ba19-642b-48fd-a371-a6af9ba726d3/loading HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:42] "POST /api/shipyard/outbound/orders/a1f2ba19-642b-48fd-a371-a6af9ba726d3/loading HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:42] "POST /api/shipyard/outbound/orders/a1f2ba19-642b-48fd-a371-a6af9ba726d3/loading HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:42] "POST /api/shipyard/outbound/orders/a1f2ba19-642b-48fd-a371-a6af9ba726d3/loading HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:42] "POST /api/shipyard/outbound/orders/a1f2ba19-642b-48fd-a371-a6af9ba726d3/loading HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:42] "POST /api/shipyard/outbound/orders/a1f2ba19-642b-48fd-a371-a6af9ba726d3/loading HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:42] "POST /api/shipyard/outbound/orders/a1f2ba19-642b-48fd-a371-a6af9ba726d3/loading HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:42] "POST /api/shipyard/outbound/orders/a1f2ba19-642b-48fd-a371-a6af9ba726d3/loading HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:42] "POST /api/shipyard/outbound/orders/a1f2ba19-642b-48fd-a371-a6af9ba726d3/loading HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:42] "POST /api/shipyard/outbound/orders/a1f2ba19-642b-48fd-a371-a6af9ba726d3/loading HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:42] "POST /api/shipyard/outbound/orders/a1f2ba19-642b-48fd-a371-a6af9ba726d3/loading HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:42] "POST /api/shipyard/outbound/orders/a1f2ba19-642b-48fd-a371-a6af9ba726d3/loading HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:42] "POST /api/shipyard/outbound/orders/a1f2ba19-642b-48fd-a371-a6af9ba726d3/loading HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:42] "POST /api/shipyard/outbound/orders/a1f2ba19-642b-48fd-a371-a6af9ba726d3/loading HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:42] "POST /api/shipyard/outbound/orders/a1f2ba19-642b-48fd-a371-a6af9ba726d3/loading HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:42] "POST /api/shipyard/outbound/orders/a1f2ba19-642b-48fd-a371-a6af9ba726d3/loading HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:42] "POST /api/shipyard/outbound/orders/a1f2ba19-642b-48fd-a371-a6af9ba726d3/loading HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:42] "POST /api/shipyard/outbound/orders/a1f2ba19-642b-48fd-a371-a6af9ba726d3/loading HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:42] "POST /api/shipyard/outbound/orders/a1f2ba19-642b-48fd-a371-a6af9ba726d3/loading HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:42] "POST /api/shipyard/outbound/orders/a1f2ba19-642b-48fd-a371-a6af9ba726d3/loading HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:42] "POST /api/shipyard/outbound/orders/a1f2ba19-642b-48fd-a371-a6af9ba726d3/loading HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:42] "POST /api/shipyard/outbound/orders/a1f2ba19-642b-48fd-a371-a6af9ba726d3/loading HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:42] "POST /api/shipyard/outbound/orders/a1f2ba19-642b-48fd-a371-a6af9ba726d3/loading HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:42] "POST /api/shipyard/outbound/orders/a1f2ba19-642b-48fd-a371-a6af9ba726d3/loading HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:43] "POST /api/shipyard/outbound/orders/a1f2ba19-642b-48fd-a371-a6af9ba726d3/loading HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:43] "POST /api/shipyard/outbound/orders/a1f2ba19-642b-48fd-a371-a6af9ba726d3/loading HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:43] "POST /api/shipyard/outbound/orders/a1f2ba19-642b-48fd-a371-a6af9ba726d3/loading HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:43] "POST /api/shipyard/outbound/orders/a1f2ba19-642b-48fd-a371-a6af9ba726d3/loading HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:43] "POST /api/shipyard/outbound/orders/a1f2ba19-642b-48fd-a371-a6af9ba726d3/loading HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:43] "POST /api/shipyard/outbound/orders/a1f2ba19-642b-48fd-a371-a6af9ba726d3/loading HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:43] "POST /api/shipyard/outbound/orders/a1f2ba19-642b-48fd-a371-a6af9ba726d3/loading HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:43] "POST /api/shipyard/outbound/orders/a1f2ba19-642b-48fd-a371-a6af9ba726d3/loading HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:43] "POST /api/shipyard/outbound/orders/a1f2ba19-642b-48fd-a371-a6af9ba726d3/loading HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:43] "POST /api/shipyard/outbound/orders/a1f2ba19-642b-48fd-a371-a6af9ba726d3/loading HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:43] "POST /api/shipyard/outbound/orders/a1f2ba19-642b-48fd-a371-a6af9ba726d3/loading HTTP/1.1" 409 -
+127.0.0.1 - - [14/Dec/2026 07:19:43] "GET /api/shipyard/outbound/orders/a1f2ba19-642b-48fd-a371-a6af9ba726d3 HTTP/1.1" 200 -
+127.0.0.1 - - [14/Dec/2026 07:19:43] "GET /api/shipyard/photos/fa71b035-cbee-4f3f-a291-e09cc798cd28 HTTP/1.1" 200 -
+{
+  "status": "passed",
+  "api": "http://127.0.0.1:37839/api",
+  "run_id": "3E8C62585A",
+  "ship_no": "HE2E3E8C62",
+  "steps": [
+    "管理员通过真实 HTTP 登录",
+    "创建船号绑定和唯一存放区域",
+    "导入并确认到货清单，生成两张托盘任务",
+    "缺托、复用照片被拦截；50 请求/10 并发收货只落账一次，库存 4.000",
+    "导入并确认正式出库清单，生成整票任务",
+    "角色权限和跨仓库隔离通过",
+    "OCR 失败仍保留原图和 FAILED 记录，且不能核销",
+    "错误物料编码/品名/规格被 OCR 规则定位并拒绝核销",
+    "第一托 OCR 漏读后缀，返回剩余托盘供现场补选",
+    "第二托 OCR 一次匹配，无额外输入",
+    "缺托和复用照片被拦截；50 请求/10 并发核销只扣库一次",
+    "50 请求/10 并发装车只写一次，整单进入 LOADED",
+    "后台重新查询出库单，状态和装车备注同步",
+    "原图证据可重新读取，水印已烧入且尺寸不变",
+    "库存流水、照片/OCR 归属和单据状态不变量通过"
+  ],
+  "order_status": "LOADED",
+  "on_hand_quantity": "0.000",
+  "confirmation_id": "27e80a02-153b-4dc7-9f02-4c300f78a409",
+  "database": {
+    "on_hand_quantity": "0.000",
+    "ticket_status": "OUTBOUND",
+    "confirmation_pallets": 2,
+    "recognition_links": 2,
+    "photo_links": 2,
+    "outbound_ledger_count": 1,
+    "outbound_delta": "-4.000"
+  },
+  "invariants": {
+    "passed": true,
+    "violations": {},
+    "ticket_count": 1,
+    "ledger_count": 2,
+    "confirmation_count": 1,
+    "confirmation_pallet_count": 2
+  },
+  "ocr": "deterministic stub (no public credential configured)"
+}

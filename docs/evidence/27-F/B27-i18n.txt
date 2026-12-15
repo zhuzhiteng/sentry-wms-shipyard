@@ -1,0 +1,13 @@
+# B27 语言包核对（2026-12-10 14:17）
+# 复现：python .run/b27-i18n-check.py（统计叶子集合；.run/ 已忽略）
+
+zh leaves 2286 en leaves 2286 symmetric diff 0
+only zh []
+only en []
+static reverse keys used 47
+missing in packs []
+not referenced statically 8
+['shipyardOutbound.reverse.restock.note', 'shipyardOutbound.reverse.restock.submit', 'shipyardOutbound.reverse.restock.submitting', 'shipyardOutbound.reverse.restock.title', 'shipyardOutbound.reverse.return.note', 'shipyardOutbound.reverse.return.submit', 'shipyardOutbound.reverse.return.submitting', 'shipyardOutbound.reverse.return.title']
+
+# 说明：上面 8 个 key 走模板调用 t(`shipyardOutbound.reverse.${resolve}.*`)，静态扫描不到，但两边都存在。
+# 叶子数：2,231（基线）→ 2,286，+55，全部是 shipyardOutbound.reverse.*。

@@ -1,0 +1,3664 @@
+{
+  "language": {
+    "label": "Language",
+    "zh-CN": "中文",
+    "en": "English"
+  },
+  "common": {
+    "clear": "Clear",
+    "all": "All",
+    "none": "None",
+    "selectAll": "Select all",
+    "cancel": "Cancel",
+    "save": "Save",
+    "delete": "Delete",
+    "edit": "Edit",
+    "close": "Close",
+    "loading": "Loading…",
+    "searching": "(searching...)",
+    "noRecords": "No records found",
+    "exportCsv": "Export CSV",
+    "errorTitle": "Something went wrong",
+    "errorBody": "This section encountered an error. Try refreshing.",
+    "retry": "Retry",
+    "copyJson": "Copy JSON",
+    "copyJsonTitle": "Copy JSON to clipboard",
+    "eventDetails": "Event details",
+    "more": "+{{count}} more",
+    "back": "Back",
+    "backTo": "Back to {{target}}"
+  },
+  "nav": {
+    "group": {
+      "floor": "Floor",
+      "inbound": "Inbound",
+      "outbound": "Outbound",
+      "warehouse": "Warehouse",
+      "system": "System"
+    },
+    "dashboard": "Dashboard",
+    "inventory": "Inventory",
+    "cycle-counts": "Counts",
+    "count-approvals": "Approvals",
+    "purchase-orders": "Purchase Orders",
+    "receiving": "Receiving",
+    "putaway": "Put-away",
+    "sales-orders": "Sales Orders",
+    "shipyard-outbound": "Shipyard Outbound",
+    "shipyard-inbound": "Shipyard Inbound Import",
+    "shipyard-acceptance": "Acceptance Sheets",
+    "shipyard-inventory": "Shipyard Inventory",
+    "shipyard-reports": "Shipyard reports",
+    "pos-activity": "POS Activity",
+    "fraud": "Fraud",
+    "backorders": "Backorders",
+    "picking-tickets": "Picking Tickets",
+    "returns": "Returns",
+    "picking-batches": "Picking Batches",
+    "items": "Items",
+    "shipyard-settings": "Shipyard Settings",
+    "vendors": "Vendors",
+    "adjustments": "Inventory Adjustments",
+    "inter-warehouse-transfers": "Inventory Transfers",
+    "transfer-orders": "Transfer Orders",
+    "data": "Data",
+    "users": "Users",
+    "api-tokens": "API tokens",
+    "inbound": "Inbound activity",
+    "consumer-groups": "Consumer groups",
+    "webhooks": "Webhooks",
+    "channels": "Channels",
+    "notifications": "Notifications",
+    "audit-log": "Audit log",
+    "imports": "Import",
+    "integrations": "Integrations",
+    "settings": "Settings"
+  },
+  "topbar": {
+    "searchPlaceholder": "Search items, bins, orders...",
+    "logout": "Logout",
+    "language": "Language"
+  },
+  "login": {
+    "username": "Username",
+    "password": "Password",
+    "signIn": "Sign in",
+    "signingIn": "Signing in...",
+    "brandName": "Sentry WMS"
+  },
+  "layout": {
+    "permTitle": "Permissions Error",
+    "permBody": "You do not have permission to access this resource.",
+    "permPage": "Page:",
+    "permContact": "Contact an administrator if you need access.",
+    "ok": "OK"
+  },
+  "fallback": {
+    "renderPickingTickets": "Could not render picking tickets.",
+    "pickingTicket": "Could not render picking ticket.",
+    "changePassword": "Could not load change-password form.",
+    "dashboard": "Could not load dashboard.",
+    "inventory": "Could not load inventory.",
+    "cycleCounts": "Could not load cycle counts.",
+    "countApprovals": "Could not load count approvals.",
+    "receiving": "Could not load receiving.",
+    "purchaseOrders": "Could not load purchase orders.",
+    "putaway": "Could not load put-away.",
+    "salesOrders": "Could not load sales orders.",
+    "posActivity": "Could not load POS activity.",
+    "fraud": "Could not load fraud queue.",
+    "shipyardOutbound": "Could not load shipyard outbound documents.",
+    "shipyardInbound": "Could not load inbound manifests → reload the page.",
+    "shipyardAcceptance": "Could not load acceptance sheets.",
+    "shipyardInventory": "Could not load shipyard inventory.",
+    "shipyardReports": "Reports",
+    "shipyardSettings": "Could not load shipyard settings.",
+    "backorders": "Could not load backorders.",
+    "returns": "Could not load returns.",
+    "pickingTickets": "Could not load picking tickets.",
+    "pickingBatches": "Could not load picking batches.",
+    "items": "Could not load items.",
+    "vendors": "Could not load vendors.",
+    "data": "Could not load warehouse data.",
+    "users": "Could not load users.",
+    "apiTokens": "Could not load API tokens.",
+    "inboundActivity": "Could not load Inbound activity.",
+    "consumerGroups": "Could not load consumer groups.",
+    "webhooks": "Could not load webhooks.",
+    "channels": "Could not load channels.",
+    "notifications": "Could not load notifications.",
+    "auditLog": "Could not load audit log.",
+    "settings": "Could not load settings.",
+    "imports": "Could not load imports.",
+    "integrations": "Could not load integrations.",
+    "adjustments": "Could not load adjustments.",
+    "transfers": "Could not load transfers.",
+    "transferOrders": "Could not load transfer orders."
+  },
+  "inventory": {
+    "title": "Inventory",
+    "sku": "SKU",
+    "itemName": "Item Name",
+    "binCode": "Bin Code",
+    "zone": "Zone",
+    "onHand": "On Hand",
+    "available": "Available",
+    "lastCounted": "Last Counted",
+    "selectWarehouse": "- Select warehouse -",
+    "allBins": "- All bins in warehouse -",
+    "searchPlaceholder": "Search by SKU or item name (press Enter)",
+    "selectWarehouseHint": "Select a warehouse to view inventory."
+  },
+  "users": {
+    "title": "Users",
+    "newUser": "New User",
+    "editUser": "Edit User",
+    "deleteUser": "Delete User",
+    "username": "Username",
+    "fullName": "Full Name",
+    "role": "Role",
+    "password": "Password",
+    "newPassword": "New Password (leave blank to keep current)",
+    "warehouses": "Warehouses",
+    "fieldModuleAccess": "Field Module Access",
+    "webAdminPageAccess": "Web Admin Page Access",
+    "adminBypass": "ADMIN role bypasses page permissions - full access to every web admin page.",
+    "noWarehouses": "No warehouses found",
+    "noUsers": "No users found",
+    "deleteConfirm": "Are you sure? This action cannot be undone.",
+    "deleteConfirmDetail": "The user and all associated data will be permanently deleted.",
+    "saveFailed": "Failed to save",
+    "permissionsSaveFailed": "User saved, but failed to save page permissions",
+    "cannotDeleteSelf": "Cannot delete yourself",
+    "deleteFailed": "Failed to delete user",
+    "functions": {
+      "pick": "Pick",
+      "pack": "Pack",
+      "ship": "Ship",
+      "receive": "Receive",
+      "putaway": "Put-Away",
+      "count": "Count",
+      "transfer": "Transfer",
+      "shipyardReceive": "Shipyard Receive",
+      "shipyardOutbound": "Shipyard Outbound",
+      "sellPos": "Sell (POS)"
+    },
+    "groups": {
+      "floor": "Floor",
+      "inbound": "Inbound",
+      "outbound": "Outbound",
+      "warehouse": "Warehouse",
+      "system": "System",
+      "overrides": "Overrides"
+    },
+    "pages": {
+      "inventory": "Inventory",
+      "cycle-counts": "Cycle Counts",
+      "count-approvals": "Count Approvals",
+      "purchase-orders": "Purchase Orders",
+      "receiving": "Receiving",
+      "putaway": "Put-away",
+      "sales-orders": "Sales Orders",
+      "shipyard-outbound": "Shipyard Outbound",
+      "fraud": "Fraud",
+      "items": "Items",
+      "vendors": "Vendors",
+      "adjustments": "Inventory Adjustments",
+      "inter-warehouse-transfers": "Inventory Transfers",
+      "transfer-orders": "Transfer Orders",
+      "warehouses": "Warehouses",
+      "bins": "Bins",
+      "zones": "Zones",
+      "preferred-bins": "Preferred Bins",
+      "users": "Users",
+      "api-tokens": "API Tokens",
+      "inbound": "Inbound Activity",
+      "consumer-groups": "Consumer Groups",
+      "webhooks": "Webhooks",
+      "audit-log": "Audit Log",
+      "imports": "Imports",
+      "integrations": "Integrations",
+      "settings": "Settings",
+      "shipyard-settings": "Shipyard Settings",
+      "so-full-edit": "Full SO edit (past OPEN, incl. source_system + line CRUD)"
+    }
+  },
+  "audit": {
+    "title": "Audit log",
+    "tabItemHistory": "Item History",
+    "tabAuditLog": "Audit Log",
+    "skuLabel": "SKU",
+    "searchPlaceholder": "Type SKU or item name (min 2 chars)",
+    "hint": "Type a SKU or item name above to see every audit-log event that touched it (receives, picks, packs, ships, adjustments, transfers).",
+    "noEvents": "No audit events for {{sku}}.",
+    "action": "Action",
+    "user": "User",
+    "from": "From",
+    "to": "To",
+    "usernamePlaceholder": "username",
+    "allActions": "All actions",
+    "noMatch": "No entries match the current filters.",
+    "empty": "No audit log entries yet.",
+    "when": "When",
+    "entity": "Entity",
+    "details": "Details",
+    "modalTitle": "Audit log entry",
+    "device": "Device",
+    "warehouse": "Warehouse",
+    "logId": "Log ID"
+  },
+  "errors": {
+    "validation_error": "One or more fields have invalid values.",
+    "unsupported_media_type": "That request format is not supported.",
+    "invalid_credentials": "Wrong username or password.",
+    "account_disabled": "Your account is no longer active. Contact an admin.",
+    "token_expired": "Your session has expired. Please sign in again.",
+    "unauthorized": "You need to sign in to continue.",
+    "forbidden": "You do not have permission for that action.",
+    "csrf_invalid": "Your session is out of sync. Refresh the page and try again.",
+    "warehouse_denied": "You do not have access to that warehouse.",
+    "current_password_incorrect": "Current password is incorrect.",
+    "user_not_found": "Account not found.",
+    "password_is_admin": "Password cannot be 'admin'.",
+    "password_too_short": "Password must be at least 8 characters.",
+    "password_needs_letter": "Password must contain at least one letter.",
+    "password_needs_digit": "Password must contain at least one digit.",
+    "password_change_required": "You must change your password before continuing.",
+    "generic": "Something went wrong. Please try again.",
+    "not_authorized_contact_admin": "Not authorized, contact admin",
+    "bad_credentials": "Wrong Username/Password"
+  },
+  "dashboard": {
+    "title": "Dashboard",
+    "tabs": {
+      "productivity": "Productivity",
+      "received": "Received",
+      "shippingHealth": "Marketplace Health",
+      "localPickup": "Local Pickup"
+    },
+    "range": {
+      "today": "Today",
+      "yesterday": "Yesterday",
+      "last7d": "Last 7d",
+      "last30d": "Last 30d",
+      "custom": "Custom",
+      "to": "to"
+    },
+    "events": {
+      "picking": {
+        "title": "Picking",
+        "unit": "orders"
+      },
+      "packing": {
+        "title": "Packing",
+        "unit": "units"
+      },
+      "shipped": {
+        "title": "Shipped",
+        "unit": "orders"
+      },
+      "receivedSkus": {
+        "title": "Received",
+        "unit": "unique SKUs"
+      },
+      "putawaySkus": {
+        "title": "Put Away",
+        "unit": "unique SKUs"
+      }
+    },
+    "user": "User",
+    "total": "Total",
+    "noData": "No data for this range.",
+    "charts": "Charts",
+    "table": "Table",
+    "exportCsv": "Export CSV",
+    "downloadCsv": "Download CSV",
+    "settings": "Dashboard settings",
+    "settingsHint": "Per-user preferences. Saves on every change.",
+    "savingPrefs": "(saving...)",
+    "defaultRange": "Default range",
+    "defaultView": "Default view",
+    "chartOrder": "Chart order",
+    "moveUp": "Move up",
+    "moveDown": "Move down",
+    "close": "Close",
+    "loading": "Loading...",
+    "backToGrid": "← Back to grid",
+    "loadFailed": "Failed to load productivity",
+    "refresh": "Refresh",
+    "saving": "Saving…",
+    "received": {
+      "posReceived": "POs received",
+      "lines": "lines",
+      "units": "units",
+      "receiversActive": "receivers active",
+      "empty": "No POs received units in this range.",
+      "colPo": "PO #",
+      "colVendor": "Vendor",
+      "colStatus": "Status",
+      "colLines": "Lines",
+      "colUnits": "Units",
+      "colReceivers": "Receiver(s)",
+      "colLastReceived": "Last received"
+    },
+    "shipping": {
+      "breakdown": "Marketplace Breakdown",
+      "empty": "No marketplace channels are configured. Add one per channel under Settings > Marketplace Health to see its health bubble here.",
+      "needToShip": "Orders that need to ship today",
+      "modalTitle": "{{label}} - orders that need to ship today",
+      "noOrders": "No orders to show.",
+      "colSo": "SO #",
+      "colCustomer": "Customer",
+      "colStatus": "Status",
+      "colShipBy": "Ship by",
+      "ordersReceived": "Orders Received",
+      "ordersShipped": "Orders Shipped",
+      "showList": "Show the SO list behind this count",
+      "caughtUp": "caught up",
+      "noOrdersForChannel": "No orders need to ship for this channel"
+    },
+    "pickup": {
+      "allStatuses": "All statuses",
+      "openPicked": "Open + Picked",
+      "searchPlaceholder": "Search by customer or order #",
+      "ordersOne": "{{count}} order",
+      "ordersMany": "{{count}} orders",
+      "showing": "Showing {{shown}} of {{total}}. Narrow with the status filter or search.",
+      "empty": "No local pickup orders match.",
+      "colOrder": "Order #",
+      "colCustomer": "Customer",
+      "colStatus": "Status",
+      "colOrderDate": "Order Date",
+      "actions": "Actions",
+      "edit": "Edit",
+      "editTitle": "Edit order",
+      "openOrder": "Open this order",
+      "editDisabled": "Editing a picked order needs ADMIN or so-full-edit",
+      "pickedUp": "Picked up ✓",
+      "pickupTitle": "Mark this order picked up (ships it)",
+      "working": "Working…",
+      "pickedUpBtn": "Picked Up?",
+      "confirmTitle": "Mark picked up?",
+      "cancel": "Cancel",
+      "confirmYes": "Yes, mark picked up",
+      "confirmBody": "Mark order <1>{{number}}</1>{{customer}} as picked up?",
+      "confirmNote": "This marks it <1>SHIPPED</1> -- it records the handoff and releases the order. It cannot be undone from here.",
+      "permissionNeeded": "Permission needed",
+      "cannotPickup": "You can't mark {{number}} picked up. This needs the ADMIN role or the so-full-edit override on your account.",
+      "notReadyTitle": "Not ready for pickup",
+      "notReadyBody": "{{number}} is {{status}}, not picked yet. An order must be PICKED or PACKED before it can be marked picked up.",
+      "couldNotPickup": "Could not mark picked up",
+      "notAllowedPickup": "Not allowed: marking {{number}} picked up needs ADMIN or the so-full-edit override.",
+      "couldNotPickupStatus": "Could not mark {{number}} picked up (status {{status}}).",
+      "selectWarehouse": "Select a warehouse.",
+      "noAccess": "You do not have access to sales orders. Ask an admin to grant the Sales Orders page permission, plus the so-full-edit override to mark pickups complete.",
+      "loadFailed": "Could not load local pickup orders.",
+      "editModalTitle": "Edit {{number}}",
+      "customerName": "Customer name",
+      "customerPhone": "Customer phone",
+      "shipMethod": "Ship method",
+      "shipAddress": "Pickup / ship address",
+      "priority": "Priority",
+      "memo": "Memo",
+      "save": "Save",
+      "editNotAllowedStatus": "This order is {{status}}; editing it needs ADMIN or the so-full-edit override.",
+      "editNotAllowed": "Not allowed: editing a picked order needs ADMIN or the so-full-edit override.",
+      "saveFailed": "Could not save changes.",
+      "ok": "OK"
+    }
+  },
+  "webhooks": {
+    "title": "Webhooks",
+    "viewErrors": "View errors",
+    "newWebhook": "New webhook",
+    "emptyList": "No webhook subscriptions yet",
+    "loadFailed": "Failed to load webhooks",
+    "createFailed": "Failed to create webhook",
+    "updateFailed": "Failed to update webhook",
+    "pauseFailed": "Failed to pause webhook",
+    "resumeFailed": "Failed to resume webhook",
+    "revokeFailed": "Failed to revoke webhook",
+    "rotateFailed": "Failed to rotate secret",
+    "purgeFailed": "Failed to purge webhook",
+    "status": {
+      "active": "Active",
+      "paused": "Paused",
+      "revoked": "Revoked"
+    },
+    "columns": {
+      "name": "Name",
+      "connector": "Connector",
+      "status": "Status",
+      "pauseReason": "Pause reason",
+      "success24h": "Success (24h)",
+      "pending": "Pending",
+      "url": "URL"
+    },
+    "actions": {
+      "pause": "Pause",
+      "resume": "Resume",
+      "rotate": "Rotate",
+      "dlq": "DLQ",
+      "stats": "Stats",
+      "revoke": "Revoke",
+      "purge": "Purge",
+      "dlqTitle": "DLQ viewer + replay",
+      "rotateTitle": "Rotate secret",
+      "revokeTitle": "Revoke (soft delete)",
+      "purgeTitle": "Purge (hard delete + tombstone)"
+    },
+    "pagination": {
+      "pageSize": "Page size",
+      "prev": "Prev",
+      "next": "Next",
+      "range": "{{start}}-{{end}} of {{total}}"
+    },
+    "scope": {
+      "selectedCount": "{{selected}} / {{total}} selected",
+      "noOptions": "No options available."
+    },
+    "validation": {
+      "displayNameRequired": "Display name is required",
+      "connectorRequired": "Connector is required",
+      "deliveryUrlRequired": "Delivery URL is required"
+    },
+    "dlq": {
+      "title": "DLQ - {{name}}",
+      "loadFailed": "Failed to load DLQ",
+      "replayFailed": "Failed to replay delivery",
+      "batchFailed": "Failed to replay batch",
+      "noRows": "No DLQ rows",
+      "noRowsForSubscription": "No DLQ rows for this subscription",
+      "columns": {
+        "delivery": "Delivery",
+        "event": "Event",
+        "type": "Type",
+        "attempt": "Attempt",
+        "http": "HTTP",
+        "error": "Error",
+        "detail": "Detail",
+        "completed": "Completed",
+        "generation": "Gen"
+      },
+      "replay": "Replay",
+      "replayBatch": "Replay batch",
+      "revoked": "Subscription is revoked",
+      "acknowledgeAndReplay": "Acknowledge and replay {{count}}",
+      "replayMatching": "Replay matching deliveries",
+      "status": "Status",
+      "statusHint": "Source bucket the batch reads from. Default dlq.",
+      "eventTypeOptional": "Event type (optional)",
+      "warehouseIdOptional": "Warehouse ID (optional)",
+      "completedFromOptional": "Completed from (optional)",
+      "completedToOptional": "Completed to (optional)",
+      "hardCap": "Matched {{count}} deliveries, above the {{cap}} hard cap.",
+      "throttled": "Throttled. Try again in {{seconds}}s.",
+      "replayedOne": "Replayed {{count}} delivery.",
+      "replayedMany": "Replayed {{count}} deliveries.",
+      "impact": "Server-computed impact: {{count}}."
+    },
+    "errors": {
+      "title": "Webhook errors",
+      "loadFailed": "Failed to load errors",
+      "allSubscriptions": "All subscriptions",
+      "allErrorKinds": "All error kinds",
+      "from": "From",
+      "to": "To",
+      "noErrors": "No errors found",
+      "noRows": "No matching error rows.",
+      "columns": {
+        "subscription": "Subscription",
+        "delivery": "Delivery",
+        "kind": "Kind",
+        "http": "HTTP",
+        "completed": "Completed",
+        "shortMessage": "Short message"
+      },
+      "whatHappened": "What happened",
+      "triageHint": "Triage hint",
+      "connector": "Connector",
+      "event": "Event",
+      "attempt": "Attempt",
+      "status": "Status"
+    },
+    "stats": {
+      "title": "Stats - {{name}}",
+      "loadFailed": "Failed to load stats",
+      "hint": "Server caches for 30s; switch windows to force a re-read.",
+      "attempts": "Attempts",
+      "succeeded": "Succeeded",
+      "failed": "Failed",
+      "dlq": "DLQ",
+      "inFlight": "In flight",
+      "pending": "Pending",
+      "successRate": "Success rate",
+      "currentLag": "Current lag (events)",
+      "responseTime": "Response time (succeeded only)",
+      "topErrorKinds": "Top error kinds",
+      "noErrors": "No errors in window.",
+      "window": "Window {{window}}. Generated at {{time}}."
+    },
+    "form": {
+      "newTitle": "New webhook subscription",
+      "editTitle": "Edit {{name}}",
+      "displayName": "Display name",
+      "connector": "Connector",
+      "deliveryUrl": "Delivery URL",
+      "eventTypes": "Event types (filter)",
+      "warehouses": "Warehouses (filter)",
+      "rateLimit": "Rate limit (req/sec)",
+      "pendingCeiling": "Pending ceiling",
+      "dlqCeiling": "DLQ ceiling",
+      "selectConnector": "Select a connector…",
+      "connectorHint": "Register a new connector under Consumer groups before it appears here.",
+      "httpRejected": "http:// is rejected in production. Use https:// or set SENTRY_ALLOW_HTTP_WEBHOOKS=true in dev / CI.",
+      "eventTypesHint": "Empty selection = match every event type.",
+      "warehousesHint": "Empty selection = match every warehouse.",
+      "rateLimitHint": "Token-bucket cap on POST throughput per subscription.",
+      "pendingCeilingHint": "Auto-pauses the subscription when pending+in_flight reaches this. Bounded by DISPATCHER_MAX_PENDING_HARD_CAP.",
+      "dlqCeilingHint": "Auto-pauses the subscription when DLQ depth reaches this. Bounded by DISPATCHER_MAX_DLQ_HARD_CAP.",
+      "connectorFixedHint": "Connector is fixed at create time. Recreate the subscription to change.",
+      "urlChangeHint": "Changing the URL forces dispatcher session teardown and a fresh DNS resolution on the next dispatch.",
+      "create": "Create"
+    },
+    "urlReuse": {
+      "title": "URL previously used",
+      "body": "This delivery URL was associated with a previously-deleted subscription (tombstone {{tombstoneId}}). The previous consumer may still be configured to receive traffic at this URL.",
+      "acknowledge": "Acknowledge and create"
+    },
+    "reveal": {
+      "titleIssued": "Webhook secret issued",
+      "titleRotated": "Webhook secret rotated",
+      "body": "{{name}}: this secret (generation {{generation}}) is shown exactly once. Copy it to the consumer's HMAC verifier now. Sentry stores only the encrypted form; if you lose this value you must rotate.",
+      "copy": "Copy to clipboard",
+      "confirmTitle": "Confirm you have saved the secret first",
+      "checklist": "I have saved this secret in a secure location."
+    },
+    "rotate": {
+      "title": "Rotate webhook secret",
+      "confirm": "Rotate the HMAC secret for {{name}}?",
+      "body": "The current secret is demoted to generation 2 with a 24-hour dual-accept window. Consumers can verify against either generation until the window expires; the dispatcher signs new POSTs with the fresh generation 1 immediately. The new plaintext is shown once on the next screen.",
+      "warning": "A second rotation within 24 hours overwrites the demoted secret and shortens the cutover window for any consumer that has not yet picked up the new value."
+    },
+    "revoke": {
+      "title": "Revoke webhook",
+      "body": "Revoke {{name}}? Dispatch stops within seconds (Redis pubsub eviction); the row stays in the list with status=revoked so historical webhook_deliveries keep their FK target. Use Purge to remove the row entirely after the live deliveries terminate."
+    },
+    "purge": {
+      "title": "Purge webhook",
+      "confirm": "Permanently delete {{name}}?",
+      "body": "The row is removed and a tombstone is written. The next admin who creates a webhook with the same delivery URL ({{url}}) will see the URL-reuse warning. Refused while pending or in_flight deliveries reference this subscription.",
+      "blockedOne": "{{count}} live delivery blocks this purge.",
+      "blockedMany": "{{count}} live deliveries block this purge."
+    }
+  },
+  "consumerGroups": {
+    "title": "Consumer groups",
+    "empty": "No consumer groups yet",
+    "connectorFirst": "Create a connector first to provision consumer groups.",
+    "loadGroupsFailed": "Failed to load consumer groups",
+    "loadConnectorsFailed": "Failed to load connector registry",
+    "groups": {
+      "new": "New group",
+      "createTitle": "New consumer group",
+      "create": "Create",
+      "groupId": "Group ID",
+      "groupIdPlaceholder": "fabric-prod-main",
+      "groupIdRequired": "Group ID is required",
+      "connector": "Connector",
+      "connectorRequired": "Connector is required",
+      "subscription": "Subscription (JSON object)",
+      "subscriptionHint": "Optional. Supported keys: <1>event_types</1>, <2>warehouse_ids</2>. Unknown keys are stored but ignored on the hot path.",
+      "subscriptionInvalidJson": "Subscription must be valid JSON",
+      "subscriptionNotObject": "Subscription must be a JSON object",
+      "createFailed": "Failed to create group",
+      "editTitle": "Edit subscription: {{id}}",
+      "editTooltip": "Edit subscription",
+      "saveFailed": "Failed to update",
+      "deleteTitle": "Delete consumer group",
+      "deleteConfirm": "Delete {{id}}? Connectors that rely on this group for cursor state will start a fresh scan from event_id=0 on their next poll.",
+      "deleteFailed": "Delete failed"
+    },
+    "connectors": {
+      "view": "View connectors",
+      "new": "New connector",
+      "createTitle": "New connector",
+      "create": "Create",
+      "editTitle": "Edit connector {{id}}",
+      "registeredTitle": "Registered connectors",
+      "empty": "No connectors registered yet.",
+      "connectorId": "Connector ID",
+      "connectorIdPlaceholder": "fabric",
+      "displayName": "Display name",
+      "displayNamePlaceholder": "Fabric Production",
+      "nameRequired": "Display name is required",
+      "fieldsRequired": "Both fields are required",
+      "createFailed": "Failed to create connector",
+      "updateFailed": "Failed to update connector",
+      "deleteFailed": "Failed to delete connector",
+      "deleteTitle": "Delete connector",
+      "deleteConfirm": "Permanently delete connector {{id}}?",
+      "deleteBlocked": "Refused while any consumer group or webhook subscription references this connector. Migrate or delete dependents first.",
+      "inUse": "Connector is in use: {{groups}}, {{subs}}.",
+      "groupCount_one": "{{count}} consumer group",
+      "groupCount_other": "{{count}} consumer groups",
+      "subscriptionCount_one": "{{count}} webhook subscription",
+      "subscriptionCount_other": "{{count}} webhook subscriptions",
+      "editIdHint": "Connector ID is the FK target for consumer groups and webhook subscriptions; it cannot be renamed."
+    },
+    "list": {
+      "groupId": "Group ID",
+      "connector": "Connector",
+      "cursor": "Cursor",
+      "subscription": "Subscription",
+      "heartbeat": "Heartbeat",
+      "created": "Created"
+    }
+  },
+  "tokens": {
+    "title": "API tokens",
+    "newToken": "New token",
+    "empty": "No API tokens issued yet",
+    "loadFailed": "Failed to load tokens",
+    "createFailed": "Failed to create token",
+    "rotateFailed": "Rotation failed",
+    "revokeFailed": "Revoke failed",
+    "deleteFailed": "Delete failed",
+    "rotation": {
+      "recommended": "rotation recommended",
+      "overdue": "rotation overdue"
+    },
+    "status": {
+      "active": "active",
+      "revoked": "revoked",
+      "expired": "expired"
+    },
+    "scopes": {
+      "selectedCount": "{{selected}} / {{total}} selected",
+      "noOptions": "No options available."
+    },
+    "columns": {
+      "name": "Name",
+      "status": "Status",
+      "rotation": "Rotation",
+      "warehouses": "Warehouses",
+      "eventTypes": "Event types",
+      "endpoints": "Endpoints",
+      "source": "Source",
+      "inbound": "Inbound",
+      "expires": "Expires"
+    },
+    "actions": {
+      "rotate": "Rotate",
+      "revoke": "Revoke"
+    },
+    "form": {
+      "createTitle": "New API token",
+      "create": "Create",
+      "name": "Name",
+      "warehouses": "Warehouses",
+      "warehousesHint": "Empty selection denies access to every warehouse.",
+      "eventTypes": "Event types",
+      "eventTypesHint": "Empty selection denies every event_type.",
+      "endpoints": "Endpoints",
+      "endpointsHint": "Outbound v1 routes. Leave empty for an inbound-only token.",
+      "sourceSystem": "Source system (inbound)",
+      "sourceSystemAria": "Source system",
+      "sourceNone": "— None (outbound-only token) —",
+      "sourceHint": "Required for inbound tokens. New entries land via the operator SQL recipe at docs/runbooks/inbound-source-systems.md.",
+      "inboundResources": "Inbound resources",
+      "inboundResourcesHint": "Inbound resource scope. Required when Source system is set. Empty selection denies every inbound resource.",
+      "mappingOverride": "Allow mapping_overrides (capability flag)",
+      "mappingOverrideHint": "Reserved for v1.7.1. Granting this capability has no effect in v1.7.0; requests with mapping_overrides return 403 regardless.",
+      "advanced": "Advanced: paste comma-separated values",
+      "advancedAria": "Advanced: paste comma-separated values",
+      "warehouseIds": "Warehouse IDs",
+      "warehouseIdsHint": "Comma-separated integer IDs. Empty = no warehouse access.",
+      "advancedEndpointsHint": "Required. Comma-separated slugs; the token can hit only the v1 routes listed."
+    },
+    "reveal": {
+      "issuedTitle": "Token issued",
+      "rotatedTitle": "Token rotated",
+      "closeBlockedTitle": "Confirm you have saved the token first",
+      "body": "{{name}}: this value is shown exactly once. Copy it to your connector's configuration now. Sentry stores only the hash; if you lose this value you must rotate.",
+      "copy": "Copy to clipboard",
+      "ack": "I have saved this token in a secure location."
+    },
+    "confirm": {
+      "revokeTitle": "Revoke token",
+      "revokeBody": "Revoke {{name}}? The token stops authenticating within seconds across every API worker (Redis pubsub eviction); the 60-second cache TTL is the backstop if the pubsub channel is unavailable. The row remains in the list with status=revoked; delete it separately when you want it removed.",
+      "deleteTitle": "Delete token",
+      "deleteBody": "Permanently delete {{name}}? This removes the row entirely. Prefer Revoke if you only need to stop access; revoked rows preserve the audit trail."
+    },
+    "validation": {
+      "nameRequired": "Name is required",
+      "warehouseIds": "Warehouse IDs must be comma-separated positive integers",
+      "directionRequired": "At least one direction is required: either Endpoints (outbound) or Source system + Inbound resources (inbound).",
+      "inboundPaired": "Source system and Inbound resources must be set together; leave both empty for an outbound-only token.",
+      "mappingOverrideInbound": "mapping_override capability only applies to inbound tokens."
+    }
+  },
+  "notifications": {
+    "title": "Notifications",
+    "newWebhook": "New Webhook",
+    "warehousePrompt": "Pick a warehouse from the top bar to manage its notification webhooks.",
+    "loadFailed": "Failed to load notification webhooks.",
+    "events": {
+      "group": {
+        "backorder": "Backorder events",
+        "dispatcher": "Dispatcher health alerts"
+      },
+      "desc": {
+        "backorderOpened": "an item was shorted on an order",
+        "backorderFulfillable": "a backorder is ready to ship",
+        "backorderCancelled": "a backorder was cancelled",
+        "deliveryStalled": "a webhook delivery is stuck in-flight",
+        "dlqGrowth": "events are dead-lettering",
+        "subscriptionLagging": "a subscription is falling behind",
+        "subscriptionPaused": "a subscription auto-paused"
+      }
+    },
+    "form": {
+      "title": "New Notification Webhook",
+      "create": "Create",
+      "creating": "Creating...",
+      "note": "URL is encrypted at rest and never returned by the API. The value you enter here is the only chance to capture it visually -- record it elsewhere if you need a backup. \"Rotate URL\" later replaces the ciphertext but does not expose the old value.",
+      "channel": "Channel",
+      "enabled": "Enabled",
+      "receiveImmediately": "Receive events immediately",
+      "url": "URL",
+      "events": "Events",
+      "hmacSecret": "HMAC secret (optional)",
+      "secretPlaceholder": "Leave blank for Teams incoming webhooks.",
+      "errorWarehouse": "Pick a warehouse from the top bar first.",
+      "errorUrl": "URL is required.",
+      "errorEvents": "Select at least one event type."
+    },
+    "list": {
+      "id": "ID",
+      "channel": "Channel",
+      "host": "Host",
+      "decryptFailed": "(decrypt failed)",
+      "events": "Events",
+      "enabled": "Enabled",
+      "on": "On",
+      "off": "Off",
+      "created": "Created",
+      "actions": "Actions",
+      "testTitle": "Send a sample backorder.opened card to verify the channel",
+      "sending": "Sending...",
+      "test": "Test",
+      "rotate": "Rotate URL",
+      "empty": "No notification webhooks configured for this warehouse."
+    },
+    "toast": {
+      "created": "Notification webhook created.",
+      "urlRotated": "Webhook URL rotated.",
+      "deleted": "Webhook deleted."
+    },
+    "test": {
+      "delivered": "Delivered (status {{status}}).",
+      "failed": "Send failed: {{kind}}",
+      "status": "(status {{status}})",
+      "unknown": "unknown",
+      "requestFailed": "request failed"
+    },
+    "rotate": {
+      "title": "Rotate URL for webhook #{{id}}",
+      "submit": "Rotate",
+      "submitting": "Rotating...",
+      "note": "Replaces the encrypted URL on this row. The previous value is not recoverable from the UI; if you need it, take it from your Teams admin before rotating.",
+      "newUrl": "New URL",
+      "errorUrl": "New URL is required."
+    },
+    "delete": {
+      "title": "Delete webhook #{{id}}?",
+      "deleting": "Deleting...",
+      "note": "Backorder events for this warehouse will no longer reach this destination. The integration_events outbox is unaffected; a future polling worker could still replay if you re-create the row."
+    }
+  },
+  "channels": {
+    "title": "Channels",
+    "newChannel": "New channel",
+    "loadFailed": "Could not load channels.",
+    "empty": "No channels configured yet.",
+    "list": {
+      "colChannel": "Channel",
+      "colName": "Name",
+      "colStatus": "Status",
+      "colItems": "Items",
+      "colPending": "Pending",
+      "colDlq": "DLQ",
+      "colLastPublish": "Last publish"
+    },
+    "actions": {
+      "pause": "Pause",
+      "resume": "Resume",
+      "dlq": "DLQ"
+    },
+    "status": {
+      "active": "active",
+      "paused": "paused",
+      "revoked": "revoked"
+    },
+    "form": {
+      "channelId": "Channel ID",
+      "displayName": "Display name",
+      "deliveryUrl": "Delivery URL (sink)",
+      "skus": "SKU scope – skus (comma-separated, blank = all)",
+      "categories": "SKU scope – categories",
+      "warehouseIds": "SKU scope – warehouse IDs (blank = all)",
+      "transform": "Transform (JSON: rename + constants, blank = none)",
+      "rate": "Rate (per sec)",
+      "batchSize": "Batch size",
+      "debounce": "Debounce (sec)",
+      "editTitle": "Edit {{channelId}}",
+      "create": "Create",
+      "createFailed": "Create failed.",
+      "updateFailed": "Update failed.",
+      "transformInvalid": "Transform must be valid JSON."
+    },
+    "revoke": {
+      "title": "Revoke channel",
+      "body": "Revoke <1>{{channelId}}</1>? The publisher stops sending to it; the config is kept for the record.",
+      "confirm": "Revoke"
+    },
+    "dlq": {
+      "title": "DLQ — {{channelId}}",
+      "empty": "No parked rows.",
+      "colSku": "SKU",
+      "colAvailable": "Available",
+      "colAttempts": "Attempts",
+      "colLastError": "Last error"
+    }
+  },
+  "settings": {
+    "title": "Settings",
+    "warehouse": {
+      "title": "Warehouse",
+      "name": "Name",
+      "code": "Code",
+      "address": "Address"
+    },
+    "manual": {
+      "title": "Manual Entry",
+      "note": "For standalone deployments or testing only. In production, POs and SOs come from your ERP.",
+      "createPo": "Create Purchase Order",
+      "createSo": "Create Sales Order"
+    },
+    "fulfillment": {
+      "title": "Fulfillment Workflow",
+      "requirePacking": "Require packing before shipping",
+      "requirePackingNote": "When enabled, orders must be packed before they can be shipped. When disabled, picked orders can be shipped directly.",
+      "defaultReceivingBin": "Default Receiving Bin",
+      "selectBin": "Select bin...",
+      "defaultReceivingBinNote": "The default bin where received items are staged. Authorized operators can override this per session.",
+      "allowOverReceiving": "Allow over-receiving",
+      "allowOverReceivingNote": "When enabled, users can receive more than the PO quantity (with a warning). When disabled, over-receiving is blocked."
+    },
+    "inventory": {
+      "title": "Inventory",
+      "requireApprover": "Require separate approver for cycle count adjustments",
+      "requireApproverNote": "When enabled, the admin who performed a cycle count cannot approve the resulting adjustments. A different admin must review and approve."
+    },
+    "pos": {
+      "title": "POS",
+      "showActivity": "Show the POS Activity dashboard",
+      "showActivityNote": "Adds a POS Activity tab to the Outbound nav with point-of-sale order activity and daily KPIs. Off by default; enable it for deployments that use the POS checkout surface."
+    },
+    "fraud": {
+      "title": "Fraud Review",
+      "autoFlag": "Auto-flag orders where billing and shipping addresses differ",
+      "autoFlagNote": "One built-in heuristic for the Outbound > Fraud queue: when on, an inbound order whose billing and shipping addresses diverge (street / city / state / postal, both sides populated) lands in FRAUD_REVIEW and is held out of picking until a CSR clears it. Off by default. A CSR can always flag or clear an order manually regardless of this setting."
+    },
+    "marketplace": {
+      "title": "Marketplace Health",
+      "noteBefore": "Channels shown on the Dashboard > Marketplace Health view. Origin is matched verbatim against each sales order's ",
+      "noteAfter": " value (the label the inbound channel mapping writes, or \"Phone Order\" for POS phone orders); Label is the display name on the bubble. With no channels configured the view shows nothing -- add one row per channel you want a health bubble for.",
+      "originPlaceholder": "order_origin value (e.g. AMAZON)",
+      "labelPlaceholder": "Display label (e.g. Amazon)",
+      "remove": "Remove",
+      "addChannel": "Add channel"
+    },
+    "pickingTicket": {
+      "title": "Picking Ticket",
+      "note": "Branding for the printable packing slip (Outbound > Picking Tickets). All fields are optional; leave them blank for a clean, unbranded slip.",
+      "companyName": "Company name",
+      "companyNamePlaceholder": "e.g. Acme Distribution",
+      "companyAddress": "Company address",
+      "companyAddressPlaceholder": "One line per row, e.g.\n123 Warehouse Way\nSuite 100\nCity ST 00000",
+      "logoUrl": "Logo URL",
+      "logoUrlPlaceholder": "/picking-tickets/logo.png or https://...",
+      "logoUrlNote": "Path or URL to a logo image shown in the slip header. Blank hides it.",
+      "returnsText": "Returns text",
+      "returnsTextPlaceholder": "e.g. Returns accepted within 30 days. See example.com/returns."
+    },
+    "save": {
+      "saving": "Saving...",
+      "saveSettings": "Save Settings",
+      "unsaved": "Unsaved changes",
+      "saved": "Settings saved",
+      "failed": "Failed to save settings"
+    },
+    "about": {
+      "title": "About",
+      "version": "Version",
+      "repository": "Repository"
+    },
+    "po": {
+      "title": "Create Purchase Order",
+      "number": "PO Number",
+      "vendor": "Vendor",
+      "vendorAddress": "Vendor Address",
+      "optional": "Optional",
+      "lines": "Lines",
+      "addLine": "+ Line",
+      "skuPlaceholder": "SKU",
+      "qtyOrdered": "Qty ordered",
+      "create": "Create PO",
+      "created": "PO created",
+      "createFailed": "Failed to create PO",
+      "unknownSku": "Unknown SKU: {{sku}}"
+    },
+    "so": {
+      "title": "Create Sales Order",
+      "number": "SO Number",
+      "customer": "Customer",
+      "addressLine1": "Address Line 1",
+      "addressLine2": "Address Line 2",
+      "city": "City",
+      "state": "State",
+      "zip": "Zip",
+      "phone": "Phone",
+      "lines": "Lines",
+      "addLine": "+ Line",
+      "skuPlaceholder": "SKU",
+      "quantityPlaceholder": "Quantity",
+      "create": "Create SO",
+      "created": "SO created",
+      "createFailed": "Failed to create SO",
+      "unknownSku": "Unknown SKU: {{sku}}"
+    }
+  },
+  "adjustments": {
+    "title": "Inventory Adjustments",
+    "createTitle": "Create Adjustment",
+    "recentTitle": "Recent Adjustments",
+    "type": {
+      "add": "Add",
+      "remove": "Remove"
+    },
+    "form": {
+      "bin": "Bin",
+      "binPlaceholder": "Type bin code to search",
+      "noBins": "No bins match \"{{query}}\" in this warehouse.",
+      "item": "Item",
+      "itemPlaceholder": "Type SKU or item name (min 2 chars)",
+      "noItems": "No items match \"{{query}}\".",
+      "type": "Type",
+      "quantity": "Quantity",
+      "qtyPlaceholder": "Qty",
+      "reason": "Reason / Notes",
+      "reasonPlaceholder": "Reason for adjustment...",
+      "submitting": "Submitting...",
+      "submit": "Create Adjustment"
+    },
+    "errors": {
+      "requiredFields": "Bin, item, and quantity are required.",
+      "reasonRequired": "Reason is required for audit traceability.",
+      "quantityPositive": "Quantity must be a positive number.",
+      "createFailed": "Failed to create adjustment.",
+      "network": "Network error. Please try again."
+    },
+    "created": "Adjustment created successfully.",
+    "recent": {
+      "loading": "Loading...",
+      "empty": "No adjustments found."
+    },
+    "columns": {
+      "date": "Date",
+      "type": "Type",
+      "sku": "SKU",
+      "item": "Item",
+      "bin": "Bin",
+      "qty": "Qty",
+      "reason": "Reason",
+      "user": "User"
+    }
+  },
+  "cycleCounts": {
+    "title": "Cycle Counts",
+    "newCount": "New Count",
+    "created": "Cycle count created",
+    "createFailed": "Failed to create count",
+    "empty": "No cycle counts found",
+    "createTitle": "Create Cycle Count",
+    "selectBins": "Select bins to count:",
+    "createCount": "Create Count ({{bins}} bins)",
+    "detailTitle": "Count #{{id}} - {{bin}}",
+    "view": "View",
+    "noLines": "No line items",
+    "columns": {
+      "id": "ID",
+      "bin": "Bin",
+      "status": "Status",
+      "assignedTo": "Assigned To",
+      "items": "Items",
+      "variances": "Variances",
+      "created": "Created",
+      "completed": "Completed"
+    },
+    "lines": {
+      "sku": "SKU",
+      "item": "Item",
+      "expected": "Expected",
+      "counted": "Counted",
+      "variance": "Variance"
+    }
+  },
+  "inboundActivity": {
+    "title": "Inbound activity",
+    "refresh": "Refresh",
+    "loadFailed": "Failed to load inbound activity",
+    "empty": "No inbound activity matches the current filters.",
+    "filters": {
+      "sourceSystem": "Source system",
+      "sourceSystemPlaceholder": "exact match (e.g. fabric)",
+      "resource": "Resource",
+      "status": "Status",
+      "allResources": "All resources",
+      "allStatuses": "All statuses",
+      "apply": "Apply"
+    },
+    "columns": {
+      "received": "Received",
+      "resource": "Resource",
+      "sourceSystem": "Source system",
+      "externalId": "External ID",
+      "version": "Version",
+      "status": "Status",
+      "view": "View"
+    },
+    "detail": {
+      "title": "Inbound row: {{resource}} #{{id}}",
+      "loadFailed": "Failed to load detail",
+      "receivedAt": "Received at",
+      "status": "Status",
+      "supersededAt": "Superseded at",
+      "sourceSystem": "Source system",
+      "externalId": "External ID",
+      "externalVersion": "External version",
+      "canonicalId": "Canonical ID",
+      "tokenId": "Token ID",
+      "sourcePayload": "Source payload",
+      "canonicalPayload": "Canonical payload"
+    }
+  },
+  "integrations": {
+    "title": "Integrations",
+    "available": "Available integrations",
+    "intro": "Connect Sentry to external ERPs and commerce platforms. Credentials are encrypted at rest and scoped per warehouse.",
+    "empty": {
+      "body": "No connectors registered. Drop a connector module into <1>api/connectors/</1> and restart the API to make it available here. See the <2>connector framework guide</2>."
+    },
+    "capabilities": "Capabilities: {{capabilities}}",
+    "storedCredentials": "Stored credentials:",
+    "syncHealth": "Sync Health",
+    "sync": {
+      "never": "Never synced",
+      "running": "Running...",
+      "error": "Error ({{count}} failures)",
+      "lastAttemptFailed": "Last attempt failed ({{count}})",
+      "healthy": "Healthy",
+      "last": "Last: {{date}}",
+      "syncing": "Syncing...",
+      "now": "Sync Now",
+      "alreadyRunning": "Sync already running",
+      "queued": "{{syncType}} sync queued",
+      "triggerFailed": "Sync error"
+    },
+    "credentials": {
+      "saved": "Credentials saved",
+      "deleted": "Credentials deleted",
+      "save": "Save Credentials",
+      "saving": "Saving...",
+      "delete": "Delete Credentials",
+      "confirmDelete": "Delete all credentials for this connector?",
+      "deleteFailed": "Failed to delete"
+    },
+    "connection": {
+      "test": "Test Connection",
+      "testing": "Testing...",
+      "connected": "Connected",
+      "failed": "Failed",
+      "error": "Connection error"
+    }
+  },
+  "vendors": {
+    "title": "Vendors",
+    "newVendor": "New Vendor",
+    "empty": "No vendors found",
+    "searchPlaceholder": "Search by name, contact, email",
+    "filters": {
+      "active": "Active",
+      "archived": "Archived",
+      "all": "All"
+    },
+    "columns": {
+      "vendor": "Vendor",
+      "contact": "Contact",
+      "email": "Email",
+      "phone": "Phone",
+      "active": "Active"
+    },
+    "yes": "Yes",
+    "no": "No",
+    "deleteHint": "Delete (only when no items reference this vendor)",
+    "form": {
+      "editTitle": "Edit Vendor",
+      "vendorName": "Vendor Name",
+      "contactName": "Contact Name",
+      "email": "Email",
+      "phone": "Phone",
+      "billingAddress": "Billing Address",
+      "remitToAddress": "Remit-To Address",
+      "taxId": "Tax ID",
+      "paymentTerms": "Payment Terms",
+      "paymentTermsPlaceholder": "e.g. Net 30",
+      "activeLabel": "Active (uncheck to hide from item / PO vendor pickers)",
+      "saveFailed": "Failed to save"
+    },
+    "delete": {
+      "title": "Delete vendor {{name}}?",
+      "body": "Permanently delete this vendor. The action is blocked when any item still references this vendor; soft-archive via the Active checkbox in the edit form for that case.",
+      "failed": "Failed to delete"
+    }
+  },
+  "preferredBins": {
+    "title": "Preferred Bins",
+    "add": "Add Preferred Bin",
+    "empty": "No preferred bins configured",
+    "searchPlaceholder": "Search by SKU or item name...",
+    "added": "Preferred bin added",
+    "addFailed": "Failed to add",
+    "priorityUpdateFailed": "Failed to update priority",
+    "confirmDelete": "Delete this preferred bin?",
+    "ok": "OK",
+    "columns": {
+      "sku": "SKU",
+      "itemName": "Item Name",
+      "preferredBin": "Preferred Bin",
+      "zone": "Zone",
+      "priority": "Priority",
+      "updated": "Updated"
+    },
+    "form": {
+      "item": "Item",
+      "bin": "Bin",
+      "priority": "Priority",
+      "selectItem": "Select item...",
+      "selectBin": "Select bin..."
+    }
+  },
+  "pos": {
+    "title": "POS Activity",
+    "today": "Today",
+    "yesterday": "Yesterday",
+    "priorDay": "Prior day",
+    "priorDayLower": "prior day",
+    "refresh": "Refresh",
+    "netRevenue": "Net Revenue · {{date}}",
+    "vs": "vs. {{period}}",
+    "asOf": "as of {{time}} MT",
+    "noActiveTerminals": "no active terminals",
+    "walkIn": "(walk-in)",
+    "empty": "No POS orders match the current filters.",
+    "netSub": {
+      "sales": "sales",
+      "refunds": "refunds",
+      "avg": "avg"
+    },
+    "kpi": {
+      "thisWeek": "This Week",
+      "vsLastWeek": "vs last week",
+      "counterPos": "Counter (POS)",
+      "phoneOrders": "Phone Orders",
+      "avgSale": "Avg Sale",
+      "perTransaction": "per transaction",
+      "refunds": "Refunds",
+      "activeTerminals": "Active Terminals",
+      "counterSub": "{{n}} sales · {{pct}}%",
+      "phoneSub": "{{n}} orders · {{pct}}%",
+      "last24h": "last 24h"
+    },
+    "dailyRevenue": "Daily revenue · this week vs last",
+    "revenueMix": "Today's revenue mix",
+    "revenueMixNote": "how the money came in",
+    "channel": "Channel",
+    "tenderLabel": "Tender",
+    "counter": "Counter",
+    "phone": "Phone",
+    "noData": "no data",
+    "orderType": {
+      "sale": "Sale",
+      "refund": "Refund",
+      "all": "All Types"
+    },
+    "channelOption": {
+      "all": "All Channels",
+      "counter": "Counter (POS)",
+      "phone": "Phone Order"
+    },
+    "status": {
+      "all": "All Statuses"
+    },
+    "filter": {
+      "terminalPlaceholder": "Terminal ID"
+    },
+    "columns": {
+      "soNumber": "SO #",
+      "date": "Date",
+      "status": "Status",
+      "terminal": "Terminal",
+      "customer": "Customer",
+      "total": "Total",
+      "windcaveRef": "Windcave Ref"
+    },
+    "chart": {
+      "paceAria": "Cumulative revenue, today vs yesterday",
+      "noPaceData": "No POS revenue today or yesterday.",
+      "byHour": "by {{hour}}",
+      "today": "today",
+      "yesterday": "yesterday",
+      "weekAria": "Daily revenue this week vs last",
+      "noWeekData": "No revenue this week or last."
+    },
+    "week": {
+      "lastWeek": "last week",
+      "thisWeek": "this week"
+    },
+    "tender": {
+      "card": "Card",
+      "cash": "Cash",
+      "split": "Split",
+      "other": "Other"
+    },
+    "dow": {
+      "mon": "Mon",
+      "tue": "Tue",
+      "wed": "Wed",
+      "thu": "Thu",
+      "fri": "Fri",
+      "sat": "Sat",
+      "sun": "Sun"
+    }
+  },
+  "items": {
+    "title": "Items",
+    "newItem": "New Item",
+    "editItem": "Edit Item",
+    "searchPlaceholder": "Search by SKU, name, UPC, or MPN...",
+    "filter": {
+      "active": "Active",
+      "archived": "Archived"
+    },
+    "table": {
+      "colItemName": "Item Name",
+      "colDefaultBin": "Default Bin",
+      "colCategory": "Category",
+      "colWeight": "Weight",
+      "colActive": "Active",
+      "colBin": "Bin",
+      "colZone": "Zone",
+      "colPriority": "Priority",
+      "colOnHand": "On Hand",
+      "colAllocated": "Allocated"
+    },
+    "section": {
+      "preferredBins": "Preferred Bins",
+      "inventoryLocations": "Inventory locations"
+    },
+    "form": {
+      "weightLb": "Weight (lb)"
+    },
+    "archive": "Archive",
+    "restore": "Restore",
+    "yes": "Yes",
+    "no": "No",
+    "delete": {
+      "title": "Delete Item",
+      "confirmBody": "Are you sure? This action cannot be undone.",
+      "confirmDetail": "The item and all associated data will be permanently deleted."
+    },
+    "error": {
+      "saveFailed": "Failed to save",
+      "deleteFailed": "Failed to delete item",
+      "updateFailed": "Failed to update item"
+    }
+  },
+  "bins": {
+    "title": "Bins",
+    "newBin": "New Bin",
+    "searchPlaceholder": "Search by bin code or barcode",
+    "exportTitle": "Export current filter to CSV",
+    "exporting": "Exporting…",
+    "editTitle": "Edit Bin {{code}}",
+    "table": {
+      "colBinCode": "Bin Code",
+      "colBarcode": "Barcode",
+      "colType": "Type",
+      "colZone": "Zone",
+      "colAisle": "Aisle",
+      "colPickSeq": "Pick Seq",
+      "colActive": "Active",
+      "colItem": "Item",
+      "colOnHand": "On Hand",
+      "colAllocated": "Allocated"
+    },
+    "detail": {
+      "code": "Code",
+      "title": "Bin {{code}}"
+    },
+    "section": {
+      "inventory": "Inventory"
+    },
+    "form": {
+      "selectType": "Select type",
+      "selectZone": "Select zone",
+      "pickSequence": "Pick Sequence"
+    },
+    "type": {
+      "staging": "Staging",
+      "pickableStaging": "PickableStaging",
+      "pickable": "Pickable"
+    },
+    "yes": "Yes",
+    "no": "No",
+    "delete": {
+      "title": "Delete bin {{code}}?",
+      "bodyPrefix": "This permanently removes bin",
+      "bodySuffix": ". Inventory with quantity on hand and preferred-bin references must be cleared first."
+    },
+    "error": {
+      "deleteFailed": "Failed to delete",
+      "saveFailed": "Failed to save"
+    }
+  },
+  "transferOrders": {
+    "title": "Transfer Orders",
+    "empty": "No transfer orders found",
+    "importCsv": "Import CSV",
+    "detailTitle": "TO {{number}}",
+    "filters": {
+      "status": "Status:",
+      "source": "Source:",
+      "dest": "Dest:",
+      "all": "All",
+      "any": "Any"
+    },
+    "table": {
+      "toNumber": "TO Number",
+      "source": "Source",
+      "dest": "Dest",
+      "status": "Status",
+      "createdBy": "Created By",
+      "created": "Created"
+    },
+    "actions": {
+      "cancelTO": "Cancel TO",
+      "startPicking": "Start Picking",
+      "shortClose": "Short-Close",
+      "approve": "Approve",
+      "reject": "Reject"
+    },
+    "detail": {
+      "sourceWh": "Source WH",
+      "destWh": "Dest WH",
+      "status": "Status",
+      "createdBy": "Created By",
+      "notes": "Notes",
+      "lines": "Lines",
+      "approvals": "Approvals"
+    },
+    "lines": {
+      "sku": "SKU",
+      "item": "Item",
+      "requested": "Requested",
+      "committed": "Committed",
+      "picked": "Picked",
+      "approved": "Approved",
+      "status": "Status"
+    },
+    "approvals": {
+      "submittedBy": "Submitted By",
+      "submittedAt": "Submitted At",
+      "status": "Status",
+      "approver": "Approver",
+      "reason": "Reason"
+    },
+    "reject": {
+      "title": "Reject submission",
+      "hint": "Optional reason. Rejecting leaves source inventory in place so the picker can re-pick; short-close the line instead if the picks should not return to source.",
+      "reasonPlaceholder": "Why are you rejecting?"
+    },
+    "import": {
+      "title": "Import Transfer Order",
+      "submit": "Submit",
+      "sourceWarehouse": "Source Warehouse",
+      "destinationWarehouse": "Destination Warehouse",
+      "selectSource": "Select source...",
+      "selectDestination": "Select destination...",
+      "notes": "Notes",
+      "csvFile": "CSV File (columns: sku, quantity)",
+      "rowsReady": "{{rows}} row(s) ready",
+      "quantity": "Quantity",
+      "rowErrors": "Row errors:",
+      "rowLabel": "row {{rowIndex}}",
+      "moreRows": "+{{rows}} more..."
+    },
+    "messages": {
+      "pickBatchCreated": "Pick batch {{batchNumber}} created with {{taskCount}} task(s)",
+      "warehousesRequired": "Source and destination warehouses are required.",
+      "rowsRequired": "Add at least one row before submitting."
+    },
+    "errors": {
+      "cancelFailed": "Cancel failed",
+      "deleteFailed": "Delete failed",
+      "startPickingFailed": "Start picking failed",
+      "shortCloseFailed": "Short-close failed",
+      "approveFailed": "Approve failed",
+      "rejectFailed": "Reject failed",
+      "importFailed": "Import failed"
+    },
+    "shortage": {
+      "title": "TO {{number}} created with shortages",
+      "body": "The TO was created with committed quantities reduced to available stock at the source warehouse. Lines below show the shortfall.",
+      "downloadCsv": "Download Shortage CSV",
+      "createWithAvailable": "Create with Available",
+      "requested": "Requested",
+      "available": "Available",
+      "committed": "Committed",
+      "shortfall": "Shortfall"
+    }
+  },
+  "purchaseOrders": {
+    "title": "Purchase Orders",
+    "searchPlaceholder": "Search by PO number or vendor",
+    "empty": "No purchase orders found",
+    "status": {
+      "open": "OPEN",
+      "partial": "PARTIAL",
+      "received": "RECEIVED",
+      "closed": "CLOSED",
+      "archived": "ARCHIVED"
+    },
+    "filters": {
+      "statusLabel": "Status:",
+      "showArchived": "Show Archived"
+    },
+    "table": {
+      "colPoNumber": "PO Number",
+      "colVendor": "Vendor",
+      "colExpectedDate": "Expected Date",
+      "colStatus": "Status",
+      "colCreated": "Created",
+      "colSku": "SKU",
+      "colUpc": "UPC",
+      "colMpn": "MPN",
+      "colItemName": "Item Name",
+      "colOrdered": "Ordered",
+      "colReceived": "Received",
+      "colRemaining": "Remaining",
+      "colVariance": "Variance"
+    },
+    "detail": {
+      "title": "PO {{poNumber}}",
+      "summary": "PO Summary",
+      "notes": "Notes"
+    },
+    "section": {
+      "lineItems": "Line Items",
+      "noLineItems": "No line items",
+      "noLineItemsYet": "No line items yet."
+    },
+    "edit": {
+      "title": "Edit PO {{poNumber}}",
+      "header": "Header",
+      "lockedHint": "Header + line edits are locked while the PO is {{status}}. Move the status off {{status}} via the dropdown to resume editing.",
+      "lockedTitle": "Locked while PO is {{status}}",
+      "lineHasReceipts": "Line has received units; reverse receipts first",
+      "removeLine": "Remove line"
+    },
+    "form": {
+      "enterSku": "Enter a SKU",
+      "enterPositiveQty": "Enter a positive quantity",
+      "unknownSku": "Unknown SKU: {{sku}}",
+      "skuPlaceholder": "Type SKU to search",
+      "quantity": "Quantity",
+      "addLine": "Add Line",
+      "adding": "Adding...",
+      "found": "Found:",
+      "noMatches": "No matches for \"{{sku}}\". Click Add Line to retry the lookup."
+    },
+    "error": {
+      "saveFailed": "Failed to save",
+      "updateLineFailed": "Failed to update",
+      "removeLineFailed": "Failed to remove",
+      "addLineFailed": "Failed to add line"
+    }
+  },
+  "receiving": {
+    "title": "Receiving",
+    "empty": "No purchase orders",
+    "filter": {
+      "all": "All",
+      "openPartial": "Open / Partial",
+      "open": "Open",
+      "partial": "Partial",
+      "received": "Received",
+      "closed": "Closed"
+    },
+    "columns": {
+      "poNumber": "PO Number",
+      "vendor": "Vendor",
+      "expectedDate": "Expected Date",
+      "status": "Status"
+    },
+    "modal": {
+      "title": "PO {{po}}"
+    },
+    "summary": {
+      "title": "PO Summary",
+      "vendor": "Vendor",
+      "status": "Status",
+      "expectedDate": "Expected Date",
+      "warehouse": "Warehouse"
+    },
+    "lines": {
+      "title": "Line Items",
+      "sku": "SKU",
+      "upc": "UPC",
+      "mpn": "MPN",
+      "item": "Item",
+      "ordered": "Ordered",
+      "received": "Received",
+      "remaining": "Remaining",
+      "qty": "Qty",
+      "bin": "Bin",
+      "empty": "No line items",
+      "receivingDisabled": "PO status is {{status}}; receiving is disabled until the PO is OPEN or PARTIAL.",
+      "lineError": "Line {{line}}: {{error}}"
+    },
+    "receipts": {
+      "hideTitle": "Hide receipt history",
+      "showTitle": "Show receipt history (with Unreceive)",
+      "hide": "Hide receipts ({{n}})",
+      "show": "Show receipts ({{n}})",
+      "unitsToBin": "units to bin",
+      "by": "by",
+      "lot": "(lot {{lot}})",
+      "serial": "(serial {{serial}})",
+      "unreceive": "Unreceive",
+      "reverseTitle": "Reverse this receipt"
+    },
+    "receive": {
+      "action": "Receive",
+      "saving": "Receiving..."
+    },
+    "error": {
+      "receiveFailed": "Failed to receive",
+      "positiveQty": "Enter a positive quantity",
+      "pickBin": "Pick a bin",
+      "unreceiveFailed": "Failed to reverse receipt"
+    },
+    "unreceive": {
+      "title": "Unreceive: {{sku}}",
+      "submitting": "Reversing...",
+      "action": "Unreceive",
+      "body": {
+        "reverse": "Reverse",
+        "unitsOf": "units of",
+        "item": "({{item}})",
+        "receivedToBin": "received to bin",
+        "on": "on {{when}}",
+        "by": "by",
+        "end": "."
+      },
+      "note": "Inventory decrements from the warehouse pool (preferring the receipt's original bin; falls through to other bins holding this item if the goods have already been put away). The PO line counter and PO status update in step, and a receipt.cancelled event fires so a downstream subscriber reverses the inbound count.",
+      "reason": "Reason (optional, audit-logged)",
+      "reasonPlaceholder": "e.g. double scan"
+    }
+  },
+  "pickingBatches": {
+    "title": "Picking Batches",
+    "refresh": {
+      "action": "Refresh",
+      "saving": "Refreshing..."
+    },
+    "empty": "No active pick batches in this warehouse.",
+    "ordersEmpty": "(none)",
+    "note": "Active pick batches hold the lock that keeps an order out of any other pick round. Releasing a batch unwinds it -- allocations are freed and picked units are returned to their source bins in the WMS -- and the orders become pickable again. You are responsible for physically returning anything a picker already pulled.",
+    "columns": {
+      "batch": "Batch #",
+      "type": "Type",
+      "orders": "Orders",
+      "picker": "Picker",
+      "progress": "Progress",
+      "age": "Age",
+      "status": "Status"
+    },
+    "actions": {
+      "toTitle": "Transfer-order batch. Release it from the Transfer Orders screen.",
+      "releaseTitle": "Release this batch and free its orders"
+    },
+    "error": {
+      "load": "Failed to load pick batches.",
+      "release": "Failed to release batch."
+    },
+    "released": "Released {{batch}}.",
+    "releasedWithOrders": "Released {{batch}}. Now pickable: {{orders}}.",
+    "release": {
+      "title": "Release batch {{batch}}?",
+      "keep": "Keep Batch",
+      "action": "Release Batch",
+      "submitting": "Releasing...",
+      "bodyPrefix": "This cancels",
+      "bodySuffix": "and unwinds every effect: reserved stock is freed, anything already picked is restored to its source bin in the WMS, and these orders become pickable again:",
+      "note": "Picked-but-unshipped units are returned in the system only. Make sure the picker physically returns them to the shelf."
+    }
+  },
+  "rma": {
+    "title": "RMA",
+    "filter": {
+      "allStatuses": "All statuses",
+      "searchPlaceholder": "Search by RMA number"
+    },
+    "table": {
+      "colRma": "RMA",
+      "colCustomer": "Customer",
+      "colStatus": "Status",
+      "colCreated": "Created",
+      "empty": "No RMAs found"
+    },
+    "modal": {
+      "title": "RMA {{number}}",
+      "summary": "Summary",
+      "status": "Status",
+      "customer": "Customer",
+      "warehouse": "Warehouse",
+      "note": "Note",
+      "notePlaceholder": "Operator note on this RMA",
+      "savingNote": "Saving...",
+      "saveNote": "Save note",
+      "saved": "Saved",
+      "saveFailed": "Save failed"
+    },
+    "disposition": {
+      "title": "Disposition",
+      "intro": "Where the returned goods land: pick the sellable or defective / open-box warehouse + bin before receiving.",
+      "warehouse": "Warehouse",
+      "selectWarehouse": "Select warehouse",
+      "bin": "Bin",
+      "binPlaceholder": "Type bin code to search",
+      "noBins": "No bins match \"{{query}}\" in this warehouse."
+    },
+    "lines": {
+      "title": "Return Lines",
+      "closed": "RMA status is {{status}}; receiving is closed.",
+      "colSku": "SKU",
+      "colItem": "Item",
+      "colToReturn": "To Return",
+      "colReceived": "Received",
+      "colRemaining": "Remaining",
+      "colQty": "Qty",
+      "receiving": "Receiving...",
+      "receive": "Receive",
+      "empty": "No return lines",
+      "errors": {
+        "quantityPositive": "Enter a positive quantity",
+        "pickDisposition": "Pick a disposition warehouse + bin",
+        "receiveFailed": "Failed to receive"
+      }
+    },
+    "void": {
+      "title": "Delete RMA?",
+      "delete": "Delete RMA",
+      "deleting": "Deleting...",
+      "failed": "Failed to void this RMA",
+      "bodyPrefix": "Remove RMA",
+      "bodySuffix": "from the RMA list? It is hidden rather than erased (an admin can restore it), and only an un-received return can be deleted -- received goods or a linked refund will block it."
+    }
+  },
+  "backorders": {
+    "title": "Backorders",
+    "tabs": {
+      "waiting": "Waiting",
+      "readyToShip": "Ready to Ship"
+    },
+    "columns": {
+      "backorderNumber": "Backorder #",
+      "parentSo": "Parent SO",
+      "customer": "Customer",
+      "items": "Items",
+      "daysWaiting": "Days waiting",
+      "fulfillableSince": "Fulfillable since"
+    },
+    "items": {
+      "none": "(none)",
+      "onPo": "on",
+      "expectedOn": ", expected {{date}}",
+      "noExpectedDate": ", no expected date",
+      "notOnOpenPo": "not on an open PO"
+    },
+    "empty": {
+      "waiting": "No backorders waiting for stock.",
+      "ready": "No backorders are ready to ship right now."
+    },
+    "cancelled": "Backorder {{soNumber}} cancelled ({{reason}}).",
+    "cancel": {
+      "thisBackorder": "Cancel this backorder",
+      "keep": "Keep Backorder",
+      "submit": "Cancel Backorder",
+      "submitting": "Cancelling...",
+      "title": "Cancel backorder {{soNumber}}?",
+      "reason": "Reason",
+      "bodyPrefix": "Cancelling will mark",
+      "bodyMiddle": "as CANCELLED. The parent SO (",
+      "bodySuffix": ") is unaffected. A backorder.cancelled event fires on the integration outbox + Teams channel."
+    },
+    "cancelReasons": {
+      "found": "Found in warehouse",
+      "customerAsked": "Customer asked to cancel",
+      "refunded": "Refunded",
+      "other": "Other"
+    },
+    "errors": {
+      "load": "Failed to load backorders.",
+      "cancel": "Failed to cancel backorder."
+    }
+  },
+  "picking": {
+    "title": "Picking Tickets",
+    "find": {
+      "title": "Find a ticket",
+      "placeholder": "Sales order number, e.g. 648415",
+      "open": "Open"
+    },
+    "section": {
+      "readyToPick": "Orders ready to pick"
+    },
+    "filters": {
+      "status": "Status",
+      "hidePrinted": "Hide Printed",
+      "hidePrintedTitle": "Hide orders whose picking ticket has already been rendered (mig 064 printed_at)",
+      "multiOrders": "Multi-Orders",
+      "multiOrdersTitle": "Show only orders that share a shipping address with another order in the queue, clustered so they can be boxed and shipped together",
+      "longOrders": "Long Orders",
+      "longOrdersTitle": "Show only long orders -- {{minLines}}+ line items -- so the picking-heavy orders can be batch-printed"
+    },
+    "columns": {
+      "soNumber": "SO Number",
+      "customer": "Customer",
+      "shipBy": "Ship By",
+      "shipMethod": "Ship Method",
+      "bin": "Bin",
+      "status": "Status",
+      "items": "Items",
+      "group": "Group",
+      "printTicket": "Print Ticket"
+    },
+    "refresh": {
+      "refresh": "Refresh",
+      "refreshing": "Refreshing…",
+      "title": "Re-fetch the list from the server (e.g. to pick up just-pushed customer name + shipping address)"
+    },
+    "print": {
+      "queueTooltip": "Queue has {{total}}; one tab prints the top {{limit}} in the current sort. Clear them and Print All again for the rest.",
+      "firstOf": "Print First {{limit}} (of {{total}})",
+      "all": "Print All ({{total}})"
+    },
+    "empty": {
+      "longAndMulti": "No long orders share an address in this queue",
+      "multi": "No multi-order groups in this queue",
+      "long": "No long orders in this queue",
+      "default": "No orders ready for picking"
+    },
+    "errors": {
+      "search": "Could not search sales orders.",
+      "notFound": "No sales order found matching \"{{term}}\"."
+    }
+  },
+  "pickingPrint": {
+    "back": "Back",
+    "print": "Print",
+    "refresh": "Refresh",
+    "refreshing": "Refreshing…",
+    "refreshTitle": "Re-fetch this ticket's data from the server",
+    "loading": "Loading ticket…",
+    "packingSlip": "Packing Slip",
+    "orderNumber": "Order #{{orderNumber}}",
+    "mustShipBy": "Must ship by: {{date}}",
+    "shippingAddress": "Shipping Address",
+    "shipTo": "Ship To:",
+    "columns": {
+      "qty": "Qty",
+      "shipped": "Shipped",
+      "item": "Item",
+      "box": "Box",
+      "bin": "Bin",
+      "upc": "UPC",
+      "shippingMethod": "Shipping Method",
+      "orderDate": "Order Date"
+    },
+    "combine": {
+      "label": "SHIP WITH:",
+      "count": "({{orders}} orders, one shipment)"
+    },
+    "companyLogo": "Company logo",
+    "barcode": "Barcode {{value}}",
+    "errors": {
+      "network": "Network error.",
+      "notFound": "Sales order #{{soId}} not found.",
+      "load": "Could not load sales order #{{soId}}.",
+      "renderTitle": "Could not render ticket",
+      "empty": "Sales order data was empty."
+    }
+  },
+  "interWarehouseTransfers": {
+    "title": "Inter-Warehouse Transfers",
+    "createTitle": "Create Transfer",
+    "form": {
+      "sourceWarehouse": "Source Warehouse",
+      "selectWarehouse": "Select warehouse...",
+      "sourceBin": "Source Bin",
+      "destWarehouse": "Destination Warehouse",
+      "destBin": "Destination Bin",
+      "binPlaceholder": "Type bin code to search",
+      "pickWarehouseFirst": "Pick warehouse first",
+      "noBins": "No bins match \"{{query}}\" in this warehouse.",
+      "item": "Item",
+      "itemPlaceholder": "Type SKU or item name (min 2 chars)",
+      "noItems": "No items match \"{{query}}\".",
+      "quantity": "Quantity",
+      "qtyPlaceholder": "Qty",
+      "submitting": "Submitting...",
+      "submit": "Create Transfer"
+    },
+    "errors": {
+      "requiredFields": "All fields are required.",
+      "quantityMin": "Quantity must be at least 1.",
+      "createFailed": "Transfer failed ({{status}}).",
+      "network": "Network error. Please try again."
+    },
+    "created": "Transfer created successfully.",
+    "recentTitle": "Recent Transfers",
+    "empty": "No transfers found",
+    "status": {
+      "completed": "completed"
+    },
+    "columns": {
+      "id": "ID",
+      "item": "Item",
+      "qty": "Qty",
+      "from": "From",
+      "to": "To",
+      "status": "Status",
+      "created": "Created"
+    }
+  },
+  "warehouses": {
+    "title": "Warehouses",
+    "newWarehouse": "New Warehouse",
+    "editWarehouse": "Edit Warehouse",
+    "empty": "No warehouses found",
+    "columns": {
+      "code": "Code",
+      "name": "Name",
+      "address": "Address",
+      "active": "Active"
+    },
+    "yes": "Yes",
+    "no": "No",
+    "form": {
+      "code": "Code",
+      "name": "Name",
+      "address": "Address",
+      "inactive": "Inactive"
+    },
+    "confirmDelete": "Confirm Delete",
+    "confirmBody": "Are you sure? This permanently deletes the warehouse. There is no undo.",
+    "confirmHint": "To temporarily disable a warehouse, use the Inactive checkbox in Edit instead.",
+    "confirmWarehouse": "Warehouse:",
+    "error": {
+      "nameRequired": "Name is required",
+      "codeRequired": "Code is required",
+      "saveFailed": "Failed to save",
+      "deleteFailed": "Failed to delete warehouse"
+    }
+  },
+  "zones": {
+    "title": "Zones",
+    "newZone": "New Zone",
+    "editZone": "Edit Zone",
+    "empty": "No zones found",
+    "columns": {
+      "zoneCode": "Zone Code",
+      "zoneName": "Zone Name",
+      "type": "Type",
+      "active": "Active"
+    },
+    "yes": "Yes",
+    "no": "No",
+    "form": {
+      "zoneCode": "Zone Code",
+      "zoneName": "Zone Name",
+      "type": "Type",
+      "selectType": "Select type"
+    },
+    "delete": {
+      "title": "Delete zone {{code}}?",
+      "body": "This permanently removes the zone. Bins assigned to it must be reassigned or deleted first."
+    },
+    "error": {
+      "saveFailed": "Failed to save",
+      "deleteFailed": "Failed to delete zone"
+    }
+  },
+  "putAway": {
+    "title": "Put-Away",
+    "exportAllCsv": "Export All (CSV)",
+    "exportAllTitle": "Export every staging bin and its items to CSV",
+    "stats": {
+      "binsWithItems": "/ {{total}} staging bins with items",
+      "totalSkuRows": "total SKU rows",
+      "totalUnits": "total units"
+    },
+    "empty": "No staging bins exist in this warehouse.",
+    "tile": {
+      "empty": "empty",
+      "emptyTitle": "{{bin}} - empty",
+      "titleOne": "{{bin}} - {{count}} SKU, {{qty}} units",
+      "titleMany": "{{bin}} - {{count}} SKUs, {{qty}} units",
+      "countOne": "{{count}} SKU",
+      "countMany": "{{count}} SKUs"
+    },
+    "modal": {
+      "title": "{{bin}} - {{count}} SKUs, {{qty}} units",
+      "exportBinCsv": "Export {{bin}} (CSV)"
+    },
+    "table": {
+      "sku": "SKU",
+      "itemName": "Item Name",
+      "upc": "UPC",
+      "qty": "Qty",
+      "suggestedBin": "Suggested Bin",
+      "lot": "Lot"
+    }
+  },
+  "cycleCountApproval": {
+    "title": "Count Approvals",
+    "empty": "No pending adjustments",
+    "sortBy": "Sort by",
+    "sortCount": "Count #",
+    "sortBin": "Bin",
+    "groupTitle": "Count #{{countId}} - {{bin}}",
+    "columns": {
+      "itemName": "Item Name",
+      "bin": "Bin",
+      "expected": "Expected",
+      "scanned": "Scanned",
+      "variance": "Variance",
+      "countedBy": "Counted By",
+      "decision": "Decision"
+    },
+    "decision": {
+      "approve": "Approve",
+      "reject": "Reject"
+    },
+    "actions": {
+      "submit": "Submit",
+      "submitting": "Submitting...",
+      "approveAll": "Approve All",
+      "rejectAll": "Reject All"
+    },
+    "message": {
+      "submitted": "Bin decisions submitted successfully",
+      "submitFailed": "Failed to submit decisions"
+    }
+  },
+  "refunds": {
+    "title": "Refunds",
+    "filter": {
+      "allStatuses": "All statuses",
+      "searchPlaceholder": "Search by refund number"
+    },
+    "table": {
+      "colRefund": "Refund",
+      "colCustomer": "Customer",
+      "colStatus": "Status",
+      "colRefunded": "Refunded",
+      "empty": "No refunds found"
+    },
+    "modal": {
+      "title": "Refund {{number}}",
+      "summary": "Summary",
+      "status": "Status",
+      "customer": "Customer",
+      "originalOrder": "Original order",
+      "linesTitle": "Refunded Lines"
+    },
+    "lines": {
+      "colItem": "Item",
+      "colQty": "Qty",
+      "empty": "No refund lines"
+    }
+  },
+  "imports": {
+    "title": "Import",
+    "heading": "Import Data",
+    "types": {
+      "items": {
+        "label": "Items",
+        "desc": "Import products with SKU, UPC, weight, and initial quantity"
+      },
+      "bins": {
+        "label": "Bins",
+        "desc": "Import bin locations with zone, aisle, and type"
+      },
+      "purchaseOrders": {
+        "label": "Purchase Orders",
+        "desc": "Import POs with vendor and line items"
+      },
+      "salesOrders": {
+        "label": "Sales Orders",
+        "desc": "Import SOs with customer and line items"
+      },
+      "inventoryAdjustments": {
+        "label": "Inventory Adjustments",
+        "desc": "Bulk adjust on-hand quantities (auto-approved). Signed qty: positive adds, negative subtracts. Memo lands on the adjustment record."
+      }
+    },
+    "action": "Import",
+    "importing": "Importing...",
+    "downloadTemplate": "Download Template",
+    "results": {
+      "title": "Results",
+      "imported": "Imported: {{count}}",
+      "errors": "Errors: {{count}}",
+      "rowError": "Row {{row}}: {{error}}"
+    },
+    "error": {
+      "importFailed": "Import failed",
+      "parseFailed": "Failed to parse file"
+    }
+  },
+  "fraud": {
+    "title": "Fraud Review",
+    "address": {
+      "blank": "(blank)"
+    },
+    "memo": {
+      "placeholder": "CSR notes…",
+      "saving": "Saving…",
+      "saveFailed": "Save failed"
+    },
+    "columns": {
+      "soNumber": "SO Number",
+      "customer": "Customer",
+      "billing": "Billing",
+      "shipping": "Shipping",
+      "memo": "Memo"
+    },
+    "actions": {
+      "pushToQueue": "Push to queue"
+    },
+    "flaggedAtIngest": "Orders flagged at ingest",
+    "flaggedAtIngestCount": "Orders flagged at ingest ({{count}})",
+    "empty": "No flagged orders",
+    "error": {
+      "pushFailed": "Could not push order {{id}} to queue."
+    }
+  },
+  "data": {
+    "tabs": {
+      "warehouses": "Warehouses",
+      "bins": "Bins",
+      "zones": "Zones",
+      "preferredBins": "Preferred Bins"
+    },
+    "noAccess": "No warehouse-data pages granted to your account."
+  },
+  "returns": {
+    "tabs": {
+      "rma": "RMA",
+      "refunds": "Refunds"
+    },
+    "noAccess": "No returns pages granted to your account."
+  },
+  "salesOrders": {
+    "title": "Sales Orders",
+    "statusAll": "All",
+    "searchPlaceholder": "Search by SO number or customer",
+    "empty": "No sales orders found",
+    "filters": {
+      "statusLabel": "Status:"
+    },
+    "table": {
+      "colSoNumber": "SO Number",
+      "colCustomer": "Customer",
+      "colShipBy": "Ship By",
+      "colStatus": "Status",
+      "colCreated": "Created"
+    }
+  },
+  "pickingPrintAll": {
+    "documentTitleLoading": "Loading picking tickets…",
+    "documentTitleError": "Picking tickets - error",
+    "documentTitleCount": "Picking tickets ({{total}}) - {{status}}",
+    "loading": "Loading tickets…",
+    "renderErrorTitle": "Could not render tickets",
+    "errorNoTickets": "No tickets could be loaded.",
+    "emptyTitle": "No tickets to print",
+    "emptyBody": "No sales orders matched status {{status}}.",
+    "markPrintedFailed": "Some tickets may not have been marked as printed. Refresh the list to verify, or retry.",
+    "retrying": "Retrying…",
+    "dismiss": "Dismiss"
+  },
+  "changePassword": {
+    "title": "Change Password",
+    "firstTimeSetup": "First-time setup:",
+    "firstTimeSetupBody": " please choose a new admin password before continuing.",
+    "currentPassword": "Current password",
+    "newPassword": "New password",
+    "confirmPassword": "Confirm new password",
+    "passwordHint": "At least 8 characters, one letter and one digit. Cannot be \"admin\".",
+    "saving": "Saving...",
+    "submit": "Change password",
+    "mismatch": "New passwords do not match.",
+    "flashPasswordChanged": "Password changed. Please sign in with your new password."
+  },
+  "pagination": {
+    "pageOf": "Page {{page}} of {{pages}} ({{total}} total)",
+    "prev": "Prev",
+    "next": "Next"
+  },
+  "createRma": {
+    "title": "Create RMA for {{soNumber}}",
+    "submit": "Create RMA",
+    "creating": "Creating...",
+    "selectAtLeastOneLine": "Select at least one line to return",
+    "createFailed": "Failed to create RMA",
+    "noShippedLines": "No shipped lines to return.",
+    "item": "Item",
+    "shipped": "Shipped",
+    "returnQty": "Return Qty",
+    "noteOptional": "Note (optional)",
+    "notePlaceholder": "Operator note on this RMA"
+  },
+  "salesOrderModal": {
+    "titleSO": "SO {{number}}",
+    "editTitle": "Edit SO {{number}}",
+    "createRma": "Create RMA",
+    "back": "Back",
+    "headerLocked": "Header edits are locked while the SO is {{status}}. Ask an admin to grant the so-full-edit override if a post-OPEN correction is needed.",
+    "editingPastOpen": "Editing past OPEN ({{status}}). Line changes that shrink or remove allocated quantity will release pick-batch allocations and require a re-pick.",
+    "tabs": {
+      "details": "Details",
+      "relatedRecords": "Related Records"
+    },
+    "summary": {
+      "title": "Order Summary",
+      "customer": "Customer",
+      "email": "Email",
+      "status": "Status",
+      "source": "Source:",
+      "shipBy": "Ship By",
+      "shipMethod": "Ship Method",
+      "orderTotal": "Order Total",
+      "trackingNumber": "Tracking #",
+      "shippedDate": "Shipped Date",
+      "shippingPaid": "Shipping Paid",
+      "note": "NOTE",
+      "addresses": "Addresses",
+      "billingAddress": "Billing Address",
+      "shippingAddress": "Shipping Address",
+      "lineItems": "Line Items"
+    },
+    "addressFields": {
+      "name": "Name",
+      "line1": "Line 1",
+      "line2": "Line 2",
+      "city": "City",
+      "state": "State / Region",
+      "postalCode": "Postal Code",
+      "country": "Country",
+      "phone": "Phone"
+    },
+    "relatedRecords": {
+      "loadFailed": "Related records could not be loaded.",
+      "empty": "No related records. This order has no backorder, RMA, refund, replacement or exchange linked to it.",
+      "columns": {
+        "record": "Record",
+        "type": "Type",
+        "status": "Status",
+        "created": "Created"
+      },
+      "hideLineItems": "Hide line items",
+      "showLineItems": "Show line items",
+      "youAreHere": "YOU ARE HERE",
+      "voided": "VOIDED",
+      "types": {
+        "order": "Order",
+        "backorder": "Backorder",
+        "rma": "RMA",
+        "refund": "Refund",
+        "replacement": "Replacement",
+        "exchange": "Exchange"
+      }
+    },
+    "lineItems": {
+      "columns": {
+        "sku": "SKU",
+        "itemName": "Item Name",
+        "ordered": "Ordered",
+        "picked": "Picked",
+        "shipped": "Shipped",
+        "allocated": "Allocated",
+        "received": "Received",
+        "line": "Line",
+        "item": "Item",
+        "unshipped": "Unshipped",
+        "short": "Short",
+        "bin": "Bin",
+        "qty": "Qty",
+        "keep": "Keep",
+        "pickedAt": "Picked At",
+        "willShip": "Will ship"
+      },
+      "noLineItems": "No line items",
+      "noLineItemsYet": "No line items yet.",
+      "skuPlaceholder": "Type SKU to search",
+      "quantity": "Quantity",
+      "adding": "Adding...",
+      "addLine": "Add Line",
+      "found": "Found: <1>{{sku}}</1> - {{itemName}}",
+      "noMatches": "No matches for \"{{sku}}\". Click Add Line to retry the lookup."
+    },
+    "edit": {
+      "cancelOrder": "Cancel Order",
+      "partiallyFulfill": "Partially Fulfill",
+      "adminPick": "Admin Pick",
+      "adminPickTitle": "Mark this order picked via admin (no handheld)",
+      "adminShip": "Admin Ship",
+      "adminShipTitle": "Stamp shipped quantity via admin (fixes a stranded SHIPPED order)",
+      "releasePicked": "Release Picked Quantities",
+      "releasePickedTitle": "Release picked inventory back to source bins without changing status",
+      "fields": {
+        "soNumber": "SO Number",
+        "customer": "Customer",
+        "phone": "Phone",
+        "email": "Email",
+        "shipBy": "Ship By",
+        "status": "Status",
+        "sourceSystem": "Source System",
+        "source": "Source:",
+        "shipMethod": "Ship Method",
+        "trackingNumber": "Tracking #",
+        "shippedDate": "Shipped Date",
+        "memo": "Note (memo)"
+      },
+      "sourceSystemTitle": {
+        "editable": "Reassign the ERP source tag (audit-logged)",
+        "locked": "ADMIN or so-full-edit override required to reassign"
+      },
+      "noneOption": "(none)",
+      "originPlaceholder": "e.g. amazon, shopify-store-1, phone-order",
+      "trackingPlaceholder": "Auto-fills from Dockd on ship",
+      "memoPlaceholder": "......",
+      "addressLocked": "Address edits are locked while the SO is {{status}}. Only ADMIN can edit addresses past OPEN.",
+      "billing": "Billing",
+      "shipping": "Shipping",
+      "releaseOneUnit": "Release one reserved unit",
+      "decreaseAllocated": "Decrease allocated",
+      "reserveOneUnit": "Reserve one more unit",
+      "increaseAllocated": "Increase allocated",
+      "linesLocked": "Lines locked while SO is {{status}}",
+      "lineHasUnits": "Line has picked/packed/shipped units; unwind first",
+      "removeLine": "Remove line"
+    },
+    "releaseConfirm": {
+      "title": "Release pick-batch allocation?",
+      "removeLine": "Release + Remove Line",
+      "update": "Release + Update",
+      "lineAllocated": "Line <1>{{sku}}</1> currently has <2>{{qty}}</2> units allocated to a pick batch.",
+      "deleteBody": "Removing this line will release those units back to the source bins. The line will then be deleted.",
+      "shrinkBody": "Reducing quantity to {{newQty}} (below the allocated {{allocated}}) will release the full line allocation back to the source bins.",
+      "auditNote": "Released inventory becomes available for re-allocation on the next pick-batch create. The action is audit-logged."
+    },
+    "cancelConfirm": {
+      "title": "Cancel order {{number}}?",
+      "keepOrder": "Keep Order",
+      "body": "Cancel this order? It will no longer appear in picking/shipping queues. This action cannot be undone from the UI."
+    },
+    "partialFulfill": {
+      "title": "Partially fulfill {{number}}",
+      "creating": "Creating BO...",
+      "submit": "Ship Available + Create Backorder",
+      "intro": "Enter the number of units you cannot ship per line. Shorted quantities move to a new backorder ({{number}}-BO, status WAITING_STOCK) and the original SO continues with the remainder. Lines shrunk to zero are removed; rows below already-picked qty are not editable.",
+      "noLines": "No lines on this order.",
+      "reason": "Reason (free text, audit-logged)",
+      "reasonPlaceholder": "e.g. physical count came up short"
+    },
+    "adminPick": {
+      "title": "Admin pick {{number}}",
+      "picking": "Picking...",
+      "submit": "Pick",
+      "intro": "Pick this order virtually -- the backend writes the same line counters, inventory decrement, and audit row as a real pick. Adds a synthetic pick task per entry so the existing Release Picked Quantities modal can undo it later.",
+      "allPicked": "Every line is already fully picked.",
+      "chooseBin": "- choose a bin -",
+      "binAvail": "avail",
+      "binPreferred": "[pref]",
+      "noBins": "No bins with available stock in this warehouse.",
+      "addBinTitle": "Pick remainder from a second bin",
+      "addBin": "bin",
+      "dropBinTitle": "Drop this bin entry",
+      "removeEntry": "Remove entry"
+    },
+    "adminShip": {
+      "title": "Admin ship {{number}}",
+      "shipping": "Shipping...",
+      "shipAnyway": "Ship anyway",
+      "ship": "Ship",
+      "shortfallIntro": "<1>Under-picked with no short-close marker.</1> If you continue, these lines ship only the picked quantity (the rest stays unshipped):",
+      "shortfallLine": "<1>{{sku}}</1>: ordered {{ordered}}, picked {{picked}}",
+      "intro": "Stamp shipped quantity on the lines below (shipped = picked), writing the same fulfillment, audit, and ship event as a real ship. Ships all shippable lines at once so the order gets a single fulfillment. This does not move inventory. Refused if the order was already fulfilled.",
+      "nothingToShip": "Nothing to ship: every line is already shipped."
+    },
+    "revert": {
+      "releaseTitle": "Release picked quantities - SO {{number}}",
+      "confirmTitle": "Revert SO {{number}}: {{current}} -> {{next}}",
+      "cannotDemote": "Cannot demote to {{next}} with {{count}} pick(s) checked as Keep. Uncheck them or pick a target at PICKED or higher.",
+      "releaseUncheckedTitle": "Release unchecked picks and save",
+      "reverting": "Reverting...",
+      "releaseAndSave": "Release & Save",
+      "sideEffects": "SIDE EFFECTS",
+      "unship": "<1>Unship:</1> tracking number, carrier, and shipped-at will clear on the header. Physical inventory was already shipped; reconcile externally if the package is returning.",
+      "unpack": "<1>Unpack:</1> packed quantity zeroes on every line. No inventory moves (pack does not touch bin stock).",
+      "noPickedUnits": "No PICKED units to release.",
+      "revertStatusOnly": " The revert will just change the status.",
+      "revertStatusUnpack": " The revert will just change the status and unpack.",
+      "revertStatusUnship": " The revert will just change the status and unship.",
+      "revertStatusUnpackUnship": " The revert will just change the status and unpack and unship.",
+      "pickedTasksIntro": "This SO has <1>{{count}}</1> picked task(s) totalling <2>{{units}}</2> units across the bins below. All are kept PICKED by default; <3>uncheck</3> the Keep box for any task you want to release back to bin.",
+      "keepCheckboxTitle": "Check to keep this pick (unchecked releases back to bin)",
+      "blockedHeld": "Target status <1>{{status}}</1> requires zero picked units. {{count}} task(s) are checked to keep - uncheck them or change the target to PICKED or higher.",
+      "releaseSummary": "Releasing <1>{{release}}</1> of {{total}} task(s), returning <2>{{units}}</2> units to their bins. The action is audit-logged per task."
+    },
+    "toast": {
+      "unknownBackorder": "(unknown BO)",
+      "backorderCreated": "Backorder {{number}} created.",
+      "adminPickApplied": "Admin pick applied ({{count}} line(s)).",
+      "promotedToPicked": " SO promoted to PICKED.",
+      "adminShipApplied": "Admin ship applied ({{count}} line(s)).",
+      "rmaCreated": "RMA {{number}} created"
+    },
+    "errors": {
+      "saveFailed": "Failed to save",
+      "saveAddressesFailed": "Header saved, but failed to save addresses",
+      "revertStatusFailed": "Failed to revert status",
+      "enterSku": "Enter a SKU",
+      "enterPositiveQuantity": "Enter a positive quantity",
+      "unknownSku": "Unknown SKU: {{sku}}",
+      "addLineFailed": "Failed to add line",
+      "updateFailed": "Failed to update",
+      "adjustAllocationFailed": "Failed to adjust allocation",
+      "removeFailed": "Failed to remove",
+      "enterShortQty": "Enter a short qty on at least one line.",
+      "partialFulfillFailed": "Failed to partial-fulfill",
+      "adminPickValidation": "Pick at least one line: choose a bin and a quantity.",
+      "adminPickFailed": "Admin pick failed",
+      "adminShipFailed": "Admin ship failed",
+      "cancelOrderFailed": "Failed to cancel order"
+    }
+  },
+  "shortage": {
+    "title": "Report shortage",
+    "note": "Reporting a shortage updates the ticket's shortage status and records who reported it.",
+    "status": "Shortage status",
+    "statusReported": "Reported to factory",
+    "statusInTransit": "Factory restock in transit",
+    "noteLabel": "Note",
+    "notePlaceholder": "Describe the shortage and the follow-up plan",
+    "noteRequired": "Please enter a shortage note.",
+    "noteTooLong": "The note must be 500 characters or fewer.",
+    "submit": "Submit report",
+    "submitting": "Submitting",
+    "success": "Shortage for ticket {{ticketNo}} has been reported.",
+    "errors": {
+      "stateConflict": "This ticket is fully received, so no shortage report is needed.",
+      "notFound": "This ticket no longer exists. Refresh and try again.",
+      "validation": "The shortage report is invalid. Check the status and note.",
+      "refreshFailed": "The shortage was reported, but refreshing the details failed. Refresh the page manually.",
+      "forbidden": "Your account does not have permission to report shortages."
+    }
+  },
+  "shipyardAcceptance": {
+    "title": "Acceptance sheet review",
+    "warehouseRequired": "Select a warehouse at the top first.",
+    "refresh": "Refresh",
+    "yes": "Yes",
+    "no": "No",
+    "upload": {
+      "title": "Upload acceptance sheet",
+      "note": "JPEG, PNG or WebP images up to 10 MB. Pick an inbound manifest to link it, or leave Auto match to let the system match it.",
+      "file": "Acceptance sheet image",
+      "fileHint": "JPEG / PNG / WebP, max 10 MB.",
+      "manifest": "Inbound manifest (optional)",
+      "autoMatch": "Auto match",
+      "submit": "Upload acceptance sheet",
+      "submitting": "Uploading...",
+      "success": "Acceptance sheet uploaded.",
+      "selected": "Selected: {{name}}"
+    },
+    "result": {
+      "title": "Upload result",
+      "unmatched": "Not matched",
+      "fields": "Parsed fields",
+      "items": "Parsed items",
+      "warnings": "Warnings",
+      "emptyItems": "No items were parsed → upload a clearer image.",
+      "noWarnings": "No warnings."
+    },
+    "list": {
+      "title": "Acceptance sheets",
+      "note": "Newest first, 50 per page.",
+      "empty": "No acceptance sheets yet → click Upload acceptance sheet to add the first one."
+    },
+    "columns": {
+      "deliveryNoteNo": "Delivery note no.",
+      "supplier": "Supplier",
+      "ocrStatus": "OCR status",
+      "manifestNo": "Matched inbound manifest no.",
+      "itemCount": "Items",
+      "uploadedBy": "Uploaded by",
+      "createdAt": "Uploaded at"
+    },
+    "ocr": {
+      "ok": "Recognized",
+      "failed": "Recognition failed"
+    },
+    "fields": {
+      "acceptance_no": "Acceptance no.",
+      "delivery_note_no": "Delivery note no.",
+      "supplier": "Supplier",
+      "delivered_by": "Delivered by",
+      "engineering_no": "Engineering no.",
+      "project_no": "Project no.",
+      "buyer": "Buyer",
+      "po_no": "PO no.",
+      "urgent": "Urgent"
+    },
+    "itemColumns": {
+      "material_code": "Material code",
+      "item_name": "Item name",
+      "item_spec": "Spec",
+      "unit": "Unit",
+      "supplied_quantity": "Supplied qty",
+      "ordered_quantity": "Ordered qty",
+      "qualified_quantity": "Qualified qty",
+      "unqualified_quantity": "Unqualified qty",
+      "unqualified_reason": "Unqualified reason",
+      "storage_location": "Bin"
+    },
+    "detail": {
+      "title": "Acceptance sheet {{deliveryNoteNo}}",
+      "image": "Original image",
+      "imageFailed": "Image could not be loaded.",
+      "ocrFailedHint": "OCR failed; only the original image is kept.",
+      "fields": "Parsed fields",
+      "items": "Parsed items",
+      "warnings": "Warnings",
+      "ocrStatus": "OCR status",
+      "matchedManifest": "Matched inbound manifest"
+    },
+    "diff": {
+      "action": "Compare with inbound manifest",
+      "loading": "Loading...",
+      "title": "Differences from inbound manifest",
+      "unmatched": "No inbound manifest matched",
+      "warnings": "Comparison warnings",
+      "empty": "No differences.",
+      "totals": {
+        "manifestQuantity": "Inbound manifest qty",
+        "sheetQuantity": "Sheet qty",
+        "difference": "Difference",
+        "mismatchCount": "Difference rows"
+      },
+      "columns": {
+        "type": "Type",
+        "manifestQuantity": "Inbound manifest qty",
+        "sheetQuantity": "Sheet qty",
+        "difference": "Difference"
+      },
+      "types": {
+        "missingInSheet": "In inbound manifest, missing in sheet",
+        "extraInSheet": "Extra in sheet",
+        "quantityMismatch": "Quantity mismatch"
+      }
+    },
+    "exception": {
+      "title": "Receipt Exceptions",
+      "note": "One exception per inbound manifest; closing freezes it. Closing and backfill need the shipyard manager role.",
+      "statusFilter": "Status",
+      "statusAll": "All statuses",
+      "status": {
+        "open": "Open",
+        "closed": "Closed"
+      },
+      "columns": {
+        "createdAt": "Created",
+        "manifestNo": "Inbound Manifest",
+        "status": "Status",
+        "materialLines": "Material Lines",
+        "ticketLines": "Ticket Lines",
+        "varianceLines": "Variance Lines",
+        "resolution": "Resolution",
+        "actions": "Actions",
+        "ticket": "Cargo Ticket",
+        "shortageStatus": "Shortage Status"
+      },
+      "list": {
+        "empty": "No receipt exceptions yet → they are created by saving an acceptance sheet or a receipt, or use Backfill.",
+        "loadMore": "Load more"
+      },
+      "resolution": {
+        "REPLENISHED": "Replenished",
+        "ACCEPTED": "Accepted",
+        "QUARANTINED": "Quarantined",
+        "RETURNED": "Returned",
+        "ADJUSTED": "Adjusted",
+        "none": "Not resolved"
+      },
+      "lineEdit": {
+        "action": "Edit",
+        "title": "Edit quality verdict · {{deliveryNoteNo}}",
+        "accepted": "Accepted quantity",
+        "rejected": "Rejected quantity",
+        "reason": "Rejection reason",
+        "reasonPlaceholder": "Enter the rejection reason (optional)",
+        "hint": "This only records the numbers: accepted + rejected cannot exceed the planned quantity. To quarantine the rejected stock, use the inventory screen.",
+        "submit": "Save",
+        "submitting": "Saving…",
+        "success": "Quality verdict updated.",
+        "errors": {
+          "invalidQuantity": "Quantity is not valid → enter a non-negative number with at most three decimals.",
+          "overPlanned": "Accepted + rejected exceeds the planned quantity {{planned}} → adjust and save again.",
+          "noChange": "Nothing changed → edit one field before saving.",
+          "closed": "This receipt exception is closed → refresh to check its status.",
+          "notFound": "That line does not belong to this exception → refresh and try again.",
+          "forbidden": "Your account may not edit quality verdicts → ask an administrator for access.",
+          "generic": "Saving failed → try again."
+        }
+      },
+      "detail": {
+        "title": "Receipt Exception {{manifestNo}}",
+        "materialLines": "Material Lines",
+        "ticketLines": "Ticket Lines",
+        "emptyMaterial": "No material lines → this manifest has no acceptance sheet yet.",
+        "emptyTicket": "No ticket lines → this manifest has no receipts yet.",
+        "overDelivery": "Over-delivered {{quantity}}",
+        "closedAt": "Closed At",
+        "closedBy": "Closed By",
+        "note": "Note"
+      },
+      "totals": {
+        "planned": "Planned",
+        "accepted": "Accepted",
+        "rejected": "Rejected",
+        "received": "Received",
+        "shortDelivery": "Short Delivery"
+      },
+      "close": {
+        "action": "Close Exception",
+        "title": "Close Receipt Exception {{manifestNo}}",
+        "note": "Pick a resolution and close; closing freezes the exception and cannot be undone.",
+        "resolution": "Resolution",
+        "resolutionRequired": "No resolution selected yet → pick one, then confirm.",
+        "noteLabel": "Note (optional)",
+        "notePlaceholder": "Why this resolution",
+        "noteTooLong": "The note exceeds 500 characters → shorten it and retry.",
+        "confirm": "Close Exception",
+        "success": "Receipt exception closed."
+      },
+      "backfill": {
+        "action": "Backfill Exceptions",
+        "confirm": "Create exceptions for historical confirmed manifests and received tickets; running it again creates nothing new.",
+        "confirmYes": "Backfill",
+        "success": "{{created}} exception(s) created ({{scanned}} manifests scanned)."
+      },
+      "errors": {
+        "generic": "Action failed → retry shortly; refresh the page if it keeps failing.",
+        "notFound": "Receipt exception not found or belongs to another warehouse → refresh the list and retry.",
+        "conflict": "This receipt exception is already closed → the list has been refreshed.",
+        "forbidden": "This account cannot write receipt exceptions → ask a shipyard manager for access."
+      }
+    },
+    "edit": {
+      "action": "Correct",
+      "save": "Save",
+      "saving": "Saving...",
+      "cancel": "Cancel",
+      "revisionNote": "Correction note (optional)",
+      "revisionNotePlaceholder": "Describe what was corrected",
+      "noteCounter": "{{count}}/500",
+      "noteTooLong": "The correction note cannot exceed 500 characters → shorten it and save again.",
+      "noChanges": "Nothing was changed → edit something before saving.",
+      "success": "Correction saved.",
+      "invalid": "The correction is invalid → check the required quantities and try again."
+    },
+    "errors": {
+      "generic": "The request failed → try again; if it keeps failing, reload the page.",
+      "duplicate": "This acceptance sheet was already uploaded → find it in the list instead of uploading again.",
+      "unsupportedFileType": "Only JPEG, PNG and WebP images are supported → choose another image.",
+      "fileTooLarge": "The image is larger than 10 MB → compress it and upload again.",
+      "invalidManifest": "The selected inbound manifest is invalid → choose another inbound manifest.",
+      "fileRequired": "No image selected yet → click Acceptance sheet image to choose a file.",
+      "invalidWarehouse": "The warehouse is invalid → select a warehouse at the top again.",
+      "notFound": "The acceptance sheet does not exist or was deleted → refresh the list.",
+      "forbidden": "Your account may not work with acceptance sheets → ask a shipyard supervisor for access."
+    }
+  },
+  "shipyardInbound": {
+    "title": "Inbound Manifest Import",
+    "warehouseRequired": "Select a warehouse at the top first.",
+    "readOnly": "Your account can view inbound manifests but cannot import or void them → ask an administrator for access.",
+    "refresh": "Refresh",
+    "upload": {
+      "title": "Import an inbound manifest",
+      "note": "Accepts a shipyard shipping .xlsx file. The inbound manifest no., manufacturer and expected arrival date are optional; the inbound manifest number is generated when blank.",
+      "manifestNo": "Inbound manifest no. (optional)",
+      "manifestNoPlaceholder": "e.g. IN-20261209-001",
+      "manufacturer": "Manufacturer (optional)",
+      "manufacturerPlaceholder": "e.g. Jiangnan Shipyard",
+      "expectedArrivalDate": "Expected arrival date (optional)",
+      "dropHint": "Drag the shipyard shipping .xlsx here or click to choose a file",
+      "dropNote": "Only .xlsx files are supported",
+      "submit": "Parse inbound manifest",
+      "submitting": "Parsing…",
+      "success": "Parsed {{lines}} lines across {{ships}} ships, {{quantity}} units in total."
+    },
+    "preview": {
+      "title": "Inbound manifest preview",
+      "confirm": "Confirm import",
+      "confirming": "Importing…",
+      "void": "Void",
+      "download": "Download source file",
+      "confirmSuccess": "Inbound manifest {{manifestNo}} has been confirmed.",
+      "zoneMissing": "These ships have no primary zone: {{shipNos}}",
+      "bindingMissing": "{{rows}} lines have ship/engineering/drawing binding issues:",
+      "bindingLine": "Row {{row}} (ship {{shipNo}}, drawing {{drawingNo}})",
+      "openSettings": "Configure ship zones"
+    },
+    "blocking": {
+      "ZONE_CONFIGURATION_REQUIRED": "Ship zones are not configured",
+      "BINDING_CONFIGURATION_REQUIRED": "Ship bindings are incomplete",
+      "unknown": "The inbound manifest has blocking issues"
+    },
+    "bindingStatus": {
+      "MATCHED": "Matched",
+      "MISMATCH": "Mismatch",
+      "NOT_CONFIGURED": "Not configured",
+      "AMBIGUOUS": "Ambiguous"
+    },
+    "columns": {
+      "status": "Status",
+      "manifestNo": "Inbound manifest no.",
+      "expectedArrival": "Expected arrival date",
+      "lineCount": "Lines",
+      "shipCount": "Ships",
+      "totalQuantity": "Total units",
+      "createdBy": "Created by",
+      "createdAt": "Created at",
+      "sourceRow": "Source row",
+      "shipNo": "Ship no.",
+      "engineeringNo": "Engineering no.",
+      "drawingNo": "Drawing no.",
+      "itemName": "Item",
+      "spec": "Spec",
+      "quantity": "Quantity",
+      "zone": "Target zone",
+      "zoneMissing": "Not configured"
+    },
+    "list": {
+      "title": "Inbound manifests",
+      "note": "Click a row to load inbound manifest details; confirmed inbound manifests stay available for receiving progress.",
+      "empty": "No inbound manifests imported yet → click Import an inbound manifest to upload an .xlsx.",
+      "emptyLines": "This inbound manifest has no lines → open another inbound manifest."
+    },
+    "void": {
+      "title": "Void inbound manifest",
+      "note": "A voided inbound manifest can no longer be confirmed. The source file is kept.",
+      "reason": "Void reason",
+      "reasonPlaceholder": "Enter the reason for voiding",
+      "reasonRequired": "A void reason is required → fill it in before submitting.",
+      "submit": "Confirm void",
+      "submitting": "Voiding…",
+      "success": "Inbound manifest {{manifestNo}} has been voided."
+    },
+    "tickets": {
+      "title": "Cargo tickets and shortages",
+      "note": "Cargo tickets generated from this inbound manifest, with receipt and shortage status.",
+      "report": "Report shortage",
+      "columns": {
+        "ticketNo": "Ticket no.",
+        "declared": "Planned",
+        "received": "Received",
+        "short": "Short",
+        "onHand": "On hand",
+        "pallets": "Pallets",
+        "location": "Zone / Bin",
+        "status": "Ticket status",
+        "shortageStatus": "Shortage status",
+        "actions": "Actions"
+      }
+    },
+    "photos": {
+      "column": "Photos",
+      "view": "View photos",
+      "none": "No photos",
+      "count": "{{photos}} photos",
+      "title": "Cargo ticket photos",
+      "note": "Photos attached to cargo ticket {{ticketNo}}.",
+      "loadFailed": "Image could not be loaded",
+      "tagSuffix": "Tag suffix",
+      "uploadedBy": "Uploaded by",
+      "uploadedAt": "Uploaded at",
+      "kinds": {
+        "PALLET": "Pallet",
+        "GROUP": "Group",
+        "AREA": "Area",
+        "DIFFERENCE": "Difference"
+      }
+    },
+    "errors": {
+      "generic": "Something went wrong → try again; if it keeps failing, reload the page.",
+      "invalidExpectedArrivalDate": "The expected arrival date must be YYYY-MM-DD → re-enter it in that format.",
+      "fileTooLarge": "The file is too large → compress or split it and upload again.",
+      "unsupportedFileType": "Only .xlsx files are accepted → re-export the file and upload again.",
+      "duplicateManifestFile": "This file was already imported → find the existing inbound manifest in the list.",
+      "emptyFile": "The file is empty → re-export it and upload again.",
+      "manifestParseFailed": "The inbound manifest could not be parsed → make sure it uses the standard template and upload again.",
+      "manifestStateConflict": "The inbound manifest status changed → refresh the list and try again.",
+      "forbidden": "Your account may not import inbound manifests → ask an administrator for access."
+    },
+    "status": {
+      "PARSED": "Parsed",
+      "CONFIRMED": "Confirmed",
+      "PARTIAL": "Partially received",
+      "CLOSED": "Closed",
+      "VOID": "Voided"
+    },
+    "ticketStatus": {
+      "EXPECTED": "Expected",
+      "PARTIAL": "Partially received",
+      "IN_STOCK": "In stock",
+      "ALLOCATED": "Allocated",
+      "OUTBOUND": "Outbound",
+      "CANCELLED": "Cancelled",
+      "EXCEPTION": "Pending disposition"
+    }
+  },
+  "shipyardOutbound": {
+    "manual": {
+      "action": "Manual outbound",
+      "title": "Create manual outbound manifest",
+      "note": "Enter the factory shipment number and line items. Submitting creates a formal outbound manifest that still needs confirmation before an outbound order is generated.",
+      "fields": {
+        "factoryShipmentNo": "Factory shipment no.",
+        "manifestNo": "Outbound manifest no.",
+        "manifestNoPlaceholder": "Leave blank to let the system generate one",
+        "shipNo": "Vessel no.",
+        "engineeringNo": "Engineering no.",
+        "productionDrawingNo": "Production drawing no.",
+        "manufacturerName": "Manufacturer",
+        "materialCode": "Material code",
+        "itemName": "Item name",
+        "itemSpec": "Specification",
+        "demandQuantity": "Demand quantity",
+        "unit": "Unit",
+        "demandDate": "Demand date",
+        "expectedPalletCount": "Expected pallets"
+      },
+      "addLine": "Add line",
+      "removeLine": "Delete row {{row}}",
+      "submit": "Submit",
+      "submitting": "Submitting…",
+      "success": "Manual outbound manifest {{manifestNo}} has been created.",
+      "errors": {
+        "noLines": "Add at least one line → click Add line.",
+        "shipmentNoRequired": "Enter the factory shipment number → fill it in before submitting.",
+        "lineRequired": "Row {{row}}: {{field}} is required → fill it in before submitting.",
+        "quantityPositive": "Row {{row}}: demand quantity must be a number greater than 0 → correct it before submitting.",
+        "palletCount": "Row {{row}}: expected pallets must be an integer greater than 0 → correct it before submitting.",
+        "forbidden": "Your account may not create manual outbound manifests → ask an administrator for access.",
+        "conflict": "This number already exists → enter a different number.",
+        "invalid": "Validation failed → check the required fields and quantities and try again.",
+        "generic": "Creation failed → try again.",
+        "detailLoad": "Could not load the formal outbound manifest → click Refresh and try again.",
+        "partial": "The outbound manifest was created but the latest version could not be loaded → click Refresh to view it."
+      }
+    },
+    "change": {
+      "action": "New change order",
+      "title": "New change order",
+      "note": "Lines were copied from the original manifest; you may change quantities, delete rows or add rows. The original manifest stays unchanged.",
+      "reason": "Change reason",
+      "reasonPlaceholder": "Why is this change needed?",
+      "reasonRequired": "Change reason is required → fill it in before submitting.",
+      "reasonTooLong": "Change reason must be 500 characters or fewer → shorten it and try again.",
+      "submit": "Submit change order",
+      "submitting": "Submitting…",
+      "created": "Change order {{manifestNo}} created (based on {{parentNo}}).",
+      "parentNote": "Based on {{parentNo}} · Reason: {{reason}}",
+      "parentOnly": "Based on {{parentNo}}",
+      "viewParent": "View original",
+      "childrenTitle": "Change history",
+      "childrenTime": "Created at",
+      "childrenReason": "Change reason",
+      "openChild": "Open",
+      "listParent": "Changed from {{parentNo}}",
+      "listChildCount": "Changed {{count}} times",
+      "errors": {
+        "stateConflict": "This manifest is voided and cannot be changed → refresh and pick another manifest.",
+        "notFound": "Original manifest not found → refresh and try again."
+      }
+    },
+    "void": {
+      "action": "Void",
+      "title": "Void formal outbound manifest",
+      "note": "Only outbound manifests that have not generated outbound orders can be voided. Voiding is permanent; the source file is kept.",
+      "reason": "Void reason",
+      "reasonPlaceholder": "Enter the reason for voiding",
+      "reasonRequired": "A void reason is required → fill it in before submitting.",
+      "reasonTooLong": "The void reason cannot exceed 500 characters → shorten it and try again.",
+      "submit": "Confirm void",
+      "submitting": "Voiding…",
+      "success": "Outbound manifest {{manifestNo}} has been voided.",
+      "errors": {
+        "stateConflict": "Only outbound manifests that have not generated outbound orders can be voided → refresh and try again.",
+        "notFound": "The outbound manifest does not exist → refresh and try again.",
+        "forbidden": "Your account may not void outbound manifests → ask an administrator for access.",
+        "generic": "Voiding failed → try again."
+      }
+    },
+    "unload": {
+      "action": "Undo loading",
+      "title": "Undo loading",
+      "orderNo": "Outbound order",
+      "loadedBy": "Loaded by",
+      "loadedAt": "Loaded at",
+      "notes": "Loading note",
+      "note": "Undoing only changes the order status. Whether the goods need to be moved back is for the site crew to judge.",
+      "reason": "Undo reason",
+      "reasonPlaceholder": "Enter the reason for undoing the loading",
+      "reasonRequired": "An undo reason is required → fill it in before submitting.",
+      "reasonTooLong": "The undo reason cannot exceed 500 characters → shorten it and try again.",
+      "submit": "Confirm undo",
+      "submitting": "Undoing…",
+      "success": "The loading was undone; the order is back to outbound.",
+      "errors": {
+        "notLoaded": "This order is not loaded right now → refresh to check its status.",
+        "alreadyUnloaded": "That loading was already undone → refresh to check the order status.",
+        "notFound": "The outbound order does not exist → refresh and try again.",
+        "forbidden": "Your account may not undo loading → ask an administrator for access.",
+        "generic": "Undoing the loading failed → try again."
+      }
+    },
+    "return": {
+      "action": "Return to stock",
+      "title": "Return to stock",
+      "note": "Returning puts this one ticket back into stock; the outbound order and its loading record stay as they are.",
+      "ticket": "Ticket to return",
+      "ticketPlaceholder": "Choose the ticket to return",
+      "noTickets": "No ticket on this order can be returned → refresh to check the order status.",
+      "reason": "Return reason",
+      "reasonPlaceholder": "Enter the reason for returning to stock",
+      "reasonRequired": "A return reason is required → fill it in before submitting.",
+      "reasonTooLong": "The return reason cannot exceed 500 characters → shorten it and try again.",
+      "ticketRequired": "Choose the ticket to return → select one before submitting.",
+      "submit": "Confirm return",
+      "submitting": "Returning…",
+      "success": "The ticket is back in stock.",
+      "returned": "Returned",
+      "recordsTitle": "Returns",
+      "columns": {
+        "ticketNo": "Ticket",
+        "quantity": "Returned quantity",
+        "reason": "Reason",
+        "returnedBy": "Returned by",
+        "createdAt": "Returned at"
+      },
+      "errors": {
+        "notLoaded": "This order is not loaded right now → refresh to check its status.",
+        "alreadyReturned": "This ticket is already back in stock → refresh to check the order status.",
+        "ticketState": "The ticket status does not allow a return → refresh to check the ticket.",
+        "orderNotFound": "The outbound order does not exist → refresh and try again.",
+        "ticketNotFound": "This ticket does not belong to the order → refresh and choose again.",
+        "forbidden": "Your account may not return to stock → ask an administrator for access.",
+        "invalid": "The request was rejected → check the ticket and reason, then try again.",
+        "generic": "Returning to stock failed → try again."
+      }
+    },
+    "reverse": {
+      "action": "Reverse",
+      "title": "Reverse outbound",
+      "note": "Reversing does not restore inventory. After reversing, decide in the reversal ticket whether to restock or return the goods to the customer.",
+      "ticket": "Ticket",
+      "orderNo": "Outbound order",
+      "location": "Zone / Bin",
+      "reason": "Reverse reason",
+      "reasonPlaceholder": "Enter the reason for reversing",
+      "reasonRequired": "A reverse reason is required.",
+      "reasonTooLong": "The reverse reason cannot exceed 500 characters → shorten it and try again.",
+      "submit": "Confirm reverse",
+      "submitting": "Reversing…",
+      "success": "The outbound task of ticket {{ticketNo}} has been reversed. Resolve it in the reversal list.",
+      "errors": {
+        "exists": "This outbound task was already reversed → refresh and resolve it in the reversal list below.",
+        "notOutbound": "Only outbound tasks can be reversed → refresh and check the task status.",
+        "loaded": "This outbound order is loaded → undo the loading before reversing.",
+        "notFound": "The outbound task does not exist → refresh and try again.",
+        "forbidden": "Your account may not reverse outbound tasks → ask an administrator for access.",
+        "generic": "Reversing failed → try again."
+      },
+      "list": {
+        "title": "Outbound reversals",
+        "note": "Someone must decide where the reversed goods go. Reversals older than 7 days are highlighted in red; nothing is blocked or resolved automatically.",
+        "loading": "Loading reversals…",
+        "empty": "No outbound reversals yet → click Reverse on an outbound task to start one.",
+        "loadFailed": "Could not load outbound reversals → click Retry.",
+        "retry": "Retry",
+        "loadMore": "Load more ({{shown}} of {{total}} shown)",
+        "days": "{{days}} d",
+        "columns": {
+          "createdAt": "Created",
+          "status": "Status",
+          "ticketNo": "Ticket",
+          "orderNo": "Outbound order",
+          "reason": "Reason",
+          "reversedBy": "Started by",
+          "pendingDays": "Pending days"
+        },
+        "statuses": {
+          "ACTIVE": "Pending",
+          "RESTOCKED": "Restocked",
+          "RETURNED": "Returned"
+        }
+      },
+      "restock": {
+        "action": "Restock",
+        "title": "Confirm restock",
+        "note": "The cargo ticket quantity goes back on hand and a RESTOCK movement is written; the ticket returns to in stock.",
+        "submit": "Confirm restock",
+        "submitting": "Working…",
+        "success": "The reversal has been restocked."
+      },
+      "return": {
+        "action": "Return to customer",
+        "title": "Confirm return to customer",
+        "note": "The ticket is cancelled. Inventory and stock movements stay unchanged.",
+        "submit": "Confirm return",
+        "submitting": "Working…",
+        "success": "The reversal has been returned to the customer."
+      },
+      "resolve": {
+        "noteLabel": "Resolution note (optional)",
+        "notePlaceholder": "Where the goods went, or the customer reply",
+        "noteTooLong": "The resolution note cannot exceed 500 characters → shorten it and try again.",
+        "errors": {
+          "notActive": "This reversal was already resolved → refresh to see its status.",
+          "notFound": "The reversal does not exist → refresh and try again.",
+          "forbidden": "Your account may not resolve reversals → ask an administrator for access.",
+          "generic": "Resolving failed → try again."
+        }
+      }
+    },
+    "photos": {
+      "column": "Photos",
+      "view": "Photos: {{photos}}",
+      "none": "No photos",
+      "title": "Cargo ticket photos",
+      "note": "Photos attached to cargo ticket {{ticketNo}}.",
+      "loadFailed": "Image could not be loaded",
+      "batchNo": "Batch",
+      "photoAt": "Photo time"
+    },
+    "handover": {
+      "none": "No signature recorded",
+      "summary": "Signed for: {{receivedBy}} · {{receivedAt}}",
+      "recordsTitle": "Signatures",
+      "readOnlyNote": "Signatures are recorded on site in the mini program; this page is read-only.",
+      "columns": {
+        "receivedBy": "Signed by",
+        "receivedAt": "Signed at",
+        "note": "Note",
+        "photo": "Receipt photo"
+      },
+      "photoView": "View",
+      "photoTitle": "Receipt photo",
+      "photoNote": "Receipt photo uploaded by {{receivedBy}}.",
+      "photoAt": "Uploaded at"
+    },
+    "page": {
+      "title": "Shipyard outbound",
+      "warehouseRequired": "Select a warehouse at the top first.",
+      "loading": "Loading…",
+      "refresh": "Refresh"
+    },
+    "status": {
+      "PARSED": "Pending confirmation",
+      "CONFIRMED": "Outbound order created",
+      "VOID": "Voided",
+      "PENDING": "Pending outbound",
+      "IN_PROGRESS": "Outbound in progress",
+      "PARTIAL": "Partially outbound",
+      "OUTBOUND": "Outbound",
+      "LOADED": "Loaded",
+      "SHORTAGE": "Insufficient stock",
+      "READY": "Ready to generate",
+      "ALLOCATED": "Allocated",
+      "EXCEPTION": "Pending disposition",
+      "REVERSED": "Reversed",
+      "RETURNED": "Returned"
+    },
+    "errors": {
+      "loadManifests": "Could not load formal outbound manifests → click Refresh and try again.",
+      "loadOrders": "Could not load formal outbound orders → click Refresh and try again.",
+      "loadTasks": "Could not load outbound tasks → click Refresh and try again.",
+      "fileType": "Only the factory .xlsx formal outbound manifest is accepted for now → re-export the file and upload it again.",
+      "previewFailed": "Could not read the formal outbound manifest → confirm the fixed template and upload it again.",
+      "blocking": "Blocking issues remain → fix the binding or field errors in the manifest, then confirm again.",
+      "confirmFailed": "Could not generate the formal outbound order → refresh and try again."
+    },
+    "formal": {
+      "sectionTitle": "Import formal outbound manifest",
+      "note": "Inventory is matched by material code, item name, specification, vessel/engineering/drawing number and full-ticket pallets. When the material code or item name does not match, only the shortfall is shown; stock is never deducted by guessing from the name.",
+      "factoryShipmentNoLabel": "Factory shipment no. (fill in when the file does not provide one)",
+      "factoryShipmentNoPlaceholder": "e.g. CX-20261027-001",
+      "dropHint": "Drag the formal outbound manifest here or click to choose a file",
+      "templateHint": "Fixed .xlsx template; material code and item name are mandatory fields",
+      "uploading": "Reading…",
+      "upload": "Read and match inventory",
+      "uploadSuccess": "Read {{lines}} rows, matched {{tasks}} full-ticket tasks",
+      "uploadSuccessShortage": "Read {{lines}} rows, matched {{tasks}} full-ticket tasks, {{shortage}} rows short of stock",
+      "confirmSuccess": "Formal outbound order {{orderNo}} created with {{tasks}} full-ticket tasks",
+      "empty": "No formal outbound manifest yet → import a factory shipping .xlsx above.",
+      "view": "View",
+      "tasks": "Outbound tasks",
+      "columns": {
+        "importNo": "Import no.",
+        "factoryShipmentNo": "Factory shipment no.",
+        "sourceFile": "Source file",
+        "lineCountQuantity": "Rows / Quantity",
+        "status": "Status",
+        "outboundOrder": "Outbound order"
+      }
+    },
+    "preview": {
+      "title": "Formal outbound manifest preview · {{manifestNo}}",
+      "factoryShipmentNo": "Factory shipment no. {{shipmentNo}}",
+      "taskCount": "{{tasks}} full-ticket tasks can be matched",
+      "shortage": "Shortfall {{shortage}}",
+      "confirming": "Generating…",
+      "confirm": "Confirm and generate formal outbound order",
+      "download": "Download source file",
+      "fixBindings": "Fix vessel and zone bindings",
+      "columns": {
+        "lineNo": "Manifest line",
+        "material": "Material code / Item name",
+        "ship": "Vessel no. / Drawing",
+        "demand": "Demand",
+        "allocated": "Allocated",
+        "shortage": "Shortfall",
+        "matchedTickets": "Matched tickets",
+        "area": "Zone / Pallet suffix",
+        "status": "Status"
+      }
+    },
+    "orders": {
+      "sectionTitle": "Formal outbound tasks and loading",
+      "note": "Each task is one indivisible full-ticket pallet group. Stock is deducted only after the on-site mini program photographs every tag; loading starts only after every task is outbound with no shortfall.",
+      "columns": {
+        "orderNo": "Outbound order",
+        "factoryShipmentNo": "Factory shipment no.",
+        "lineCount": "Rows",
+        "ticketTasks": "Full-ticket tasks",
+        "pending": "Pending outbound",
+        "requiredFulfilled": "Required / Fulfilled",
+        "status": "Status"
+      },
+      "view": "View tasks",
+      "empty": "No formal outbound order yet → confirm and generate one in the manifest preview first."
+    },
+    "detail": {
+      "title": "Formal outbound order · {{orderNo}}",
+      "pendingTickets": "{{count}} tickets pending outbound",
+      "outboundTickets": "{{count}} tickets outbound",
+      "columns": {
+        "lineNo": "Manifest line",
+        "material": "Material",
+        "ticketArea": "Ticket / Zone",
+        "ticketQuantity": "Full-ticket quantity",
+        "tagSuffix": "Pallet suffixes",
+        "outboundByTime": "Outbound by / time",
+        "status": "Status"
+      },
+      "empty": "This outbound order has no executable full-ticket task → clear the stock shortfall first, then refresh this page."
+    },
+    "listSeparator": ", "
+  },
+  "shipyardInventory": {
+    "title": "Shipyard Inventory",
+    "warehouseRequired": "Select a warehouse at the top first.",
+    "board": {
+      "title": "Zone overview",
+      "asOf": "As of {{date}}",
+      "empty": "No inventory by zone yet → confirm an inbound manifest, then refresh.",
+      "totals": "Total",
+      "zone": "Zone",
+      "ticketCount": "Cargo tickets",
+      "palletCount": "Pallets",
+      "onHand": "On hand",
+      "pending": "Pending receipts",
+      "shortageTickets": "Cargo tickets with shortages",
+      "shipNos": "Vessels"
+    },
+    "filters": {
+      "search": "Search cargo tickets",
+      "searchPlaceholder": "Search ticket, vessel, drawing, material, location, pallet or batch",
+      "shipNo": "Vessel number",
+      "shipNoPlaceholder": "Vessel number",
+      "status": "Status",
+      "allStatuses": "All statuses",
+      "zone": "Zone",
+      "allZones": "All zones"
+    },
+    "temporary": {
+      "badge": "Temporary",
+      "filterLabel": "Temporary storage only",
+      "stagingPrefix": "Staging",
+      "stagingZone": "Staging zone",
+      "checkbox": "Temporary storage",
+      "checkboxHint": "Tick to flag this ticket as temporary storage; the reassignment reason doubles as the temporary reason",
+      "markedHint": "Currently flagged as temporary storage; clearing the tick removes the flag",
+      "binMismatchTitle": "Bin reservation notice",
+      "binMismatch": "This bin is reserved for vessel {{shipNos}}, continue anyway?",
+      "binMismatchBatch": "This bin is reserved for vessel {{shipNos}}; {{count}} ticket(s) here ({{ticketShips}}) belong to another vessel. Continue anyway?"
+    },
+    "list": {
+      "title": "Cargo tickets",
+      "empty": "No cargo tickets match these filters → clear the filters and try again."
+    },
+    "columns": {
+      "ticketNo": "Ticket",
+      "shipNo": "Vessel",
+      "drawingNo": "Drawing",
+      "materialCode": "Material code",
+      "item": "Item / Spec",
+      "planned": "Planned",
+      "onHand": "On hand",
+      "shortage": "Short",
+      "palletCount": "Pallets",
+      "zone": "Zone",
+      "status": "Status",
+      "createdAt": "Inbound time"
+    },
+    "detail": {
+      "title": "Ticket {{ticketNo}}",
+      "palletTitle": "Pallets",
+      "emptyPallets": "This cargo ticket has no pallets → check again after receiving.",
+      "fields": {
+        "ticketNo": "Ticket",
+        "shipNo": "Vessel",
+        "engineeringNo": "Engineering no.",
+        "drawingNo": "Drawing",
+        "manufacturer": "Manufacturer",
+        "materialCode": "Material code",
+        "itemName": "Item name",
+        "itemSpec": "Spec",
+        "batchNos": "Batches",
+        "status": "Status",
+        "zone": "Zone / Bin",
+        "bin": "Bin",
+        "declaredQuantity": "Planned qty",
+        "receivedQuantity": "Received qty",
+        "onHandQuantity": "On hand qty",
+        "shortageQuantity": "Short qty",
+        "createdAt": "Inbound time"
+      },
+      "palletColumns": {
+        "tagSuffix": "Tag suffix",
+        "batchNo": "Batch",
+        "factoryPalletNo": "Factory pallet no.",
+        "installationPalletNo": "Installation pallet no.",
+        "status": "Status",
+        "receivedAt": "Received at"
+      }
+    },
+    "move": {
+      "action": "Reassign bin",
+      "title": "Reassign ticket {{ticketNo}}",
+      "note": "Reassigning updates the ticket's bin and records the change in the move history.",
+      "targetLabel": "Target bin",
+      "targetPlaceholder": "Select a target bin",
+      "reasonLabel": "Reason",
+      "reasonPlaceholder": "Enter the reason (required, up to 500 characters)",
+      "submit": "Confirm reassignment",
+      "submitting": "Submitting…",
+      "success": "Ticket reassigned.",
+      "emptyBins": "No other bins are available in this warehouse → add bins under master data first.",
+      "historyTitle": "Reassignment history",
+      "emptyHistory": "No reassignments yet → successful reassignments appear here.",
+      "historyColumns": {
+        "time": "Time",
+        "fromTo": "Bin change",
+        "reason": "Reason",
+        "movedBy": "Moved by"
+      },
+      "errors": {
+        "binsLoad": "Could not load bins → try again.",
+        "reasonRequired": "Enter a reason → fill it in before submitting.",
+        "reasonTooLong": "The reason cannot exceed 500 characters → shorten it and try again.",
+        "notAllowed": "This cargo ticket status does not allow reassignment → refresh and check its status.",
+        "noop": "The target bin is the same as the current bin → pick another bin.",
+        "notFound": "That cargo ticket no longer exists → refresh the list.",
+        "binNotFound": "That bin no longer exists → pick another bin.",
+        "binInactive": "That bin is inactive → pick another bin.",
+        "targetRequired": "Select a target bin → choose one from the list.",
+        "forbidden": "Your account may not reassign cargo tickets → ask an administrator for access.",
+        "generic": "Could not reassign the cargo ticket → try again."
+      }
+    },
+    "split": {
+      "action": "Split ticket",
+      "title": "Split ticket {{ticketNo}}",
+      "note": "Tick the pallets that move to a new ticket; the source ticket keeps the unticked pallets.",
+      "palletsTitle": "Pallets on this ticket",
+      "selectPallet": "Select pallet {{tagSuffix}}",
+      "reason": "Split reason",
+      "reasonPlaceholder": "Enter the split reason (required, up to 500 characters)",
+      "submit": "Confirm split",
+      "submitting": "Submitting…",
+      "success": "Ticket split: new ticket {{ticketNo}}",
+      "emptyPallets": "This ticket has no pallet to split → refresh and try again.",
+      "errors": {
+        "selectionRequired": "Select at least one pallet → tick the pallets to move out.",
+        "selectionAll": "The ticket cannot be emptied → leave at least one pallet behind.",
+        "reasonRequired": "Enter a split reason → fill it in before submitting.",
+        "reasonTooLong": "The reason cannot exceed 500 characters → shorten it and try again.",
+        "selectionInvalid": "The split selection is invalid → leave at least one pallet, avoid duplicates, and pick pallets from this ticket only.",
+        "stateConflict": "This cargo ticket status does not allow splitting → refresh and check its status.",
+        "notFound": "That cargo ticket no longer exists → refresh the list.",
+        "forbidden": "Your account may not split cargo tickets → ask an administrator for access.",
+        "generic": "Could not split the cargo ticket → try again."
+      }
+    },
+    "batchMove": {
+      "action": "Batch move",
+      "title": "Batch move ({{count}} tickets)",
+      "note": "Each ticket is moved with its own request, so one failure does not block the rest; the list refreshes when the batch is done.",
+      "selectedCount": "{{count}} selected",
+      "clearSelection": "Clear selection",
+      "selectAll": "Select all on this page",
+      "selectRow": "Select ticket {{ticketNo}}",
+      "candidateRow": "Candidate ticket {{ticketNo}}",
+      "candidatesTitle": "Moving {{count}} tickets",
+      "sameShipOnly": "Same vessel only",
+      "sameShipFiltered": "Filtered by vessel {{shipNo}}; uncheck to choose other vessels",
+      "sameShipTrimmed": "Same vessel only: kept vessel {{shipNo}} and dropped {{count}} other ticket(s)",
+      "noSelection": "Select the tickets to move → tick them in the list first.",
+      "targetLabel": "Target bin",
+      "targetPlaceholder": "Select a target bin",
+      "reasonLabel": "Move reason",
+      "reasonPlaceholder": "Enter the move reason (required, max 500 characters)",
+      "submit": "Move selected tickets",
+      "submitting": "Moving ({{done}}/{{total}})…",
+      "mixedShipsTitle": "Mixed vessels",
+      "mixedShipsConfirm": "This moves cargo from {{count}} vessels ({{shipNos}}) into one bin. Continue?",
+      "mixedShipsOk": "Continue",
+      "mixedShipsBack": "Back",
+      "resultAllOk": "Batch move finished: {{count}} tickets moved.",
+      "resultPartial": "Batch move finished: {{ok}} moved, {{failed}} failed.",
+      "failuresTitle": "Failed tickets ({{count}})",
+      "copyFailures": "Copy failure list",
+      "copied": "Copied",
+      "emptyBins": "No other active bin in this warehouse → add bins in master data first.",
+      "binsLoad": "Failed to load bins → try again later.",
+      "errors": {
+        "reasonRequired": "Reason required → fill it in and submit again.",
+        "reasonTooLong": "The reason must be at most 500 characters → shorten it and retry.",
+        "targetRequired": "Select a target bin → pick one from the list.",
+        "notAllowed": "This status does not allow a move → refresh and check the ticket status.",
+        "noop": "The target bin is the current bin → pick another bin.",
+        "notFound": "This ticket no longer exists → refresh the list and retry.",
+        "binNotFound": "The target bin does not exist → choose the bin again.",
+        "binInactive": "The target bin is inactive → pick another bin.",
+        "forbidden": "This account cannot move tickets → ask an administrator for the permission.",
+        "generic": "Move failed → try again later."
+      }
+    },
+    "count": {
+      "title": "Counts",
+      "create": "Start count",
+      "createTitle": "Start a count",
+      "createNote": "Creating a count snapshots the in-stock tickets of the zone into detail lines; enter the counted quantities line by line afterwards.",
+      "zoneLabel": "Zone",
+      "zonePlaceholder": "Select a zone",
+      "emptyZones": "This warehouse has no zone to count yet → configure zone mappings in Shipyard Settings first.",
+      "noteLabel": "Note",
+      "notePlaceholder": "Optional, up to 500 characters",
+      "createSubmit": "Create count",
+      "createSubmitting": "Creating…",
+      "createEmptyLines": "Nothing to count in this zone → pick another zone.",
+      "listEmpty": "No counts yet → click Start count to create one.",
+      "listLoadFailed": "Failed to load counts → click Retry.",
+      "loadMore": "Load more",
+      "columns": {
+        "createdAt": "Created",
+        "zone": "Zone",
+        "status": "Status",
+        "lineCount": "Lines",
+        "varianceCount": "Variances",
+        "createdBy": "Created by",
+        "resolvedAt": "Completed"
+      },
+      "status": {
+        "DRAFT": "Draft",
+        "SUBMITTED": "Awaiting approval",
+        "APPROVED": "Approved",
+        "CANCELLED": "Cancelled"
+      },
+      "detailTitle": "Count {{zone}}",
+      "fields": {
+        "zone": "Zone",
+        "status": "Status",
+        "note": "Note",
+        "createdBy": "Created by",
+        "createdAt": "Created",
+        "submittedAt": "Submitted",
+        "resolvedAt": "Completed",
+        "lineCount": "Lines",
+        "varianceCount": "Variances"
+      },
+      "linesTitle": "Count lines",
+      "lineColumns": {
+        "ticketNo": "Ticket",
+        "location": "Location",
+        "expected": "Expected",
+        "counted": "Counted",
+        "variance": "Variance",
+        "note": "Note"
+      },
+      "countedPlaceholder": "Not counted",
+      "countedHint": "Leave blank for not counted; up to 3 decimals.",
+      "save": "Save counted",
+      "saving": "Saving…",
+      "saved": "Counted quantities saved.",
+      "submit": "Submit for review",
+      "submitting": "Submitting…",
+      "submitted": "Submitted for review; lines are now locked.",
+      "approve": "Apply adjustment",
+      "approving": "Applying…",
+      "approveConfirm": "Applying writes an ADJUSTMENT ledger entry per variance and overwrites on-hand stock. This cannot be undone.",
+      "cancel": "Cancel count",
+      "cancelling": "Cancelling…",
+      "cancelConfirm": "Cancelling voids this count and writes no stock ledger entry.",
+      "confirmOk": "Confirm",
+      "confirmBack": "Back",
+      "approveResult": "Adjusted {{applied}} line(s), skipped {{skipped}} with no variance.",
+      "cancelled": "The count was cancelled.",
+      "errors": {
+        "zoneRequired": "Select a zone → choose one before creating the count.",
+        "noteTooLong": "The note can be at most 500 characters → shorten it and try again.",
+        "missingRows": "{{n}} line(s) still have no counted quantity → fill them in before submitting.",
+        "notEditable": "This count is submitted and its lines are locked → refresh to see its status.",
+        "stateConflict": "The count status changed → refresh and try again.",
+        "ticketOutbound": "Cargo ticket {{ticketNo}} is no longer in stock → cancel this count and count again.",
+        "wouldGoNegative": "The counted quantity would make stock negative → check it and save again.",
+        "invalidLine": "The count lines changed → refresh and try again.",
+        "zoneNotFound": "The selected zone changed → refresh and pick a zone again.",
+        "notFound": "This count no longer exists → refresh the list.",
+        "forbidden": "Your account may not count stock → ask a supervisor for access.",
+        "invalidQuantity": "The counted quantity must be a number ≥ 0 with at most 3 decimals → correct it and save again.",
+        "loadFailed": "Failed to load the count → click Retry.",
+        "generic": "The action failed → try again."
+      }
+    },
+    "quarantine": {
+      "column": "Quarantine",
+      "pass": "Pass to stock",
+      "reject": "Reject",
+      "passTitle": "Quarantine · pass to stock {{ticketNo}}",
+      "rejectTitle": "Quarantine · reject {{ticketNo}}",
+      "note": "The decision writes a stock ledger row with this reason and cannot be undone.",
+      "reasonIn": "Quarantine reason:",
+      "bin": "Target bin",
+      "binPlaceholder": "Choose the target bin",
+      "reason": "Decision reason",
+      "reasonPlaceholder": "Enter the reason for this decision",
+      "noBins": "This warehouse has no normal bin available → configure a non-quarantine bin in zones and bins first.",
+      "submitPass": "Confirm return to stock",
+      "submitReject": "Confirm rejection",
+      "submitting": "Submitting…",
+      "success": {
+        "pass": "The stock is back in normal stock.",
+        "reject": "The ticket was rejected back to the factory."
+      },
+      "errors": {
+        "reasonRequired": "A decision reason is required → fill it in before submitting.",
+        "reasonTooLong": "The reason cannot exceed 500 characters → shorten it and try again.",
+        "binRequired": "Choose the target bin → select one before submitting.",
+        "binInvalid": "That bin is not in a normal area → choose another bin.",
+        "binNotFound": "The target bin does not exist → refresh and choose again.",
+        "stateConflict": "The ticket status does not allow this decision → refresh to check it.",
+        "notFound": "The ticket does not exist → refresh and try again.",
+        "forbidden": "Your account may not decide quarantined stock → ask an administrator for access.",
+        "generic": "The decision failed → try again.",
+        "binsLoad": "Loading bins failed → try again."
+      }
+    },
+    "statusOptions": {
+      "EXPECTED": "EXPECTED",
+      "PARTIAL": "PARTIAL",
+      "IN_STOCK": "IN_STOCK",
+      "ALLOCATED": "ALLOCATED",
+      "OUTBOUND": "OUTBOUND",
+      "CANCELLED": "CANCELLED",
+      "EXCEPTION": "EXCEPTION",
+      "QUARANTINED": "QUARANTINED"
+    },
+    "errors": {
+      "generic": "Could not load shipyard inventory → try again.",
+      "invalidWarehouse": "The warehouse is invalid → select a warehouse at the top again.",
+      "invalidLimit": "The page size is invalid → reload the page and try again.",
+      "invalidOffset": "The page number is invalid → reload the page and try again.",
+      "invalidStatus": "That status filter is not supported → choose another status.",
+      "invalidZone": "That zone filter is not supported for this warehouse → pick another zone.",
+      "invalidBin": "That bin filter is not supported for this warehouse → pick another bin.",
+      "notFound": "That cargo ticket no longer exists → refresh the list.",
+      "forbidden": "Your account may not view shipyard inventory → ask an administrator for access."
+    }
+  },
+  "shipyardReports": {
+    "title": "Shipyard reports",
+    "updatedAt": "Updated {{asOf}}",
+    "warehouseRequired": "Select a warehouse at the top first.",
+    "errors": {
+      "generic": "Could not load this report → press Retry; contact an admin if it keeps failing."
+    },
+    "sections": {
+      "receiving": "Receiving today",
+      "undelivered": "Undelivered",
+      "outbound": "Outbound today",
+      "byShip": "Inventory by ship",
+      "aging": "Exception aging",
+      "countQuality": "Counts and quality"
+    },
+    "receiving": {
+      "pendingTickets": "Pending tickets",
+      "receivedToday": "Received today",
+      "shortageTickets": "Tickets with shortage",
+      "partialReplenishmentTickets": "Partially replenished",
+      "openExceptions": "Open receipt exceptions"
+    },
+    "undelivered": {
+      "summary": "{{tickets}} tickets pending · {{quantity}} pending qty · {{overdue}} overdue",
+      "loadMore": "Load more ({{loaded}} rows shown)",
+      "empty": "No undelivered lines",
+      "overdueDays": "{{days}} d",
+      "columns": {
+        "manifestNo": "Manifest",
+        "deliveryNoteNo": "Delivery note",
+        "manufacturer": "Manufacturer",
+        "shipNo": "Ship no.",
+        "engineeringNo": "Engineering no.",
+        "materialCode": "Material",
+        "itemName": "Item",
+        "unit": "Unit",
+        "declaredQuantity": "Declared",
+        "receivedQuantity": "Received",
+        "pendingQuantity": "Pending",
+        "expectedArrivalDate": "Expected arrival",
+        "overdueDays": "Days overdue"
+      }
+    },
+    "outbound": {
+      "pendingTasks": "Pending tasks",
+      "inProgressOrders": "In-progress orders",
+      "partialOrders": "Partial orders",
+      "outboundOrders": "Outbound orders",
+      "loadedOrders": "Loaded orders",
+      "shortageLines": "Shortage lines"
+    },
+    "byShip": {
+      "empty": "No tickets in stock",
+      "totals": "Total: {{tickets}} tickets · {{pallets}} pallets · {{onHand}} on hand",
+      "columns": {
+        "shipNo": "Ship no.",
+        "tickets": "Tickets",
+        "pallets": "Pallets",
+        "onHand": "On hand"
+      }
+    },
+    "aging": {
+      "multiManufacturer": "Multiple manufacturers",
+      "noManufacturer": "Unassigned",
+      "empty": "No open receipt exceptions",
+      "columns": {
+        "manifestNo": "Manifest",
+        "manufacturer": "Manufacturer",
+        "openDays": "Days open",
+        "materialLines": "Material lines",
+        "rejectedQuantity": "Rejected qty",
+        "createdAt": "Created"
+      }
+    },
+    "count": {
+      "title": "Counts (last 30 days)",
+      "sessions": "Count sessions",
+      "varianceLines": "Variance lines",
+      "varianceQuantity": "Variance qty total",
+      "adjustments": "Adjustment ledger entries"
+    },
+    "quality": {
+      "title": "Manufacturer quality",
+      "empty": "No manufacturer quality data",
+      "columns": {
+        "manufacturer": "Manufacturer",
+        "tickets": "Tickets received",
+        "shortageTickets": "Tickets short",
+        "shortageQuantity": "Short qty",
+        "mismatches": "Label mismatches",
+        "onTime": "On time",
+        "late": "Late",
+        "onTimeRate": "On-time rate"
+      }
+    }
+  },
+  "shipyardSettings": {
+    "page": {
+      "title": "Shipyard settings",
+      "warehouseRequired": "Select a warehouse at the top first.",
+      "loading": "Loading…",
+      "refresh": "Refresh"
+    },
+    "errors": {
+      "loadBindings": "Could not load vessel bindings → click Refresh and try again.",
+      "loadMappings": "Could not load zone mappings → click Refresh and try again.",
+      "loadLocations": "Could not load zone options → click Refresh and try again.",
+      "saveBinding": "Could not save the vessel binding → check the required fields and try again.",
+      "bindingStatus": "Could not update the binding status → refresh and try again.",
+      "saveMapping": "Could not save the zone mapping → check the required fields and try again.",
+      "mappingStatus": "Could not update the zone mapping status → refresh and try again."
+    },
+    "messages": {
+      "bindingUpdated": "Vessel binding updated",
+      "bindingCreated": "Vessel binding created",
+      "bindingEnabled": "Binding enabled",
+      "bindingDisabled": "Binding disabled",
+      "mappingUpdated": "Zone mapping updated",
+      "mappingCreated": "Zone mapping created",
+      "mappingEnabled": "Zone mapping enabled",
+      "mappingDisabled": "Zone mapping disabled"
+    },
+    "fields": {
+      "shipNo": "Vessel no.",
+      "engineeringNo": "Engineering no.",
+      "productionDrawingNo": "Production drawing no.",
+      "manufacturer": "Manufacturer",
+      "effectiveFrom": "Effective from",
+      "bin": "Bin",
+      "binPlaceholder": "Select a bin",
+      "isPrimary": "Primary zone"
+    },
+    "actions": {
+      "saveChanges": "Save changes",
+      "createBinding": "Add binding",
+      "createMapping": "Add mapping",
+      "cancelEdit": "Cancel editing",
+      "activate": "Enable",
+      "deactivate": "Disable"
+    },
+    "status": {
+      "active": "Active",
+      "inactive": "Inactive"
+    },
+    "bindings": {
+      "title": "Global vessel / engineering / drawing bindings",
+      "note": "All warehouses share this vessel master data. Changing it needs the shipyard manager role and settings permission, and is audited. Warehouse isolation applies to inbound and outbound manifests, tickets, pallets, photos and zone mappings.",
+      "columns": {
+        "shipNo": "Vessel no.",
+        "engineeringNo": "Engineering no.",
+        "drawing": "Drawing",
+        "manufacturer": "Manufacturer",
+        "effectiveFrom": "Effective from",
+        "status": "Status"
+      },
+      "empty": "No vessel bindings yet → add one with the form above."
+    },
+    "mappings": {
+      "title": "Zone / vessel mappings",
+      "note": "Current warehouse: each vessel can have only one primary zone at a time.",
+      "columns": {
+        "shipNo": "Vessel no.",
+        "zoneBin": "Zone / Bin",
+        "primary": "Primary",
+        "effectiveFrom": "Effective from",
+        "status": "Status"
+      },
+      "empty": "No zone mappings yet → add one with the form above.",
+      "yes": "Yes",
+      "no": "No"
+    }
+  }
+}

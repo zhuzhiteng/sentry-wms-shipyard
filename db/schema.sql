@@ -2272,6 +2272,7 @@ CREATE TABLE IF NOT EXISTS shipyard_inbound_manifests (
     source_file_sha256      CHAR(64),
     source_template_version VARCHAR(32),
     original_file_url       TEXT,
+    expected_arrival_date   DATE,
     status                  VARCHAR(24) NOT NULL DEFAULT 'PARSED',
     metadata                JSONB NOT NULL DEFAULT '{}'::jsonb,
     created_by              VARCHAR(100) NOT NULL,
@@ -2293,6 +2294,9 @@ CREATE UNIQUE INDEX IF NOT EXISTS uq_shipyard_inbound_manifest_file
 
 CREATE INDEX IF NOT EXISTS ix_shipyard_inbound_manifest_status
     ON shipyard_inbound_manifests (warehouse_id, status, created_at);
+
+CREATE INDEX IF NOT EXISTS ix_shipyard_inbound_manifest_arrival
+    ON shipyard_inbound_manifests (warehouse_id, expected_arrival_date);
 
 CREATE TABLE IF NOT EXISTS shipyard_inbound_lines (
     line_id                 UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -2351,8 +2355,16 @@ CREATE TABLE IF NOT EXISTS shipyard_cargo_tickets (
     created_by              VARCHAR(100) NOT NULL,
     created_at              TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at              TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    part_index              INT NOT NULL DEFAULT 1,
+    split_from_ticket_id    UUID
+                                REFERENCES shipyard_cargo_tickets(ticket_id),
+    -- mig 099: advisory "parked temporarily" marker (D-28); both columns are
+    -- empty or set together, and the reason must have visible text.
+    temporary_since         TIMESTAMPTZ,
+    temporary_reason        VARCHAR(500),
     CONSTRAINT uq_shipyard_cargo_ticket_no UNIQUE (ticket_no),
-    CONSTRAINT uq_shipyard_cargo_ticket_line UNIQUE (inbound_line_id),
+    CONSTRAINT uq_shipyard_cargo_ticket_line_part
+        UNIQUE (inbound_line_id, part_index),
     CONSTRAINT uq_shipyard_cargo_ticket_lot UNIQUE (stock_lot_number),
     CONSTRAINT shipyard_cargo_ticket_declared_quantity
         CHECK (declared_quantity > 0),
@@ -2364,14 +2376,52 @@ CREATE TABLE IF NOT EXISTS shipyard_cargo_tickets (
         CHECK (status IN (
             'EXPECTED', 'PARTIAL', 'IN_STOCK', 'ALLOCATED', 'OUTBOUND',
             'CANCELLED', 'EXCEPTION'
-        ))
+        )),
+    CONSTRAINT shipyard_cargo_ticket_temporary_pair
+        CHECK (
+            (temporary_since IS NULL AND temporary_reason IS NULL)
+            OR (
+                temporary_since IS NOT NULL
+                AND temporary_reason IS NOT NULL
+                AND btrim(temporary_reason) <> ''
+            )
+        )
 );
 
 CREATE INDEX IF NOT EXISTS ix_shipyard_cargo_ticket_status
     ON shipyard_cargo_tickets (status, assigned_bin_id);
 
+CREATE INDEX IF NOT EXISTS ix_shipyard_cargo_ticket_temporary
+    ON shipyard_cargo_tickets (temporary_since)
+    WHERE temporary_since IS NOT NULL;
+
 CREATE INDEX IF NOT EXISTS ix_shipyard_cargo_ticket_item_lot
     ON shipyard_cargo_tickets (item_id, stock_lot_number);
+
+CREATE TABLE IF NOT EXISTS shipyard_ticket_splits (
+    split_id             UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    warehouse_id         INT NOT NULL REFERENCES warehouses(warehouse_id),
+    source_ticket_id     UUID NOT NULL
+                             REFERENCES shipyard_cargo_tickets(ticket_id),
+    new_ticket_id        UUID NOT NULL
+                             REFERENCES shipyard_cargo_tickets(ticket_id),
+    quantity             NUMERIC(18,3) NOT NULL,
+    pallet_count         INT NOT NULL,
+    source_balance_after NUMERIC(18,3) NOT NULL,
+    reason               VARCHAR(500) NOT NULL,
+    split_by             VARCHAR(100) NOT NULL,
+    split_at             TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    CONSTRAINT uq_shipyard_ticket_split_new UNIQUE (new_ticket_id),
+    CONSTRAINT shipyard_ticket_split_quantity CHECK (quantity > 0),
+    CONSTRAINT shipyard_ticket_split_pallets CHECK (pallet_count > 0),
+    CONSTRAINT shipyard_ticket_split_balance CHECK (source_balance_after > 0)
+);
+
+CREATE INDEX IF NOT EXISTS ix_shipyard_ticket_split_source
+    ON shipyard_ticket_splits (source_ticket_id, split_at);
+
+CREATE INDEX IF NOT EXISTS ix_shipyard_ticket_split_warehouse
+    ON shipyard_ticket_splits (warehouse_id, split_at);
 
 CREATE TABLE IF NOT EXISTS shipyard_pallet_units (
     pallet_id               UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -2681,6 +2731,35 @@ CREATE UNIQUE INDEX IF NOT EXISTS uq_shipyard_outbound_manifest_file
 CREATE INDEX IF NOT EXISTS ix_shipyard_outbound_manifest_status
     ON shipyard_outbound_manifests (warehouse_id, status, created_at DESC);
 
+-- mig 100: a hand-typed "change order" is an independent manifest derived from
+-- an existing one (D-29); the relation and its reason live here so the parent
+-- row is never rewritten.
+CREATE TABLE IF NOT EXISTS shipyard_outbound_manifest_changes (
+    change_id           UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    warehouse_id        INT NOT NULL REFERENCES warehouses(warehouse_id),
+    parent_manifest_id  UUID NOT NULL
+                            REFERENCES shipyard_outbound_manifests(manifest_id)
+                            ON DELETE RESTRICT,
+    child_manifest_id   UUID NOT NULL
+                            REFERENCES shipyard_outbound_manifests(manifest_id)
+                            ON DELETE RESTRICT,
+    change_reason       VARCHAR(500) NOT NULL,
+    created_by          VARCHAR(100) NOT NULL,
+    created_at          TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    CONSTRAINT uq_shipyard_outbound_manifest_change_child
+        UNIQUE (child_manifest_id),
+    CONSTRAINT shipyard_outbound_manifest_change_reason
+        CHECK (length(btrim(change_reason)) > 0),
+    CONSTRAINT shipyard_outbound_manifest_change_distinct
+        CHECK (parent_manifest_id <> child_manifest_id)
+);
+
+CREATE INDEX IF NOT EXISTS ix_shipyard_outbound_manifest_change_parent
+    ON shipyard_outbound_manifest_changes (parent_manifest_id, created_at);
+
+CREATE INDEX IF NOT EXISTS ix_shipyard_outbound_manifest_change_warehouse
+    ON shipyard_outbound_manifest_changes (warehouse_id, created_at);
+
 CREATE TABLE IF NOT EXISTS shipyard_outbound_manifest_files (
     manifest_id     UUID PRIMARY KEY
                         REFERENCES shipyard_outbound_manifests(manifest_id)
@@ -2964,7 +3043,7 @@ BEGIN
     ALTER TABLE shipyard_photos
         ADD CONSTRAINT shipyard_photo_kind
         CHECK (photo_kind IN (
-            'PALLET', 'GROUP', 'AREA', 'DIFFERENCE', 'LOADING'
+            'PALLET', 'GROUP', 'AREA', 'DIFFERENCE', 'LOADING', 'EXCEPTION'
         ));
 END $$;
 
@@ -2988,7 +3067,701 @@ CREATE TABLE IF NOT EXISTS shipyard_outbound_loading_confirmations (
     loaded_by                VARCHAR(100) NOT NULL,
     loaded_at                TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     created_at               TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    CONSTRAINT uq_shipyard_outbound_loading_order UNIQUE (outbound_order_id),
-    CONSTRAINT uq_shipyard_outbound_loading_idempotency
-        UNIQUE (outbound_order_id, idempotency_key)
+    voided_at                TIMESTAMPTZ,
+    voided_by                VARCHAR(100),
+    void_reason              VARCHAR(500)
 );
+
+-- 098: an order can be unloaded and loaded again, so uniqueness covers the
+-- live (not voided) confirmation only, for both the order and its key.
+CREATE UNIQUE INDEX IF NOT EXISTS uq_shipyard_outbound_loading_order
+    ON shipyard_outbound_loading_confirmations (outbound_order_id)
+    WHERE voided_at IS NULL;
+
+CREATE UNIQUE INDEX IF NOT EXISTS uq_shipyard_outbound_loading_idempotency
+    ON shipyard_outbound_loading_confirmations (outbound_order_id, idempotency_key)
+    WHERE voided_at IS NULL;
+
+CREATE TABLE IF NOT EXISTS shipyard_acceptance_sheets (
+    sheet_id         UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    warehouse_id     INT NOT NULL
+                         REFERENCES warehouses(warehouse_id),
+    manifest_id      UUID
+                         REFERENCES shipyard_inbound_manifests(manifest_id)
+                         ON DELETE SET NULL,
+    delivery_note_no VARCHAR(128),
+    supplier         VARCHAR(200),
+    delivered_by     VARCHAR(100),
+    project_no       VARCHAR(64),
+    buyer            VARCHAR(100),
+    po_no            VARCHAR(128),
+    urgent           BOOLEAN NOT NULL DEFAULT FALSE,
+    parsed           JSONB NOT NULL DEFAULT '{}'::jsonb,
+    ocr_status       VARCHAR(16) NOT NULL,
+    file_name        VARCHAR(255) NOT NULL,
+    content_type     VARCHAR(128) NOT NULL,
+    file_size        BIGINT NOT NULL,
+    file_sha256      CHAR(64) NOT NULL,
+    file_bytes       BYTEA NOT NULL,
+    uploaded_by      VARCHAR(100) NOT NULL,
+    created_at       TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    CONSTRAINT shipyard_acceptance_sheet_ocr_status
+        CHECK (ocr_status IN ('OK', 'FAILED')),
+    CONSTRAINT shipyard_acceptance_sheet_content_type
+        CHECK (content_type IN ('image/jpeg', 'image/png', 'image/webp')),
+    CONSTRAINT shipyard_acceptance_sheet_file_size
+        CHECK (file_size > 0 AND file_size <= 10485760),
+    CONSTRAINT shipyard_acceptance_sheet_sha256
+        CHECK (length(file_sha256) = 64)
+);
+
+CREATE INDEX IF NOT EXISTS ix_shipyard_acceptance_sheet_created
+    ON shipyard_acceptance_sheets (warehouse_id, created_at);
+
+CREATE INDEX IF NOT EXISTS ix_shipyard_acceptance_sheet_manifest
+    ON shipyard_acceptance_sheets (manifest_id);
+
+CREATE UNIQUE INDEX IF NOT EXISTS uq_shipyard_acceptance_sheet_sha256
+    ON shipyard_acceptance_sheets (warehouse_id, file_sha256);
+
+CREATE TABLE IF NOT EXISTS shipyard_ticket_moves (
+    move_id            UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    warehouse_id       INT NOT NULL
+                           REFERENCES warehouses(warehouse_id),
+    ticket_id          UUID NOT NULL
+                           REFERENCES shipyard_cargo_tickets(ticket_id)
+                           ON DELETE RESTRICT,
+    from_bin_id        INT,
+    to_bin_id          INT NOT NULL REFERENCES bins(bin_id),
+    from_location_path VARCHAR(255),
+    to_location_path   VARCHAR(255) NOT NULL,
+    reason             VARCHAR(500) NOT NULL,
+    moved_by           VARCHAR(100) NOT NULL,
+    moved_at           TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    CONSTRAINT shipyard_ticket_move_reason
+        CHECK (length(btrim(reason)) > 0),
+    CONSTRAINT shipyard_ticket_move_distinct_bins
+        CHECK (from_bin_id IS NULL OR from_bin_id <> to_bin_id)
+);
+
+CREATE INDEX IF NOT EXISTS ix_shipyard_ticket_move_ticket
+    ON shipyard_ticket_moves (ticket_id, moved_at);
+
+CREATE INDEX IF NOT EXISTS ix_shipyard_ticket_move_warehouse
+    ON shipyard_ticket_moves (warehouse_id, moved_at);
+
+-- mig 093: outbound reversals (出库撤销) and the RESTOCK ledger type.
+CREATE TABLE IF NOT EXISTS shipyard_outbound_reversals (
+    reversal_id        UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    warehouse_id       INT NOT NULL
+                           REFERENCES warehouses(warehouse_id),
+    ticket_id          UUID NOT NULL
+                           REFERENCES shipyard_cargo_tickets(ticket_id)
+                           ON DELETE RESTRICT,
+    task_id            UUID NOT NULL
+                           REFERENCES shipyard_outbound_tasks(task_id)
+                           ON DELETE RESTRICT,
+    outbound_order_id  UUID NOT NULL
+                           REFERENCES shipyard_outbound_orders(outbound_order_id)
+                           ON DELETE RESTRICT,
+    reason             VARCHAR(500) NOT NULL,
+    reversed_by        VARCHAR(100) NOT NULL,
+    created_at         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    status             VARCHAR(16) NOT NULL DEFAULT 'ACTIVE',
+    resolved_by        VARCHAR(100),
+    resolved_at        TIMESTAMPTZ,
+    note               VARCHAR(500),
+    CONSTRAINT uq_shipyard_outbound_reversal_task UNIQUE (task_id),
+    CONSTRAINT shipyard_outbound_reversal_status
+        CHECK (status IN ('ACTIVE', 'RESTOCKED', 'RETURNED')),
+    CONSTRAINT shipyard_outbound_reversal_reason
+        CHECK (length(btrim(reason)) > 0),
+    CONSTRAINT shipyard_outbound_reversal_resolution
+        CHECK ((status = 'ACTIVE') = (resolved_at IS NULL))
+);
+
+CREATE INDEX IF NOT EXISTS ix_shipyard_outbound_reversal_ticket
+    ON shipyard_outbound_reversals (ticket_id, created_at);
+
+CREATE INDEX IF NOT EXISTS ix_shipyard_outbound_reversal_warehouse
+    ON shipyard_outbound_reversals (warehouse_id, status, created_at);
+
+DO $$
+BEGIN
+    ALTER TABLE shipyard_stock_ledger
+        DROP CONSTRAINT IF EXISTS shipyard_stock_ledger_source_type;
+    ALTER TABLE shipyard_stock_ledger
+        ADD CONSTRAINT shipyard_stock_ledger_source_type
+        CHECK (source_type IN (
+            'RECEIPT', 'OUTBOUND', 'ADJUSTMENT', 'RESTOCK', 'RETURN'
+        ));
+END $$;
+
+DO $$
+BEGIN
+    ALTER TABLE shipyard_outbound_tasks
+        DROP CONSTRAINT IF EXISTS shipyard_outbound_task_status;
+    ALTER TABLE shipyard_outbound_tasks
+        ADD CONSTRAINT shipyard_outbound_task_status
+        CHECK (status IN ('PENDING', 'OUTBOUND', 'EXCEPTION', 'REVERSED'));
+END $$;
+
+CREATE TABLE IF NOT EXISTS shipyard_count_sessions (
+    count_id      UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    warehouse_id  INT NOT NULL REFERENCES warehouses(warehouse_id),
+    zone_id       INT NOT NULL REFERENCES zones(zone_id),
+    status        VARCHAR(16) NOT NULL DEFAULT 'DRAFT',
+    note          VARCHAR(500),
+    created_by    VARCHAR(100) NOT NULL,
+    created_at    TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    submitted_by  VARCHAR(100),
+    submitted_at  TIMESTAMPTZ,
+    resolved_by   VARCHAR(100),
+    resolved_at   TIMESTAMPTZ,
+    CONSTRAINT shipyard_count_session_status
+        CHECK (status IN ('DRAFT', 'SUBMITTED', 'APPROVED', 'CANCELLED')),
+    CONSTRAINT shipyard_count_session_submitted
+        CHECK (status = 'DRAFT' OR status = 'CANCELLED'
+               OR submitted_at IS NOT NULL),
+    CONSTRAINT shipyard_count_session_resolved
+        CHECK (status IN ('DRAFT', 'SUBMITTED') OR resolved_at IS NOT NULL)
+);
+
+CREATE INDEX IF NOT EXISTS ix_shipyard_count_session_warehouse
+    ON shipyard_count_sessions (warehouse_id, status, created_at);
+
+CREATE TABLE IF NOT EXISTS shipyard_count_lines (
+    line_id                 UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    count_id                UUID NOT NULL
+                                REFERENCES shipyard_count_sessions(count_id)
+                                ON DELETE CASCADE,
+    ticket_id               UUID NOT NULL
+                                REFERENCES shipyard_cargo_tickets(ticket_id)
+                                ON DELETE RESTRICT,
+    bin_id                  INT NOT NULL REFERENCES bins(bin_id),
+    location_path_snapshot  VARCHAR(255) NOT NULL,
+    expected_quantity       NUMERIC(18,3) NOT NULL,
+    counted_quantity        NUMERIC(18,3),
+    variance_quantity       NUMERIC(18,3),
+    note                    VARCHAR(500),
+    CONSTRAINT uq_shipyard_count_line_ticket UNIQUE (count_id, ticket_id),
+    CONSTRAINT shipyard_count_line_expected
+        CHECK (expected_quantity >= 0)
+);
+
+CREATE INDEX IF NOT EXISTS ix_shipyard_count_line_count
+    ON shipyard_count_lines (count_id);
+
+-- A count surplus (盘盈) can leave more stock on hand than was ever received;
+-- the 084 ticket CHECK forbade that. The count is the authoritative physical
+-- correction, so keep only the non-negative floor (盘亏 must not go negative).
+DO $$
+BEGIN
+    ALTER TABLE shipyard_cargo_tickets
+        DROP CONSTRAINT IF EXISTS shipyard_cargo_ticket_on_hand_quantity;
+    ALTER TABLE shipyard_cargo_tickets
+        ADD CONSTRAINT shipyard_cargo_ticket_on_hand_quantity
+        CHECK (on_hand_quantity >= 0);
+END $$;
+
+CREATE TABLE IF NOT EXISTS shipyard_receipt_exceptions (
+    exception_id  UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    warehouse_id  INT NOT NULL REFERENCES warehouses(warehouse_id),
+    manifest_id   UUID NOT NULL
+                      REFERENCES shipyard_inbound_manifests(manifest_id),
+    status        VARCHAR(16) NOT NULL DEFAULT 'OPEN',
+    resolution    VARCHAR(24),
+    note          VARCHAR(500),
+    created_by    VARCHAR(100) NOT NULL,
+    created_at    TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    closed_by     VARCHAR(100),
+    closed_at     TIMESTAMPTZ,
+    CONSTRAINT uq_shipyard_receipt_exception_manifest UNIQUE (manifest_id),
+    CONSTRAINT shipyard_receipt_exception_status
+        CHECK (status IN ('OPEN', 'CLOSED')),
+    CONSTRAINT shipyard_receipt_exception_resolution
+        CHECK (resolution IS NULL
+               OR resolution IN ('REPLENISHED', 'ACCEPTED', 'RETURNED',
+                                 'ADJUSTED')),
+    CONSTRAINT shipyard_receipt_exception_closed
+        CHECK (status <> 'CLOSED'
+               OR (resolution IS NOT NULL AND closed_at IS NOT NULL))
+);
+
+CREATE INDEX IF NOT EXISTS ix_shipyard_receipt_exception_warehouse
+    ON shipyard_receipt_exceptions (warehouse_id, status, created_at);
+
+CREATE TABLE IF NOT EXISTS shipyard_receipt_exception_lines (
+    line_id             UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    exception_id        UUID NOT NULL
+                            REFERENCES shipyard_receipt_exceptions(exception_id)
+                            ON DELETE CASCADE,
+    line_kind           VARCHAR(16) NOT NULL,
+    delivery_note_no    VARCHAR(128),
+    material_code       VARCHAR(128),
+    item_spec           TEXT,
+    planned_quantity    NUMERIC(18,3),
+    accepted_quantity   NUMERIC(18,3),
+    rejected_quantity   NUMERIC(18,3),
+    rejected_reason     VARCHAR(500),
+    received_quantity   NUMERIC(18,3),
+    inbound_line_id     UUID
+                            REFERENCES shipyard_inbound_lines(line_id),
+    ticket_id           UUID REFERENCES shipyard_cargo_tickets(ticket_id),
+    shortage_status     VARCHAR(24),
+    CONSTRAINT shipyard_receipt_exception_line_kind
+        CHECK (line_kind IN ('MATERIAL', 'TICKET'))
+);
+
+-- D-19 row key: delivery note + material code + spec for MATERIAL rows, the
+-- ticket for TICKET rows. COALESCE keeps the NULL columns in the key; a plain
+-- UNIQUE would treat every NULL as distinct and never deduplicate.
+CREATE UNIQUE INDEX IF NOT EXISTS uq_shipyard_receipt_exception_line_key
+    ON shipyard_receipt_exception_lines (
+        exception_id,
+        line_kind,
+        COALESCE(delivery_note_no, ''),
+        COALESCE(material_code, ''),
+        COALESCE(item_spec, ''),
+        COALESCE(ticket_id, '00000000-0000-0000-0000-000000000000'::uuid)
+    );
+
+CREATE INDEX IF NOT EXISTS ix_shipyard_receipt_exception_line_exception
+    ON shipyard_receipt_exception_lines (exception_id, line_kind);
+
+-- mig 096: label mismatches (错件记录, D-23) and exception-line attribution
+-- (厂家 / 船号, D-22).
+ALTER TABLE shipyard_receipt_exception_lines
+    ADD COLUMN IF NOT EXISTS manufacturer_name VARCHAR(200),
+    ADD COLUMN IF NOT EXISTS ship_no VARCHAR(64);
+
+CREATE TABLE IF NOT EXISTS shipyard_label_mismatches (
+    mismatch_id       UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    warehouse_id      INT NOT NULL REFERENCES warehouses(warehouse_id),
+    ticket_id         UUID NOT NULL
+                          REFERENCES shipyard_cargo_tickets(ticket_id),
+    manifest_id       UUID NOT NULL
+                          REFERENCES shipyard_inbound_manifests(manifest_id),
+    ship_no           VARCHAR(64),
+    manufacturer_name VARCHAR(200),
+    scanned_fields    JSONB NOT NULL DEFAULT '{}'::jsonb,
+    expected_fields   JSONB NOT NULL DEFAULT '{}'::jsonb,
+    actor             VARCHAR(100) NOT NULL,
+    created_at        TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS ix_shipyard_label_mismatch_warehouse
+    ON shipyard_label_mismatches (warehouse_id, created_at);
+
+CREATE INDEX IF NOT EXISTS ix_shipyard_label_mismatch_manufacturer
+    ON shipyard_label_mismatches (manufacturer_name, created_at);
+
+-- mig 101: exception outbound (异常出库, D-31). Three NOT NULL photo columns keep
+-- "release without physical evidence" impossible; stock still leaves once for
+-- the whole ticket through the normal confirmation path.
+CREATE TABLE IF NOT EXISTS shipyard_outbound_exception_pallets (
+    exception_id      UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    confirmation_id   UUID NOT NULL
+                          REFERENCES shipyard_outbound_confirmations(confirmation_id)
+                          ON DELETE CASCADE,
+    warehouse_id      INT NOT NULL REFERENCES warehouses(warehouse_id),
+    ticket_id         UUID NOT NULL
+                          REFERENCES shipyard_cargo_tickets(ticket_id)
+                          ON DELETE RESTRICT,
+    pallet_id         UUID NOT NULL
+                          REFERENCES shipyard_pallet_units(pallet_id)
+                          ON DELETE RESTRICT,
+    tag_suffix        VARCHAR(32) NOT NULL,
+    reason            VARCHAR(500) NOT NULL,
+    physical_photo_id UUID NOT NULL
+                          REFERENCES shipyard_photos(photo_id)
+                          ON DELETE RESTRICT,
+    area_photo_id     UUID NOT NULL
+                          REFERENCES shipyard_photos(photo_id)
+                          ON DELETE RESTRICT,
+    note_photo_id     UUID NOT NULL
+                          REFERENCES shipyard_photos(photo_id)
+                          ON DELETE RESTRICT,
+    created_by        VARCHAR(100) NOT NULL,
+    created_at        TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    CONSTRAINT uq_shipyard_outbound_exception_pallet
+        UNIQUE (confirmation_id, pallet_id),
+    CONSTRAINT shipyard_outbound_exception_reason
+        CHECK (length(btrim(reason)) > 0),
+    CONSTRAINT shipyard_outbound_exception_suffix
+        CHECK (tag_suffix ~ '^[0-9]+-[0-9]+$'),
+    CONSTRAINT shipyard_outbound_exception_photos_distinct
+        CHECK (
+            physical_photo_id <> area_photo_id
+            AND physical_photo_id <> note_photo_id
+            AND area_photo_id <> note_photo_id
+        )
+);
+
+CREATE INDEX IF NOT EXISTS ix_shipyard_outbound_exception_warehouse
+    ON shipyard_outbound_exception_pallets (warehouse_id, created_at);
+
+CREATE INDEX IF NOT EXISTS ix_shipyard_outbound_exception_ticket
+    ON shipyard_outbound_exception_pallets (ticket_id);
+
+-- mig 102: returns to stock (退回入库, D-27). A loaded order may take a whole
+-- ticket back into the warehouse: the ticket becomes IN_STOCK and one positive
+-- RETURN ledger row restores its on_hand_quantity. The order, its loading
+-- confirmation, the outbound task and the pallet statuses stay untouched.
+CREATE TABLE IF NOT EXISTS shipyard_outbound_returns (
+    return_id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    warehouse_id       INT NOT NULL REFERENCES warehouses(warehouse_id),
+    outbound_order_id  UUID NOT NULL
+                           REFERENCES shipyard_outbound_orders(outbound_order_id)
+                           ON DELETE RESTRICT,
+    ticket_id          UUID NOT NULL
+                           REFERENCES shipyard_cargo_tickets(ticket_id)
+                           ON DELETE RESTRICT,
+    quantity           NUMERIC(18,3) NOT NULL,
+    reason             VARCHAR(500) NOT NULL,
+    idempotency_key    VARCHAR(128) NOT NULL,
+    returned_by        VARCHAR(100) NOT NULL,
+    created_at         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    CONSTRAINT uq_shipyard_outbound_return_ticket
+        UNIQUE (outbound_order_id, ticket_id),
+    CONSTRAINT uq_shipyard_outbound_return_key
+        UNIQUE (outbound_order_id, idempotency_key),
+    CONSTRAINT shipyard_outbound_return_quantity CHECK (quantity > 0),
+    CONSTRAINT shipyard_outbound_return_reason
+        CHECK (length(btrim(reason)) > 0)
+);
+
+CREATE INDEX IF NOT EXISTS ix_shipyard_outbound_return_warehouse
+    ON shipyard_outbound_returns (warehouse_id, created_at);
+
+-- mig 103: one *active* task per ticket (一票一活跃任务, D-33). A returned or
+-- reversed ticket may be allocated again; only PENDING/OUTBOUND/EXCEPTION tasks
+-- are exclusive. RETURNED keeps the returned task in the history. The lifetime
+-- one-confirmation-per-pallet guard is dropped for the same reason.
+DO $$
+BEGIN
+    ALTER TABLE shipyard_outbound_tasks
+        DROP CONSTRAINT IF EXISTS uq_shipyard_outbound_task_ticket;
+    ALTER TABLE shipyard_outbound_tasks
+        DROP CONSTRAINT IF EXISTS shipyard_outbound_task_status;
+    ALTER TABLE shipyard_outbound_tasks
+        ADD CONSTRAINT shipyard_outbound_task_status
+        CHECK (status IN (
+            'PENDING', 'OUTBOUND', 'EXCEPTION', 'REVERSED', 'RETURNED'
+        ));
+    ALTER TABLE shipyard_outbound_confirmation_pallets
+        DROP CONSTRAINT IF EXISTS uq_shipyard_outbound_confirmation_pallet;
+END $$;
+
+CREATE UNIQUE INDEX IF NOT EXISTS uq_shipyard_outbound_task_active_ticket
+    ON shipyard_outbound_tasks (ticket_id)
+    WHERE status IN ('PENDING', 'OUTBOUND', 'EXCEPTION');
+
+-- mig 104: photo governance (照片治理, D-35 / D-39 / D-40).
+-- `purged_at` + retention index for the 90-day policy, `voided_at/by/reason`
+-- for the mistaken-upload marker, and the append-only guard.
+-- DELETE is rejected outright; UPDATE may only move binding metadata, or take
+-- one of the two one-shot paths: purge (bytes -> NULL + purged_at) or void
+-- (voided_at stamped, bytes untouched).
+
+ALTER TABLE shipyard_photos
+    ADD COLUMN IF NOT EXISTS purged_at TIMESTAMPTZ;
+ALTER TABLE shipyard_photos
+    ADD COLUMN IF NOT EXISTS voided_at TIMESTAMPTZ;
+ALTER TABLE shipyard_photos
+    ADD COLUMN IF NOT EXISTS voided_by VARCHAR(100);
+ALTER TABLE shipyard_photos
+    ADD COLUMN IF NOT EXISTS void_reason VARCHAR(500);
+
+-- A purged photo keeps its row, its metadata and its hash; only the bytes are
+-- gone, so the column can no longer be NOT NULL.
+ALTER TABLE shipyard_photos
+    ALTER COLUMN file_bytes DROP NOT NULL;
+
+DO $$
+BEGIN
+    ALTER TABLE shipyard_photos
+        DROP CONSTRAINT IF EXISTS shipyard_photo_purged_state;
+    ALTER TABLE shipyard_photos
+        ADD CONSTRAINT shipyard_photo_purged_state
+        CHECK ((file_bytes IS NULL) = (purged_at IS NOT NULL));
+END $$;
+
+COMMENT ON COLUMN shipyard_photos.purged_at IS
+    'D-39: retention purge timestamp. file_bytes is NULL exactly when this is set.';
+COMMENT ON COLUMN shipyard_photos.voided_at IS
+    'D-40: mistaken-upload marker. Bytes are kept; a voided photo stays readable.';
+
+-- Retention scan: "not purged yet, older than the cutoff". Partial so the
+-- index keeps shrinking as photos get purged.
+CREATE INDEX IF NOT EXISTS ix_shipyard_photo_retention
+    ON shipyard_photos (created_at)
+    WHERE purged_at IS NULL;
+
+-- "Marked as a mistaken upload" lists, without scanning the whole library.
+CREATE INDEX IF NOT EXISTS ix_shipyard_photo_voided
+    ON shipyard_photos (created_at)
+    WHERE voided_at IS NOT NULL;
+
+CREATE OR REPLACE FUNCTION shipyard_photos_append_only() RETURNS trigger AS $$
+DECLARE
+    is_purge boolean;
+    is_void  boolean;
+BEGIN
+    IF TG_OP = 'DELETE' THEN
+        RAISE EXCEPTION
+            'shipyard_photos is append-only (D-35): DELETE is not allowed'
+            USING ERRCODE = 'check_violation';
+    END IF;
+
+    -- (a) D-39: the only accepted shrink is "bytes -> NULL, stamped purged_at".
+    is_purge := OLD.file_bytes IS NOT NULL
+                AND NEW.file_bytes IS NULL
+                AND NEW.purged_at IS NOT NULL
+                AND OLD.purged_at IS NULL;
+
+    -- (b) D-40: marking a mistaken upload, bytes and purge state untouched.
+    is_void := OLD.voided_at IS NULL
+               AND NEW.voided_at IS NOT NULL
+               AND NEW.file_bytes IS NOT DISTINCT FROM OLD.file_bytes
+               AND NEW.purged_at IS NOT DISTINCT FROM OLD.purged_at;
+
+    IF NEW.photo_id IS DISTINCT FROM OLD.photo_id
+       OR NEW.ticket_id IS DISTINCT FROM OLD.ticket_id
+       OR NEW.warehouse_id IS DISTINCT FROM OLD.warehouse_id
+       OR NEW.photo_kind IS DISTINCT FROM OLD.photo_kind
+       OR NEW.file_name IS DISTINCT FROM OLD.file_name
+       OR NEW.content_type IS DISTINCT FROM OLD.content_type
+       OR NEW.file_size IS DISTINCT FROM OLD.file_size
+       OR NEW.file_sha256 IS DISTINCT FROM OLD.file_sha256
+       OR NEW.uploaded_by IS DISTINCT FROM OLD.uploaded_by
+       OR NEW.created_at IS DISTINCT FROM OLD.created_at
+    THEN
+        RAISE EXCEPTION
+            'shipyard_photos evidence columns are immutable (D-35)'
+            USING ERRCODE = 'check_violation';
+    END IF;
+
+    IF NEW.file_bytes IS DISTINCT FROM OLD.file_bytes AND NOT is_purge THEN
+        RAISE EXCEPTION
+            'shipyard_photos.file_bytes may only be cleared by the retention purge (D-39)'
+            USING ERRCODE = 'check_violation';
+    END IF;
+
+    IF NEW.purged_at IS DISTINCT FROM OLD.purged_at AND NOT is_purge THEN
+        RAISE EXCEPTION
+            'shipyard_photos.purged_at is write-once and only set by the purge (D-39)'
+            USING ERRCODE = 'check_violation';
+    END IF;
+
+    IF (NEW.voided_at IS DISTINCT FROM OLD.voided_at
+        OR NEW.voided_by IS DISTINCT FROM OLD.voided_by
+        OR NEW.void_reason IS DISTINCT FROM OLD.void_reason)
+       AND NOT is_void
+    THEN
+        RAISE EXCEPTION
+            'shipyard_photos voided_at/voided_by/void_reason are write-once (D-40)'
+            USING ERRCODE = 'check_violation';
+    END IF;
+
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+DROP TRIGGER IF EXISTS shipyard_photos_append_only ON shipyard_photos;
+CREATE TRIGGER shipyard_photos_append_only
+    BEFORE UPDATE OR DELETE ON shipyard_photos
+    FOR EACH ROW EXECUTE FUNCTION shipyard_photos_append_only();
+
+
+-- mig 105: receiver handover (回单签收, B63 / D-36).
+-- A handover photo is order-level, so `ticket_id` may be NULL and
+-- `outbound_order_id` carries the anchor; one photo must hang off one of the
+-- two. `HANDOVER` joins the photo kinds and, like the three exception photos,
+-- is watermarked (D-35). Repeated back-fill is allowed: the newest
+-- `received_at` is the current handover, hence no UNIQUE constraint.
+
+ALTER TABLE shipyard_photos
+    ALTER COLUMN ticket_id DROP NOT NULL;
+
+ALTER TABLE shipyard_photos
+    ADD COLUMN IF NOT EXISTS outbound_order_id UUID
+        REFERENCES shipyard_outbound_orders(outbound_order_id)
+        ON DELETE RESTRICT;
+
+DO $$
+BEGIN
+    ALTER TABLE shipyard_photos
+        DROP CONSTRAINT IF EXISTS shipyard_photo_anchor;
+    ALTER TABLE shipyard_photos
+        ADD CONSTRAINT shipyard_photo_anchor
+        CHECK (ticket_id IS NOT NULL OR outbound_order_id IS NOT NULL);
+END $$;
+
+COMMENT ON COLUMN shipyard_photos.outbound_order_id IS
+    'D-36: order-level photo (HANDOVER). ticket_id is NULL for these rows.';
+
+CREATE INDEX IF NOT EXISTS ix_shipyard_photo_outbound_order
+    ON shipyard_photos (outbound_order_id, created_at)
+    WHERE outbound_order_id IS NOT NULL;
+
+CREATE OR REPLACE FUNCTION shipyard_photos_outbound_anchor_immutable()
+RETURNS trigger AS $$
+BEGIN
+    IF NEW.outbound_order_id IS DISTINCT FROM OLD.outbound_order_id THEN
+        RAISE EXCEPTION
+            'shipyard_photos.outbound_order_id is immutable (D-35/D-36)'
+            USING ERRCODE = 'check_violation';
+    END IF;
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+DROP TRIGGER IF EXISTS shipyard_photos_outbound_anchor ON shipyard_photos;
+CREATE TRIGGER shipyard_photos_outbound_anchor
+    BEFORE UPDATE ON shipyard_photos
+    FOR EACH ROW EXECUTE FUNCTION shipyard_photos_outbound_anchor_immutable();
+
+DO $$
+BEGIN
+    ALTER TABLE shipyard_photos
+        DROP CONSTRAINT IF EXISTS shipyard_photo_kind;
+    ALTER TABLE shipyard_photos
+        ADD CONSTRAINT shipyard_photo_kind
+        CHECK (photo_kind IN (
+            'PALLET', 'GROUP', 'AREA', 'DIFFERENCE', 'LOADING', 'EXCEPTION',
+            'HANDOVER'
+        ));
+END $$;
+
+CREATE TABLE IF NOT EXISTS shipyard_outbound_handovers (
+    handover_id      UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    warehouse_id     INT NOT NULL REFERENCES warehouses(warehouse_id),
+    outbound_order_id UUID NOT NULL
+                         REFERENCES shipyard_outbound_orders(outbound_order_id)
+                         ON DELETE RESTRICT,
+    received_by      VARCHAR(100) NOT NULL,
+    received_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    note             VARCHAR(500),
+    photo_id         UUID REFERENCES shipyard_photos(photo_id)
+                         ON DELETE RESTRICT,
+    created_by       VARCHAR(100) NOT NULL,
+    created_at       TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    CONSTRAINT shipyard_outbound_handover_received_by
+        CHECK (btrim(received_by) <> ''),
+    CONSTRAINT shipyard_outbound_handover_note
+        CHECK (note IS NULL OR btrim(note) <> '')
+);
+
+CREATE INDEX IF NOT EXISTS ix_shipyard_outbound_handover_order
+    ON shipyard_outbound_handovers (outbound_order_id, received_at DESC);
+
+CREATE INDEX IF NOT EXISTS ix_shipyard_outbound_handover_warehouse
+    ON shipyard_outbound_handovers (warehouse_id, created_at);
+
+-- mig 106: rejected-quantity quarantine (不合格隔离待检, B66 / D-37, D-38).
+-- The rejected share of an arrival becomes its own ticket in `QUARANTINED`
+-- state and moves to a `QUARANTINE` zone; the allocation candidates only accept
+-- IN_STOCK/PARTIAL, so quarantined stock cannot ship by accident.
+-- NOTE: cargo tickets have no warehouse column (the warehouse hangs off the
+-- manifest), so the partial index is keyed by the bin of the quarantine zone.
+
+DO $$
+BEGIN
+    ALTER TABLE shipyard_cargo_tickets
+        DROP CONSTRAINT IF EXISTS shipyard_cargo_ticket_status;
+    ALTER TABLE shipyard_cargo_tickets
+        ADD CONSTRAINT shipyard_cargo_ticket_status
+        CHECK (status IN (
+            'EXPECTED', 'PARTIAL', 'IN_STOCK', 'ALLOCATED', 'OUTBOUND',
+            'CANCELLED', 'EXCEPTION', 'QUARANTINED'
+        ));
+END $$;
+
+ALTER TABLE shipyard_cargo_tickets
+    ADD COLUMN IF NOT EXISTS quarantined_at TIMESTAMPTZ,
+    ADD COLUMN IF NOT EXISTS quarantine_reason VARCHAR(500);
+
+DO $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_constraint
+         WHERE conname = 'shipyard_cargo_ticket_quarantine_reason'
+    ) THEN
+        ALTER TABLE shipyard_cargo_tickets
+            ADD CONSTRAINT shipyard_cargo_ticket_quarantine_reason
+            CHECK (
+                quarantine_reason IS NULL
+                OR btrim(quarantine_reason) <> ''
+            );
+    END IF;
+END $$;
+
+CREATE INDEX IF NOT EXISTS ix_shipyard_cargo_ticket_quarantine
+    ON shipyard_cargo_tickets (assigned_bin_id, created_at)
+    WHERE status = 'QUARANTINED';
+
+-- D-37: 差异单处置第四个值——隔离待检。
+DO $$
+BEGIN
+    ALTER TABLE shipyard_receipt_exceptions
+        DROP CONSTRAINT IF EXISTS shipyard_receipt_exception_resolution;
+    ALTER TABLE shipyard_receipt_exceptions
+        ADD CONSTRAINT shipyard_receipt_exception_resolution
+        CHECK (resolution IS NULL
+               OR resolution IN ('REPLENISHED', 'ACCEPTED', 'RETURNED',
+                                 'ADJUSTED', 'QUARANTINED'));
+END $$;
+
+COMMENT ON COLUMN shipyard_cargo_tickets.quarantined_at IS
+    'D-38：进入隔离的时刻；质检合格回库时清空';
+COMMENT ON COLUMN shipyard_cargo_tickets.quarantine_reason IS
+    'D-38：不合格原因，两个出口都保留作历史';
+COMMENT ON INDEX ix_shipyard_cargo_ticket_quarantine IS
+    'D-38：隔离列表（票表无 warehouse_id，按隔离区 bin 走）';
+
+-- mig 107: record label mismatches at recognition time (识别阶段即记错件,
+-- B70 / D-47). A mismatch that blocks the pallet at OCR now leaves one row
+-- with the photo and recognition that produced it; one photo records at most
+-- one row (partial unique index), and historical rows keep NULL photo_id.
+-- No receipt sequence is added: the timeline is matched by timestamp.
+
+ALTER TABLE shipyard_label_mismatches
+    ADD COLUMN IF NOT EXISTS photo_id UUID,
+    ADD COLUMN IF NOT EXISTS recognition_id UUID;
+
+DO $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_constraint
+         WHERE conname = 'shipyard_label_mismatches_photo_id_fkey'
+    ) THEN
+        ALTER TABLE shipyard_label_mismatches
+            ADD CONSTRAINT shipyard_label_mismatches_photo_id_fkey
+            FOREIGN KEY (photo_id) REFERENCES shipyard_photos(photo_id)
+            ON DELETE RESTRICT;
+    END IF;
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_constraint
+         WHERE conname = 'shipyard_label_mismatches_recognition_id_fkey'
+    ) THEN
+        ALTER TABLE shipyard_label_mismatches
+            ADD CONSTRAINT shipyard_label_mismatches_recognition_id_fkey
+            FOREIGN KEY (recognition_id)
+            REFERENCES shipyard_label_recognitions(recognition_id);
+    END IF;
+END $$;
+
+CREATE UNIQUE INDEX IF NOT EXISTS uq_shipyard_label_mismatch_photo
+    ON shipyard_label_mismatches (photo_id)
+    WHERE photo_id IS NOT NULL;
+
+CREATE INDEX IF NOT EXISTS ix_shipyard_label_mismatch_ticket
+    ON shipyard_label_mismatches (ticket_id, created_at);
+
+COMMENT ON COLUMN shipyard_label_mismatches.photo_id IS
+    'D-47：触发错件的吊牌照片；历史行可为 NULL';
+COMMENT ON COLUMN shipyard_label_mismatches.recognition_id IS
+    'D-47：产生本次比对的识别记录';
+COMMENT ON INDEX uq_shipyard_label_mismatch_photo IS
+    'D-47：同一张照片只记一条错件（部分唯一索引）';

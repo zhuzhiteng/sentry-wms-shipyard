@@ -1,0 +1,16 @@
+
+ RUN  v4.1.12 /app
+
+ ✓ src/test/shipyard-acceptance.test.jsx (41 tests) 7769ms
+     ✓ 上传带 warehouse_id、file 与指定 manifest_id，并展示 warnings、匹配入库清单与 OCR 状态  780ms
+     ✓ 修改单个字段后 PATCH 只带该字段，成功后更新详情并退出编辑态  348ms
+     ✓ 修改明细数量后 PATCH 带完整 items，数量为 number  317ms
+     ✓ 422 显示中文错误、保持编辑态并保留输入，不回显后端 message  344ms
+     ✓ 填写修正说明后 PATCH 带上 revision_note  301ms
+     ✓ 关闭并从同一张单重新打开后，迟到的保存响应不覆盖新会话  442ms
+
+ Test Files  1 passed (1)
+      Tests  41 passed (41)
+   Start at  09:58:43
+   Duration  11.18s (transform 917ms, setup 584ms, import 774ms, tests 7.77s, environment 1.59s)
+

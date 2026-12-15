@@ -1,0 +1,26 @@
+B42 验收复核（计划会话独立复跑，2026-12-11）
+============================================
+
+一、范围
+git diff e5aa078..25e930b：`admin/src/pages/ShipyardOutbound.jsx`、两个语言包、
+`shipyard-outbound.test.jsx`；无 api/、无 db/、无 miniprogram/、无共享组件与 App.css。
+
+二、管理端门禁
+Test Files 41 passed (41) / Tests 401 passed (401)，exit 0（基线 41/393，+8，
+既有 44 项断言未改）。
+
+三、构建
+index-C-Sx7FBe.js = 1,125,770 B（基线 1,121,149 B，+4,621 B / +0.41%，与报告一致）；
+index-C-_3DjPE.css = 29,654 B（同 hash）；build exit 0。
+
+四、i18n
+zh=2681 / en=2681，集合差 0；`shipyardOutbound.unload.*` = 19（中英各 19）。
+
+五、契约对拍（对 41）
+- 路径 `POST /shipyard/outbound/orders/<id>/unload`；
+- body **只有** `{reason}`（D-26：不带位置声明与确认字段）；
+- 409 `outbound_order_not_loaded` 与重复撤销均本地化为「该单据当前不是已装车 / 该次装车已被撤销」；
+- 成功后本地把 status 置 `OUTBOUND`、`loading` 置空。
+
+六、结论
+与报告一致，无返工项。

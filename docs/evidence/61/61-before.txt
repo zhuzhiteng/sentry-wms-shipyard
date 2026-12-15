@@ -1,0 +1,23 @@
+B61 修前事实（HEAD = 3a34abd，本批改动前）
+
+生成方式：把 HEAD 的 db/schema.sql 建到一个空库里再查（不是猜，也不是看代码）：
+  $ git show HEAD:db/schema.sql > /tmp/schema_head.sql
+  $ psql $SCRATCH -f /tmp/schema_head.sql        # exit=0
+  $ psql $SCRATCH -t -A -c "select count(*) from information_schema.columns
+       where table_name='shipyard_photos'
+         and column_name in ('purged_at','voided_at','voided_by','void_reason')"
+
+--- 结果 ---
+HEAD schema 建库 exit=0
+新增 4 列数量          : 0      （purged_at / voided_at / voided_by / void_reason 全不存在）
+照片表上的自定义触发器 : 0      （防篡改触发器不存在）
+file_bytes 可空        : NO     （填 NULL 直接被 NOT NULL 拒绝）
+
+--- 端点/依赖/常量（HEAD 源码里直接 grep）---
+api/routes/shipyard/__init__.py 里 photo_governance  : 0
+api/ 里 photos/retention|photos/purge|photos/<id>/verify|photos/<id>/void  : 0
+api/requirements.txt 里 Pillow                       : 0
+api/constants.py 里 SHIPYARD_PHOTO_PURGED/VOIDED      : 0
+
+结论：修前照片只能整行写死（有字节、不可删、不可作废、无保留期），
+本批新增的 35 项用例在 HEAD 代码上 26 红 9 绿（见 61-red-first.txt）。

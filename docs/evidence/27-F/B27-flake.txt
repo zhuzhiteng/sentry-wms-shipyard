@@ -1,0 +1,19 @@
+# B27 门禁抖动探测：既有用例 tokens-scope-checkboxes（与本批无关）
+# 本批共跑 3 次全量（39 文件）：
+
+第 1 次（最终代码前，含 linter 前版本）：1 失败 / 337 通过
+     × renders inbound_resources checkboxes for each resource key 744ms
+ FAIL  src/test/tokens-scope-checkboxes.test.jsx > Tokens create-modal checkbox scope pickers (#159) > renders inbound_resources checkboxes for each resource key
+  Name "×":
+            ×
+ Test Files  1 failed | 38 passed (39)
+      Tests  1 failed | 337 passed (338)
+
+第 2 次（最终代码）：39/338 全绿，exit 0
+第 3 次（证据 B27-test.log）：39/338 全绿，exit 0
+
+单独复跑该文件：12/12 通过，5.7 s
+
+# 结论：既有 flake。本批未改该测试、也未改它被测的 Tokens 页面；
+# 历史比例：03-F 报告 7 次全量挂 2 次、10-F 报告 4 次全量挂 1 次、12-F/17-F/21-F/23-F 各有一次。
+# 复现方法：npx vitest run src/test/tokens-scope-checkboxes.test.jsx（单跑不复现，全量并发下偶发）。

@@ -5,6 +5,45 @@
     <view class="hero-meta">选择待收货票货，逐托拍吊牌并自动识别打印字段。</view>
   </view>
 
+  <view class="summary">
+    <view wx:if="{{summaryUnavailable}}" class="summary-fallback">
+      <view class="summary-fallback-text">汇总暂不可用，清单照常可收货</view>
+      <button
+        class="mini-action mini-action-alt"
+        loading="{{summaryLoading}}"
+        disabled="{{summaryLoading}}"
+        bindtap="loadSummary"
+      >重试</button>
+    </view>
+    <block wx:elif="{{summary}}">
+      <view class="summary-head">
+        <view class="summary-title">未到货汇总</view>
+        <view wx:if="{{summary.as_of}}" class="summary-asof">截至 {{summary.as_of}}</view>
+      </view>
+      <view class="summary-metrics">
+        <view>
+          <view class="label">未到票数</view>
+          <view class="value">{{summary.pending_ticket_count}}</view>
+        </view>
+        <view>
+          <view class="label">未到件数</view>
+          <view class="value">{{summary.pending_quantity}}</view>
+        </view>
+        <view>
+          <view class="label">部分到行数</view>
+          <view class="value">{{summary.partial_line_count}}</view>
+        </view>
+        <view>
+          <view class="label">逾期未到</view>
+          <view class="value {{summary.overdue ? 'summary-overdue' : ''}}">{{summary.overdue_ticket_count}}</view>
+        </view>
+      </view>
+    </block>
+    <view wx:else class="summary-fallback">
+      <view class="summary-fallback-text">正在读取未到货汇总…</view>
+    </view>
+  </view>
+
   <view class="section-title">待收货清单</view>
   <view wx:if="{{loading}}" class="empty">正在读取到货清单…</view>
   <view wx:elif="{{!manifests.length}}" class="empty">当前仓库没有到货清单</view>
@@ -46,6 +85,17 @@
         <view><view class="label">剩余应收</view><view class="value">{{item.remaining_quantity_text}}</view></view>
       </view>
       <view class="pallet-progress">{{item.pallet_progress_text}}</view>
+      <view wx:if="{{item.shortage_label}}" class="shortage-line">
+        <text wx:if="{{item.shortage_quantity_text}}" class="shortage-quantity">缺件 {{item.shortage_quantity_text}} 件</text>
+        <view class="chip {{item.shortage_class}}">{{item.shortage_label}}</view>
+      </view>
+      <button
+        wx:if="{{item.shortage_action}}"
+        class="mini-action mini-action-alt shortage-action"
+        data-id="{{item.ticket_id}}"
+        bindtap="openShortage"
+        disabled="{{shortageBusy || busy}}"
+      >{{item.shortage_action_label}}</button>
       <view class="area">
         <view class="label">指定区域</view>
         <view class="area-value">{{item.location_path_snapshot}}</view>
@@ -84,6 +134,7 @@
         整票数量收满时，全部托盘必须齐套。
       </view>
       <view class="ocr-note">原图用于留证，并上传云端识别吊牌打印字段。</view>
+      <view class="ocr-note">整托放不进指定区域时，点这一行的「这托放别处」选择实际库位；拆到其它库位必须填写差异原因，原票至少留 1 件/1 托。</view>
       <view wx:if="{{submitUncertain}}" class="uncertain-banner">
         上次提交结果未确认。请重试上次收货，系统会复用同一提交编号，不会重复入库。
       </view>
@@ -114,12 +165,30 @@
               <view class="scan-hint">点照片可核对原图</view>
             </view>
           </view>
-          <button
-            class="mini-action"
-            data-suffix="{{item.suffix}}"
-            bindtap="removeScan"
-            disabled="{{submitUncertain}}"
-          >移除</button>
+          <view class="scan-side">
+            <view wx:if="{{item.bin_path}}" class="scan-target">拆到 {{item.bin_path}}</view>
+            <view class="scan-buttons">
+              <button
+                class="mini-action mini-action-alt"
+                data-suffix="{{item.suffix}}"
+                bindtap="openBinPicker"
+                disabled="{{submitUncertain}}"
+              >{{item.bin_path ? '换库位' : '这托放别处'}}</button>
+              <button
+                wx:if="{{item.bin_path}}"
+                class="mini-action"
+                data-suffix="{{item.suffix}}"
+                bindtap="clearBinTarget"
+                disabled="{{submitUncertain}}"
+              >取消</button>
+              <button
+                class="mini-action"
+                data-suffix="{{item.suffix}}"
+                bindtap="removeScan"
+                disabled="{{submitUncertain}}"
+              >移除</button>
+            </view>
+          </view>
         </view>
       </view>
 
@@ -154,6 +223,52 @@
       >
         {{submitUncertain ? '重试上次收货' : '确认整票收货'}}
       </button>
+    </view>
+  </view>
+
+  <view wx:if="{{binPickerVisible}}" class="sheet-mask" bindtap="closeBinPicker">
+    <view class="sheet" catchtap="noop">
+      <view class="sheet-title">选择库位 · 托盘 {{binPickerSuffix}}</view>
+      <view wx:if="{{binsLoading}}" class="empty">正在读取库位…</view>
+      <view wx:elif="{{!bins.length}}" class="empty">当前仓库没有可用库位</view>
+      <scroll-view wx:else scroll-y class="sheet-list">
+        <view
+          wx:for="{{bins}}"
+          wx:key="bin_id"
+          class="sheet-item"
+          data-bin="{{item.bin_id}}"
+          bindtap="chooseBin"
+        >{{item.location_path}}</view>
+      </scroll-view>
+      <button class="button-secondary" bindtap="closeBinPicker">取消</button>
+    </view>
+  </view>
+
+  <view wx:if="{{shortageVisible}}" class="sheet-mask" bindtap="closeShortage">
+    <view class="sheet" catchtap="noop">
+      <view class="sheet-title">{{shortageActionLabel}} · 缺件报送</view>
+      <view class="sheet-subtitle">
+        {{shortageTicket.ticket_no}} · {{shortageTicket.item_name}} · 缺件 {{shortageTicket.shortage_quantity_text}} 件 · 当前{{shortageTicket.shortage_label}}
+      </view>
+      <view class="field">
+        <view class="label">备注（必填，1–500 字）</view>
+        <textarea
+          class="textarea"
+          maxlength="500"
+          value="{{shortageNote}}"
+          bindinput="onShortageNoteInput"
+          placeholder="例如：已微信通知工厂补 1 件"
+          disabled="{{shortageBusy}}"
+        />
+      </view>
+      <view wx:if="{{shortageError}}" class="shortage-error">{{shortageError}}</view>
+      <button
+        class="button-primary"
+        loading="{{shortageBusy}}"
+        disabled="{{shortageBusy}}"
+        bindtap="submitShortage"
+      >提交缺件报送</button>
+      <button class="button-secondary" bindtap="closeShortage" disabled="{{shortageBusy}}">取消</button>
     </view>
   </view>
 </view>

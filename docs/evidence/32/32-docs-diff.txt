@@ -1,0 +1,35 @@
+diff --git a/docs/shipyard/backlog.md b/docs/shipyard/backlog.md
+index 74654fd..da1eb3b 100644
+--- a/docs/shipyard/backlog.md
++++ b/docs/shipyard/backlog.md
+@@ -70,8 +70,8 @@
+ | --- | --- | --- | --- | --- | --- | --- |
+ | C-01 | 票货入账适配 `shipyard_inventory_service` | ☐ 未开始 | — | 收货/出库后 `items` + `lot_number` + `inventory` 与票货账一致；或明确废止该设计并留下决策记录 | 设计见 [技术基座决策 §5](../../handoff/船厂仓储系统_技术基座决策.md)：要求封装该服务、禁止页面直写库存 SQL；实现中该服务不存在，`receipt-api.md` 当前限制承认"尚未同步" | 大；需先定物料编码映射（业务决策） |
+ | C-02 | `ExceptionCase` 异常工作流 | ☐ 未开始 | — | 缺件/缺托/错托/错区/识别冲突可进入 `EXCEPTION` 并被指派、关闭、统计 | 设计列了 `ExceptionCase` 表；实测无该表；各表 `CHECK` 预留了 `EXCEPTION` 状态，但全部船厂代码没有一行写入它 | 大；建议与 B-04 合并设计 |
+-| C-03 | `api/version.py` 版本号过期 | ☐ 未开始 | — | 版本号与基线声明的上游版本一致，或说明分叉版本策略 | `api/version.py` 为 `1.30.0`，`docs/shipyard/baseline.md` 声明基座 v1.37.0 | 小 |
+-| C-04 | 上游安全债清理 | ☐ 未开始 | — | 选定条目修复并有测试/复现说明 | `SECURITY_BACKLOG.md` 中 Medium 项（JWT 存 localStorage、无 CSP/HSTS、无 MFA 等）均未修，属继承债 | 分项评估；不影响船厂主流程 |
++| C-03 | `api/version.py` 版本号过期 | ☑ 已完成 | 2026-12-10 | 版本号与基线声明的上游版本一致，或说明分叉版本策略 | B32：`__version__ = "1.37.0-shipyard.1"`（上游 1.37.0 + 分叉序号），策略写在 [基线 §本仓版本策略](baseline.md)；`BUILD_VERSION` 比对测试仍绿 | 小 |
++| C-04 | 上游安全债清理 | ◐ 部分完成 | 2026-12-10 | 选定条目修复并有测试/复现说明 | B32 逐条核对 11 条：V-007/010/016/020/045/050/051/040 已修复并在 `SECURITY_BACKLOG.md` 补复核行；V-021 部分（通用页仍渲染原文）；V-006/048 仍为接受风险。结论表见 `docs/协作/开发/reports/32-后端-工程清理.md` | 分项评估；不影响船厂主流程 |
+ 
+ ## D. 待核实
+ 
+diff --git a/docs/shipyard/baseline.md b/docs/shipyard/baseline.md
+index 689e585..fc606ea 100644
+--- a/docs/shipyard/baseline.md
++++ b/docs/shipyard/baseline.md
+@@ -14,6 +14,15 @@
+ 船厂业务位于独立 `shipyard` 领域，通用 WMS 的认证、仓库、区域、用户、
+ 审计和基础库存能力仍作为技术基座使用。
+ 
++## 本仓版本策略
++
++本仓 `api/version.py` 的 `__version__` 采用 `上游版本-shipyard.N` 形式
++（当前 `1.37.0-shipyard.1`）：`1.37.0` 是基座上游版本，`-shipyard.N` 是本仓
++在基座之上的改动序号。升级上游时整体换成新的上游版本并把 `N` 归 1；
++本仓自身功能变更只递增 `N`。`api/Dockerfile` 会把这行字符串原样写入
++`BUILD_VERSION`，`api/tests/test_build_version_check.py` 据此比对镜像与代码
++版本，因此**版本号只在 `api/version.py` 一处维护**。
++
+ ## 当前业务闭环
+ 
+ 1. 管理端维护船号、工程号、制作图绑定与区域船号定置。

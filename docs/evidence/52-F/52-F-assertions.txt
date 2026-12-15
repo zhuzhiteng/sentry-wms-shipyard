@@ -1,0 +1,67 @@
+# B52 两个新增断言的原文（admin\src\test\shipyard-outbound.test.jsx）
+
+=== 断言一：line 1588..1620 ===
+ 1588| 
+ 1589|   it('撤销已装车单据显示先撤装车的本地中文，不透传后端原文', async () => {
+ 1590|     mockReverseWorkspace();
+ 1591|     vi.mocked(api.post).mockResolvedValue({
+ 1592|       ok: false,
+ 1593|       status: 409,
+ 1594|       json: () => Promise.resolve({
+ 1595|         error: 'outbound_order_loaded',
+ 1596|         message: 'order already loaded - undo loading first',
+ 1597|         outbound_order_id: 'order-rev',
+ 1598|         outbound_order_no: 'OUT-20261211-000001-AAAAAA',
+ 1599|         status: 'LOADED',
+ 1600|       }),
+ 1601|     });
+ 1602|     await openReverseOrder();
+ 1603| 
+ 1604|     fireEvent.click(screen.getByRole('button', { name: '撤销出库' }));
+ 1605|     fireEvent.change(screen.getByLabelText('撤销原因'), {
+ 1606|       target: { value: '客户取消发货' },
+ 1607|     });
+ 1608|     fireEvent.click(screen.getByRole('button', { name: '确认撤销' }));
+ 1609| 
+ 1610|     expect(
+ 1611|       await screen.findByText('该出库单已装车 → 请先撤销装车再撤销出库。'),
+ 1612|     ).toBeInTheDocument();
+ 1613|     expect(screen.queryByText(/undo loading first/)).toBeNull();
+ 1614|     expect(screen.queryByText(/outbound_order_loaded/)).toBeNull();
+ 1615|     expect(
+ 1616|       screen.getByRole('heading', { name: '撤销出库' }),
+ 1617|     ).toBeInTheDocument();
+ 1618|   });
+ 1619| 
+ 1620|   it('撤销遇到未知错误码仍落到通用文案', async () => {
+
+=== 断言二：line 1619..1647 ===
+ 1619| 
+ 1620|   it('撤销遇到未知错误码仍落到通用文案', async () => {
+ 1621|     mockReverseWorkspace();
+ 1622|     vi.mocked(api.post).mockResolvedValue({
+ 1623|       ok: false,
+ 1624|       status: 409,
+ 1625|       json: () => Promise.resolve({
+ 1626|         error: 'outbound_something_new',
+ 1627|         message: 'unknown conflict',
+ 1628|       }),
+ 1629|     });
+ 1630|     await openReverseOrder();
+ 1631| 
+ 1632|     fireEvent.click(screen.getByRole('button', { name: '撤销出库' }));
+ 1633|     fireEvent.change(screen.getByLabelText('撤销原因'), {
+ 1634|       target: { value: '客户取消发货' },
+ 1635|     });
+ 1636|     fireEvent.click(screen.getByRole('button', { name: '确认撤销' }));
+ 1637| 
+ 1638|     expect(
+ 1639|       await screen.findByText('撤销失败 → 稍后重试。'),
+ 1640|     ).toBeInTheDocument();
+ 1641|     expect(screen.queryByText(/unknown conflict/)).toBeNull();
+ 1642|     expect(screen.queryByText(/outbound_something_new/)).toBeNull();
+ 1643|   });
+ 1644| 
+ 1645|   it('撤销无权限与任务不存在各自显示本地中文', async () => {
+ 1646|     mockReverseWorkspace();
+ 1647|     vi.mocked(api.post).mockResolvedValue({

@@ -1,0 +1,13 @@
+
+ RUN  v4.1.12 /app
+
+ ✓ src/test/shipyard-reports.test.jsx (14 tests) 3334ms
+     ✓ renders the six sections and the receiving cards  854ms
+     ✓ keeps loading while a full page comes back and the response has no total  323ms
+     ✓ shows the navigation entry to managers only  517ms
+
+ Test Files  1 passed (1)
+      Tests  14 passed (14)
+   Start at  11:13:03
+   Duration  7.06s (transform 825ms, setup 601ms, import 750ms, tests 3.33s, environment 1.92s)
+

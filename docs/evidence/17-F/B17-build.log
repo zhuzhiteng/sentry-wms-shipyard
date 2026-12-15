@@ -1,0 +1,16 @@
+
+> admin@1.37.0 build
+> vite build
+
+vite v8.3.5 building client environment for production...
+transforming...
+✓ 120 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.77 kB │ gzip:   0.52 kB
+dist/assets/index-C-_3DjPE.css   29.65 kB │ gzip:   6.18 kB
+dist/assets/index-BnUEfpR4.js   984.34 kB │ gzip: 252.47 kB
+
+[plugin builtin:vite-reporter] 
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application

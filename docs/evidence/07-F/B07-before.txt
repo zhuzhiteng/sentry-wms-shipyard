@@ -1,0 +1,18 @@
+批次 07-F 基线（B06 验收后主干 39826a5）
+继承来源：docs/evidence/06-F/B06-after.txt
+
+管理端基线：Test Files 36 / Tests 219
+构建产物：dist/assets/index-*.js 844,393 B
+语言包：en / zh-CN 各 1,088 key
+
+本批九页「可见英文」基线（git grep -nE '>[A-Z][A-Za-z ]{6,}<' 命中行数）：
+admin/src/pages/TransferOrders.jsx         23
+admin/src/pages/PurchaseOrders.jsx         17
+admin/src/pages/Receiving.jsx              10
+admin/src/pages/RMA.jsx                    11
+admin/src/pages/Backorders.jsx             0
+admin/src/pages/PickingTickets.jsx         3
+admin/src/pages/PickingTicketPrint.jsx     5
+admin/src/pages/PickingBatches.jsx         0
+admin/src/pages/InterWarehouseTransfers.jsx 7
+合计 76 行

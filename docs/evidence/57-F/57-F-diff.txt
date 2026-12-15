@@ -1,0 +1,162 @@
+warning: in the working copy of 'admin/src/i18n/en.json', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'admin/src/i18n/zh-CN.json', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'admin/src/pages/ShipyardInbound.jsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'admin/src/test/shipyard-inbound.test.jsx', LF will be replaced by CRLF the next time Git touches it
+diff --git a/admin/src/i18n/en.json b/admin/src/i18n/en.json
+index caf2b87..31abefc 100644
+--- a/admin/src/i18n/en.json
++++ b/admin/src/i18n/en.json
+@@ -2775,6 +2775,15 @@
+       "PARTIAL": "Partially received",
+       "CLOSED": "Closed",
+       "VOID": "Voided"
++    },
++    "ticketStatus": {
++      "EXPECTED": "Expected",
++      "PARTIAL": "Partially received",
++      "IN_STOCK": "In stock",
++      "ALLOCATED": "Allocated",
++      "OUTBOUND": "Outbound",
++      "CANCELLED": "Cancelled",
++      "EXCEPTION": "Pending disposition"
+     }
+   },
+   "shipyardOutbound": {
+diff --git a/admin/src/i18n/zh-CN.json b/admin/src/i18n/zh-CN.json
+index 686d012..ce93cef 100644
+--- a/admin/src/i18n/zh-CN.json
++++ b/admin/src/i18n/zh-CN.json
+@@ -2775,6 +2775,15 @@
+       "PARTIAL": "部分收货",
+       "CLOSED": "已关闭",
+       "VOID": "已作废"
++    },
++    "ticketStatus": {
++      "EXPECTED": "待到货",
++      "PARTIAL": "部分到货",
++      "IN_STOCK": "在库",
++      "ALLOCATED": "已分配",
++      "OUTBOUND": "已出库",
++      "CANCELLED": "已取消",
++      "EXCEPTION": "待处置"
+     }
+   },
+   "shipyardOutbound": {
+diff --git a/admin/src/pages/ShipyardInbound.jsx b/admin/src/pages/ShipyardInbound.jsx
+index dfbd9d9..a41b32d 100644
+--- a/admin/src/pages/ShipyardInbound.jsx
++++ b/admin/src/pages/ShipyardInbound.jsx
+@@ -42,12 +42,16 @@ function lineIsAbnormal(line) {
+   return line.zone_status === 'MISSING' || line.binding?.status !== 'MATCHED';
+ }
+ 
+-function StatusTag({ value }) {
++// The list and the detail header share one copy space for manifest states; the
++// ticket column needs its own, because a ticket's PARTIAL means "partially
++// arrived", not "partially received". Unknown codes still fall back to the raw
++// value in both spaces.
++function StatusTag({ value, scope = 'status' }) {
+   const { t } = useTranslation();
+   if (!value) return <span>—</span>;
+   return (
+     <span className={`shipyard-status shipyard-status-${String(value).toLowerCase()}`}>
+-      {t(`shipyardInbound.status.${value}`, { defaultValue: value })}
++      {t(`shipyardInbound.${scope}.${value}`, { defaultValue: value })}
+     </span>
+   );
+ }
+@@ -512,7 +516,7 @@ export default function ShipyardInbound() {
+     {
+       key: 'status',
+       label: t('shipyardInbound.tickets.columns.status'),
+-      render: (ticket) => <StatusTag value={ticket.status} />,
++      render: (ticket) => <StatusTag value={ticket.status} scope="ticketStatus" />,
+     },
+     {
+       key: 'shortage_status',
+diff --git a/admin/src/test/shipyard-inbound.test.jsx b/admin/src/test/shipyard-inbound.test.jsx
+index e9dc9cf..37c853c 100644
+--- a/admin/src/test/shipyard-inbound.test.jsx
++++ b/admin/src/test/shipyard-inbound.test.jsx
+@@ -233,6 +233,16 @@ async function openDetail(detail = ticketsPayload, refreshedDetail = detail) {
+   await screen.findByRole('heading', { name: '票货与缺件' });
+ }
+ 
++// The manifest header and the ticket rows read from two separate copy spaces,
++// so a test can set the manifest state and the ticket states independently.
++function ticketDetail(tickets, manifestStatus = 'CONFIRMED') {
++  return {
++    ...ticketsPayload,
++    manifest: { ...ticketsPayload.manifest, status: manifestStatus },
++    tickets,
++  };
++}
++
+ function mockList(manifests = []) {
+   api.get.mockImplementation((path) => {
+     if (path.startsWith('/shipyard/inbound/manifests?')) {
+@@ -420,7 +430,7 @@ describe('ShipyardInbound', () => {
+     expect(screen.getByText('计划')).toBeInTheDocument();
+     expect(screen.getByText('已收')).toBeInTheDocument();
+     expect(screen.getByText('缺件')).toBeInTheDocument();
+-    expect(screen.getByText('在库')).toBeInTheDocument();
++    expect(screen.getByRole('columnheader', { name: '在库' })).toBeInTheDocument();
+     expect(screen.getByText('托盘数')).toBeInTheDocument();
+     expect(screen.getByText('区域 / 库位')).toBeInTheDocument();
+     expect(screen.getByText('票货状态')).toBeInTheDocument();
+@@ -432,6 +442,55 @@ describe('ShipyardInbound', () => {
+     expect(screen.getByText('REPORTED')).toBeInTheDocument();
+   });
+ 
++  // --- Ticket status labels (B57) -------------------------------------------
++  // `ticketsPayload` carries one PARTIAL ticket and one IN_STOCK ticket, so the
++  // detail view already exercises two of the seven ticket states.
++
++  it('票货在库状态显示中文，且页面不出现 IN_STOCK', async () => {
++    await openDetail();
++
++    const row = screen.getByText('T-20261209-002').closest('tr');
++    expect(within(row).getByText('在库')).toBeInTheDocument();
++    expect(screen.queryByText('IN_STOCK')).toBeNull();
++  });
++
++  it('票货待到货/已分配/已出库/已取消/待处置各自显示中文', async () => {
++    const base = ticketsPayload.tickets[0];
++    await openDetail(ticketDetail([
++      { ...base, ticket_id: 't-expected', ticket_no: 'T-EXPECTED', status: 'EXPECTED' },
++      { ...base, ticket_id: 't-allocated', ticket_no: 'T-ALLOCATED', status: 'ALLOCATED' },
++      { ...base, ticket_id: 't-outbound', ticket_no: 'T-OUTBOUND', status: 'OUTBOUND' },
++      { ...base, ticket_id: 't-cancelled', ticket_no: 'T-CANCELLED', status: 'CANCELLED' },
++      { ...base, ticket_id: 't-exception', ticket_no: 'T-EXCEPTION', status: 'EXCEPTION' },
++    ]));
++
++    expect(screen.getByText('待到货')).toBeInTheDocument();
++    expect(screen.getByText('已分配')).toBeInTheDocument();
++    expect(screen.getByText('已出库')).toBeInTheDocument();
++    expect(screen.getByText('已取消')).toBeInTheDocument();
++    expect(screen.getByText('待处置')).toBeInTheDocument();
++    expect(screen.queryByText('EXPECTED')).toBeNull();
++    expect(screen.queryByText('ALLOCATED')).toBeNull();
++    expect(screen.queryByText('OUTBOUND')).toBeNull();
++    expect(screen.queryByText('CANCELLED')).toBeNull();
++    expect(screen.queryByText('EXCEPTION')).toBeNull();
++  });
++
++  it('PARTIAL 在票货列显示部分到货，入库单抬头仍显示部分收货', async () => {
++    await openDetail(ticketDetail([ticketsPayload.tickets[0]], 'PARTIAL'));
++
++    expect(screen.getByText('部分到货')).toBeInTheDocument();
++    expect(screen.getByText('部分收货')).toBeInTheDocument();
++  });
++
++  it('未知票货状态仍回退显示原始码', async () => {
++    await openDetail(ticketDetail([
++      { ...ticketsPayload.tickets[0], status: 'PENDING_REVIEW' },
++    ]));
++
++    expect(screen.getByText('PENDING_REVIEW')).toBeInTheDocument();
++  });
++
+   it('有缺件的票货显示报送按钮并打开弹窗', async () => {
+     await openDetail();
+ 

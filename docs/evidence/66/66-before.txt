@@ -1,0 +1,24 @@
+# B66 改动前记录
+HEAD: 17f820833cc3262c61a7abafe1730a43e4732216
+HEAD~1: 17f8208 docs(evidence): 记录 B65 签收记录展示验证（B65）
+baseline: 后端 3397 passed / 59 skipped；船厂 379 passed；迁移最新 105（见任务书 66 第 6、25 行）
+改动文件（本批）:
+ M api/constants.py
+ M api/routes/shipyard/__init__.py
+ M api/routes/shipyard/receipt_exceptions.py
+ M api/schemas/shipyard.py
+ M api/schemas/zones.py
+ M api/services/shipyard/errors.py
+ M api/services/shipyard/inventory_query_service.py
+ M api/services/shipyard/receipt_exception_service.py
+ M db/schema.sql
+?? api/routes/shipyard/quarantine.py
+?? api/services/shipyard/quarantine_service.py
+?? api/tests/shipyard/test_quarantine.py
+?? db/migrations/106_shipyard_quarantine.sql
+db/migrations 最新 5 个:
+102_shipyard_outbound_returns.sql
+103_shipyard_ticket_active_task.sql
+104_shipyard_photo_governance.sql
+105_shipyard_outbound_handovers.sql
+106_shipyard_quarantine.sql

@@ -1,0 +1,217 @@
+== ticket before
+PARTIAL|5.000
+
+== task PENDING (not yet outbound)
+
+== POST reverse (PENDING) -> expect 409 outbound_task_not_outbound -> 409
+{
+  "error": "outbound_task_not_outbound",
+  "message": "只有已出库的任务可以撤销",
+  "status": "PENDING",
+  "task_id": "3a9918ca-1541-411e-bc18-9282b8daf730",
+  "task_no": "LIVE-B26-TASK-A"
+}
+
+== POST reverse -> expect 200 -> 200
+{
+  "reversal": {
+    "created_at": "2026-12-10T06:01:06.960182+00:00",
+    "note": null,
+    "outbound_order_id": "f00e2c87-3098-40fd-9258-46db92e5caca",
+    "outbound_order_no": "LIVE-B26-ORD-A",
+    "pending_days": 0,
+    "planned_quantity": "5.000",
+    "reason": "现场撤回",
+    "resolved_at": null,
+    "resolved_by": null,
+    "reversal_id": "bcef07d5-563f-46fc-b348-1c07a853aab4",
+    "reversed_by": "demo_shipyard_manager",
+    "status": "ACTIVE",
+    "task_id": "3a9918ca-1541-411e-bc18-9282b8daf730",
+    "task_no": "LIVE-B26-TASK-A",
+    "ticket_id": "ebf40d7a-011b-4abc-8367-31bcb21eb7e7",
+    "ticket_no": "SY-20261209-4E33A37AA897",
+    "warehouse_id": 1
+  },
+  "task": {
+    "status": "REVERSED",
+    "task_id": "3a9918ca-1541-411e-bc18-9282b8daf730",
+    "task_no": "LIVE-B26-TASK-A"
+  }
+}
+
+== POST reverse again -> expect 409 outbound_reversal_exists -> 409
+{
+  "error": "outbound_reversal_exists",
+  "message": "该出库任务已经撤销过，不能重复撤销",
+  "reversal_id": "bcef07d5-563f-46fc-b348-1c07a853aab4",
+  "status": "ACTIVE",
+  "task_id": "3a9918ca-1541-411e-bc18-9282b8daf730"
+}
+
+== GET reversals?status=ACTIVE -> expect 200 -> 200
+{
+  "items": [
+    {
+      "created_at": "2026-12-10T06:01:06.960182+00:00",
+      "note": null,
+      "outbound_order_id": "f00e2c87-3098-40fd-9258-46db92e5caca",
+      "outbound_order_no": "LIVE-B26-ORD-A",
+      "pending_days": 0,
+      "planned_quantity": "5.000",
+      "reason": "现场撤回",
+      "resolved_at": null,
+      "resolved_by": null,
+      "reversal_id": "bcef07d5-563f-46fc-b348-1c07a853aab4",
+      "reversed_by": "demo_shipyard_manager",
+      "status": "ACTIVE",
+      "task_id": "3a9918ca-1541-411e-bc18-9282b8daf730",
+      "task_no": "LIVE-B26-TASK-A",
+      "ticket_id": "ebf40d7a-011b-4abc-8367-31bcb21eb7e7",
+      "ticket_no": "SY-20261209-4E33A37AA897",
+      "warehouse_id": 1
+    }
+  ],
+  "total": 1
+}
+
+== GET reversals?status=LOST -> expect 400 invalid_status -> 400
+{
+  "error": "invalid_status",
+  "message": "status must be ACTIVE, RESTOCKED or RETURNED"
+}
+
+== POST restock -> expect 200 -> 200
+{
+  "reversal": {
+    "created_at": "2026-12-10T06:01:06.960182+00:00",
+    "note": "重新上架",
+    "outbound_order_id": "f00e2c87-3098-40fd-9258-46db92e5caca",
+    "outbound_order_no": "LIVE-B26-ORD-A",
+    "pending_days": null,
+    "planned_quantity": "5.000",
+    "reason": "现场撤回",
+    "resolved_at": "2026-12-10T06:01:07.047605+00:00",
+    "resolved_by": "demo_shipyard_manager",
+    "reversal_id": "bcef07d5-563f-46fc-b348-1c07a853aab4",
+    "reversed_by": "demo_shipyard_manager",
+    "status": "RESTOCKED",
+    "task_id": "3a9918ca-1541-411e-bc18-9282b8daf730",
+    "task_no": "LIVE-B26-TASK-A",
+    "ticket_id": "ebf40d7a-011b-4abc-8367-31bcb21eb7e7",
+    "ticket_no": "SY-20261209-4E33A37AA897",
+    "warehouse_id": 1
+  },
+  "ticket": {
+    "on_hand_quantity": "5.000",
+    "status": "IN_STOCK",
+    "ticket_id": "ebf40d7a-011b-4abc-8367-31bcb21eb7e7",
+    "ticket_no": "SY-20261209-4E33A37AA897"
+  }
+}
+
+== POST restock again -> expect 409 reversal_not_active -> 409
+{
+  "error": "reversal_not_active",
+  "message": "撤销单已经处置，不能重复处置",
+  "reversal_id": "bcef07d5-563f-46fc-b348-1c07a853aab4",
+  "status": "RESTOCKED"
+}
+
+== ticket after restock
+IN_STOCK|5.000
+
+== POST reverse (second task) -> expect 200 -> 200
+{
+  "reversal": {
+    "created_at": "2026-12-10T06:01:07.934249+00:00",
+    "note": null,
+    "outbound_order_id": "b9f7b5ab-9dc8-4a37-9fc3-2f884163b9a7",
+    "outbound_order_no": "LIVE-B26-ORD-B",
+    "pending_days": 0,
+    "planned_quantity": "5.000",
+    "reason": "退回客户",
+    "resolved_at": null,
+    "resolved_by": null,
+    "reversal_id": "b732ec3d-1078-4fd6-9407-86ca113c6f63",
+    "reversed_by": "demo_shipyard_manager",
+    "status": "ACTIVE",
+    "task_id": "a0817934-a319-49a8-8078-bdca7423452e",
+    "task_no": "LIVE-B26-TASK-B",
+    "ticket_id": "ebf40d7a-011b-4abc-8367-31bcb21eb7e7",
+    "ticket_no": "SY-20261209-4E33A37AA897",
+    "warehouse_id": 1
+  },
+  "task": {
+    "status": "REVERSED",
+    "task_id": "a0817934-a319-49a8-8078-bdca7423452e",
+    "task_no": "LIVE-B26-TASK-B"
+  }
+}
+
+== POST return -> expect 200 -> 200
+{
+  "reversal": {
+    "created_at": "2026-12-10T06:01:07.934249+00:00",
+    "note": "客户自提",
+    "outbound_order_id": "b9f7b5ab-9dc8-4a37-9fc3-2f884163b9a7",
+    "outbound_order_no": "LIVE-B26-ORD-B",
+    "pending_days": null,
+    "planned_quantity": "5.000",
+    "reason": "退回客户",
+    "resolved_at": "2026-12-10T06:01:07.956813+00:00",
+    "resolved_by": "demo_shipyard_manager",
+    "reversal_id": "b732ec3d-1078-4fd6-9407-86ca113c6f63",
+    "reversed_by": "demo_shipyard_manager",
+    "status": "RETURNED",
+    "task_id": "a0817934-a319-49a8-8078-bdca7423452e",
+    "task_no": "LIVE-B26-TASK-B",
+    "ticket_id": "ebf40d7a-011b-4abc-8367-31bcb21eb7e7",
+    "ticket_no": "SY-20261209-4E33A37AA897",
+    "warehouse_id": 1
+  },
+  "ticket": {
+    "on_hand_quantity": "0.000",
+    "status": "CANCELLED",
+    "ticket_id": "ebf40d7a-011b-4abc-8367-31bcb21eb7e7",
+    "ticket_no": "SY-20261209-4E33A37AA897"
+  }
+}
+
+== GET reversals?status=RETURNED -> expect 200 -> 200
+{
+  "items": [
+    {
+      "created_at": "2026-12-10T06:01:07.934249+00:00",
+      "note": "客户自提",
+      "outbound_order_id": "b9f7b5ab-9dc8-4a37-9fc3-2f884163b9a7",
+      "outbound_order_no": "LIVE-B26-ORD-B",
+      "pending_days": null,
+      "planned_quantity": "5.000",
+      "reason": "退回客户",
+      "resolved_at": "2026-12-10T06:01:07.956813+00:00",
+      "resolved_by": "demo_shipyard_manager",
+      "reversal_id": "b732ec3d-1078-4fd6-9407-86ca113c6f63",
+      "reversed_by": "demo_shipyard_manager",
+      "status": "RETURNED",
+      "task_id": "a0817934-a319-49a8-8078-bdca7423452e",
+      "task_no": "LIVE-B26-TASK-B",
+      "ticket_id": "ebf40d7a-011b-4abc-8367-31bcb21eb7e7",
+      "ticket_no": "SY-20261209-4E33A37AA897",
+      "warehouse_id": 1
+    }
+  ],
+  "total": 1
+}
+
+== ticket after return
+CANCELLED|0.000
+
+== dev DB after cleanup
+reversals|0
+tasks|0
+orders|3
+fixture ledger|0
+ticket|PARTIAL
+
+audit rows left (append-only): 4

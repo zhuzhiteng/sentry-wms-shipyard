@@ -1,0 +1,51 @@
+# B14 交付前基线（批次 14-F / 照片证据查看 + 出库清单作废）
+
+采集时间：2026-12-09 16:22（Asia/Shanghai）｜分支 `wang`｜基线 `80e1697`（B12 已推送）
+
+## 1. 基线数字（B12 交付值，用于本批对比）
+
+```
+管理端测试   38 文件 / 252 项
+语言包       en 2033 leaf / zh-CN 2033 leaf
+构建产物     JS 957,994 B（gzip 247.23 kB） / CSS 28,789 B
+```
+
+## 2. 相关代码现状（带 文件:行号）
+
+```
+照片下载端点（Cookie 认证，可直接 <img src>）
+  api/routes/shipyard/receipts.py:122      GET /photos/<uuid:photo_id>
+
+清单详情的票货照片契约（B13 交付，本批开始时尚未合并）
+  admin 侧：ShipyardInbound.jsx 票货表只有缺件列，没有照片列
+  后端：api/services/shipyard/manifest_service.py:241-267（B13 后）
+        GET 详情 → tickets[].photos[]，元素
+        photo_id / photo_kind / tag_suffix / file_name / content_type /
+        file_size / uploaded_by / created_at
+
+出库清单作废端点
+  api/routes/shipyard/formal_outbound.py:209
+  api/services/shipyard/outbound_manifest_service.py:1197-1211
+  仅 PARSED 可作废；409 outbound_manifest_state_conflict / 404 outbound_manifest_not_found
+
+管理端出库页现状（无作废入口）
+  admin/src/pages/ShipyardOutbound.jsx:353-405   手工表格，行内只有「查看」「出库任务」
+  admin/src/pages/ShipyardOutbound.jsx:80-111    refreshFormalWorkspace() 可复用
+```
+
+## 3. 复现方式
+
+```powershell
+git log --oneline -1          # 80e1697
+git status --porcelain        # 仅另一会话的 M docs/shipyard/backlog.md
+
+# 基线测试（此命令在基线提交上执行即得 38 文件 / 252 项）
+docker run --rm -v "${PWD}\admin:/app" -v "sentry-admin-node-modules:/app/node_modules" `
+  -w /app -e CI=1 node:20-alpine sh -c "npm test"
+```
+
+## 4. 批次期间的上游变化
+
+B13（清单照片索引）在本批实施途中合并：`e5735ed` + `5a338fe`。字段名与本批前端读取的
+`tickets[].photos[]` 完全一致（已逐字段核对 `manifest_service.py:241-267`），因此本批交付时
+照片数据已可直接联调；测试仍按任务书要求使用 mock。

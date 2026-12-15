@@ -1,0 +1,27 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.18, pytest-9.0.3, pluggy-1.7.0 -- /usr/local/bin/python
+cachedir: .pytest_cache
+rootdir: /app
+plugins: cov-7.1.0
+collecting ... collected 18 items
+
+tests/shipyard/test_ticket_moves.py::test_bin_list_is_warehouse_scoped_and_hides_inactive_bins PASSED [  5%]
+tests/shipyard/test_ticket_moves.py::test_move_updates_location_writes_move_row_and_audit PASSED [ 11%]
+tests/shipyard/test_ticket_moves.py::test_move_to_the_same_bin_is_a_noop PASSED [ 16%]
+tests/shipyard/test_ticket_moves.py::test_move_rejects_ticket_status_that_is_not_on_hand[EXPECTED] PASSED [ 22%]
+tests/shipyard/test_ticket_moves.py::test_move_rejects_ticket_status_that_is_not_on_hand[OUTBOUND] PASSED [ 27%]
+tests/shipyard/test_ticket_moves.py::test_move_rejects_ticket_status_that_is_not_on_hand[ALLOCATED] PASSED [ 33%]
+tests/shipyard/test_ticket_moves.py::test_move_rejects_foreign_inactive_or_unknown_bin PASSED [ 38%]
+tests/shipyard/test_ticket_moves.py::test_move_validates_bin_and_reason[body0] PASSED [ 44%]
+tests/shipyard/test_ticket_moves.py::test_move_validates_bin_and_reason[body1] PASSED [ 50%]
+tests/shipyard/test_ticket_moves.py::test_move_validates_bin_and_reason[body2] PASSED [ 55%]
+tests/shipyard/test_ticket_moves.py::test_move_validates_bin_and_reason[body3] PASSED [ 61%]
+tests/shipyard/test_ticket_moves.py::test_move_validates_bin_and_reason[body4] PASSED [ 66%]
+tests/shipyard/test_ticket_moves.py::test_move_validates_bin_and_reason[body5] PASSED [ 72%]
+tests/shipyard/test_ticket_moves.py::test_move_validates_bin_and_reason[body6] PASSED [ 77%]
+tests/shipyard/test_ticket_moves.py::test_move_history_is_newest_first PASSED [ 83%]
+tests/shipyard/test_ticket_moves.py::test_move_is_scoped_to_the_ticket_warehouse_and_role PASSED [ 88%]
+tests/test_092_shipyard_ticket_moves_migration.py::test_ticket_move_table_columns_and_migration_is_idempotent PASSED [ 94%]
+tests/test_092_shipyard_ticket_moves_migration.py::test_schema_sql_declares_the_same_table_and_indexes PASSED [100%]
+
+============================== 18 passed in 8.14s ==============================

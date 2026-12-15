@@ -1,0 +1,45 @@
+zh-CN: 2810 -> 2830 (+20), removed 0
+en: 2810 -> 2830 (+20), removed 0
+zh-CN added keys (20):
+  shipyardInventory.split.action
+  shipyardInventory.split.title
+  shipyardInventory.split.note
+  shipyardInventory.split.palletsTitle
+  shipyardInventory.split.selectPallet
+  shipyardInventory.split.reason
+  shipyardInventory.split.reasonPlaceholder
+  shipyardInventory.split.submit
+  shipyardInventory.split.submitting
+  shipyardInventory.split.success
+  shipyardInventory.split.emptyPallets
+  shipyardInventory.split.errors.selectionRequired
+  shipyardInventory.split.errors.selectionAll
+  shipyardInventory.split.errors.reasonRequired
+  shipyardInventory.split.errors.reasonTooLong
+  shipyardInventory.split.errors.selectionInvalid
+  shipyardInventory.split.errors.stateConflict
+  shipyardInventory.split.errors.notFound
+  shipyardInventory.split.errors.forbidden
+  shipyardInventory.split.errors.generic
+en added keys (20):
+  shipyardInventory.split.action
+  shipyardInventory.split.title
+  shipyardInventory.split.note
+  shipyardInventory.split.palletsTitle
+  shipyardInventory.split.selectPallet
+  shipyardInventory.split.reason
+  shipyardInventory.split.reasonPlaceholder
+  shipyardInventory.split.submit
+  shipyardInventory.split.submitting
+  shipyardInventory.split.success
+  shipyardInventory.split.emptyPallets
+  shipyardInventory.split.errors.selectionRequired
+  shipyardInventory.split.errors.selectionAll
+  shipyardInventory.split.errors.reasonRequired
+  shipyardInventory.split.errors.reasonTooLong
+  shipyardInventory.split.errors.selectionInvalid
+  shipyardInventory.split.errors.stateConflict
+  shipyardInventory.split.errors.notFound
+  shipyardInventory.split.errors.forbidden
+  shipyardInventory.split.errors.generic
+current parity: zhOnly 0, enOnly 0

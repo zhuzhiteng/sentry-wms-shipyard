@@ -1,46 +1,11 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const path = require('node:path');
-
-function installMock(relativePath, exports) {
-  const modulePath = require.resolve(path.resolve(__dirname, '..', relativePath));
-  require.cache[modulePath] = {
-    id: modulePath,
-    filename: modulePath,
-    loaded: true,
-    exports,
-  };
-}
-
-function loadPage(relativePath) {
-  let definition;
-  global.Page = (config) => {
-    definition = config;
-  };
-  const pagePath = require.resolve(path.resolve(__dirname, '..', relativePath));
-  delete require.cache[pagePath];
-  require(pagePath);
-  return definition;
-}
-
-function instantiate(definition) {
-  const page = {
-    ...definition,
-    data: JSON.parse(JSON.stringify(definition.data)),
-    setData(patch) {
-      this.data = { ...this.data, ...patch };
-    },
-  };
-  return page;
-}
-
-function installMemoryStorage(wx) {
-  const values = new Map();
-  wx.getStorageSync = (key) => values.get(key);
-  wx.setStorageSync = (key, value) => values.set(key, value);
-  wx.removeStorageSync = (key) => values.delete(key);
-  return values;
-}
+const {
+  installMemoryStorage,
+  installMock,
+  instantiate,
+  loadPage,
+} = require('./page-harness');
 
 test('receiving captures once and uses OCR without scanning a QR code', async () => {
   const uploads = [];
@@ -1089,4 +1054,303 @@ test('loading restores the uncertain state from its persisted key', async () => 
   await page.openOrder('order-1');
 
   assert.equal(page.data.loadingUncertain, true);
+});
+
+function splitScan(suffix, binId, binPath) {
+  const scan = {
+    suffix,
+    recognition: { recognition_id: `recognition-${suffix}` },
+    photo: { photo_id: `photo-${suffix}` },
+  };
+  if (binId) {
+    scan.bin_id = binId;
+    scan.bin_path = binPath;
+  }
+  return scan;
+}
+
+function receivingFixture({
+  scans,
+  quantity,
+  reason,
+  ticket,
+  bins = [],
+  postResult,
+  postError,
+}) {
+  const session = { user: { username: 'receiver' }, warehouseId: 1 };
+  const requests = [];
+  const modals = [];
+  const toasts = [];
+  installMock('utils/session.js', { requireSession: () => session });
+  installMock('utils/request.js', {
+    request: async (options) => {
+      requests.push(options);
+      if (options.path.startsWith('/shipyard/inbound/receiving-bins')) {
+        return { bins };
+      }
+      if (options.method === 'POST') {
+        if (postError) throw postError;
+        return {
+          ticket: { item_name: '船用支架', received_quantity: '2.000' },
+          receipt: {
+            location_path_snapshot: 'A 区 / A1',
+            received_quantity: '2.000',
+          },
+          splits: [],
+          ...(postResult || {}),
+        };
+      }
+      return { manifests: [], tickets: [] };
+    },
+    upload: async () => ({}),
+  });
+  global.wx = {
+    showToast: (options) => toasts.push(options),
+    showModal: (options) => modals.push(options),
+    navigateBack: () => {},
+  };
+  installMemoryStorage(global.wx);
+
+  const page = instantiate(loadPage('pages/receive/index.js'));
+  page.data.session = session;
+  page.data.warehouseId = 1;
+  page.draftScope = 'receipt:receiver:1';
+  page.data.selectedManifestId = 'manifest-1';
+  page.data.selectedTicket = {
+    ticket_id: 'ticket-1',
+    declared_quantity: '4.000',
+    received_quantity: '0.000',
+    expected_pallet_count: 2,
+    pallet_count: 0,
+    ...(ticket || {}),
+  };
+  page.data.scans = scans;
+  page.data.quantity = quantity;
+  page.data.differenceReason = reason;
+  return {
+    page, requests, modals, toasts,
+  };
+}
+
+test('receiving sends no splits key when every pallet stays in its bin', async () => {
+  const { page, requests } = receivingFixture({
+    scans: [splitScan('1-1')],
+    quantity: '2',
+    reason: '少 2 件，余货明天补到',
+  });
+
+  await page.confirmReceipt();
+
+  assert.equal(requests.length, 1);
+  assert.deepEqual(Object.keys(requests[0].data), [
+    'idempotency_key',
+    'received_quantity',
+    'client_device_id',
+    'pallets',
+    'difference_reason',
+  ]);
+});
+
+test('receiving merges pallets moved to the same bin into one split group', async () => {
+  const { page, requests } = receivingFixture({
+    scans: [
+      splitScan('1-1', 7, 'B 区 / B1'),
+      splitScan('1-2', 7, 'B 区 / B1'),
+    ],
+    quantity: '2',
+    reason: 'B 区放不下',
+  });
+
+  await page.confirmReceipt();
+
+  assert.deepEqual(requests[0].data.splits, [{
+    bin_id: 7,
+    tag_suffixes: ['1-1', '1-2'],
+    reason: 'B 区放不下',
+  }]);
+});
+
+test('receiving sends one split group per target bin', async () => {
+  const { page, requests } = receivingFixture({
+    scans: [
+      splitScan('1-1', 7, 'B 区 / B1'),
+      splitScan('1-2', 9, 'C 区 / C1'),
+    ],
+    quantity: '2',
+    reason: '两个库位各放一托',
+  });
+
+  await page.confirmReceipt();
+
+  assert.deepEqual(requests[0].data.splits, [
+    { bin_id: 7, tag_suffixes: ['1-1'], reason: '两个库位各放一托' },
+    { bin_id: 9, tag_suffixes: ['1-2'], reason: '两个库位各放一托' },
+  ]);
+});
+
+test('receiving blocks a split without a reason before touching the API', async () => {
+  const { page, requests, modals } = receivingFixture({
+    scans: [splitScan('1-1', 7, 'B 区 / B1')],
+    quantity: '4',
+    reason: '',
+    ticket: { declared_quantity: '4.000', expected_pallet_count: 1 },
+  });
+
+  await page.confirmReceipt();
+
+  assert.equal(requests.length, 0);
+  assert.equal(modals.length, 1);
+  assert.match(modals[0].content, /差异原因/);
+});
+
+test('receiving refuses more than five target bins', async () => {
+  const scans = ['1-1', '1-2', '1-3', '1-4', '1-5', '1-6'].map(
+    (suffix, index) => splitScan(suffix, index + 1, `库位 ${index + 1}`),
+  );
+  const { page, requests, modals } = receivingFixture({
+    scans,
+    quantity: '6',
+    reason: '六个库位',
+    ticket: { declared_quantity: '6.000', expected_pallet_count: 6 },
+  });
+
+  await page.confirmReceipt();
+
+  assert.equal(requests.length, 0);
+  assert.match(modals[0].content, /一次最多拆 5 个库位，请分批收货/);
+});
+
+test('receiving success text counts the pallets moved to other bins', async () => {
+  const { page, modals } = receivingFixture({
+    scans: [splitScan('1-1', 7, 'B 区 / B1')],
+    quantity: '2',
+    reason: 'B 区放不下',
+    postResult: {
+      splits: [{ quantity: '1.000', bin_code: 'B1' }],
+    },
+  });
+
+  await page.confirmReceipt();
+
+  assert.equal(modals[0].title, '收货已完成');
+  assert.match(modals[0].content, /本次共收 3 件，其中拆到别处 1 件（1 个库位）/);
+});
+
+test('receiving explains an emptied source ticket in its own words', async () => {
+  const error = new Error('本次实收全部被拆走，原票必须保留本次收货数量');
+  error.statusCode = 422;
+  error.code = 'ticket_split_would_empty_source';
+  const { page, modals } = receivingFixture({
+    scans: [splitScan('1-1', 7, 'B 区 / B1')],
+    quantity: '2',
+    reason: 'B 区放不下',
+    postError: error,
+  });
+
+  await page.confirmReceipt();
+
+  assert.equal(modals[0].title, '拆票未通过');
+  assert.equal(modals[0].content, '原票不能全部拆走，请留至少 1 件/1 托');
+  const workflow = require('../utils/workflow');
+  assert.equal(
+    workflow.readDraft(page.draftScope).split_targets[0].bin_id,
+    7,
+  );
+});
+
+test('receiving never shows backend split validation text', async () => {
+  const error = new Error('拆票目标库位不存在或不属于当前仓库');
+  error.statusCode = 422;
+  error.code = 'pallet_validation_failed';
+  const { page, modals } = receivingFixture({
+    scans: [splitScan('1-1', 7, 'B 区 / B1')],
+    quantity: '2',
+    reason: 'B 区放不下',
+    postError: error,
+  });
+
+  await page.confirmReceipt();
+
+  assert.equal(modals[0].content, '拆票信息有误，请检查勾选的托盘与库位');
+  assert.doesNotMatch(modals[0].content, /不属于当前仓库/);
+});
+
+test('receiving picks a target bin from the inbound receiving bins', async () => {
+  const { page, requests } = receivingFixture({
+    scans: [splitScan('1-1')],
+    quantity: '2',
+    reason: '少 2 件',
+    bins: [
+      {
+        bin_id: 7,
+        bin_code: 'B1',
+        zone_code: 'B 区',
+        location_path: 'B 区 / B1',
+      },
+      {
+        bin_id: 9,
+        bin_code: 'C1',
+        zone_code: 'C 区',
+        location_path: 'C 区 / C1',
+      },
+    ],
+  });
+
+  await page.openBinPicker({ currentTarget: { dataset: { suffix: '1-1' } } });
+
+  assert.equal(
+    requests[0].path,
+    '/shipyard/inbound/receiving-bins?warehouse_id=1',
+  );
+  assert.deepEqual(page.data.bins.map((item) => item.bin_id), [7, 9]);
+
+  page.chooseBin({ currentTarget: { dataset: { bin: 7 } } });
+
+  assert.equal(page.data.scans[0].bin_id, 7);
+  assert.equal(page.data.scans[0].bin_path, 'B 区 / B1');
+  assert.equal(page.data.binPickerVisible, false);
+
+  const workflow = require('../utils/workflow');
+  assert.deepEqual(workflow.readDraft(page.draftScope).split_targets, [{
+    suffix: '1-1',
+    bin_id: 7,
+    bin_path: 'B 区 / B1',
+  }]);
+
+  page.clearBinTarget({ currentTarget: { dataset: { suffix: '1-1' } } });
+
+  assert.equal('bin_id' in page.data.scans[0], false);
+  assert.equal(workflow.readDraft(page.draftScope).split_targets.length, 0);
+});
+
+test('receiving restores split targets with the rest of its draft', async () => {
+  const { page } = receivingFixture({
+    scans: [],
+    quantity: '2',
+    reason: 'B 区放不下',
+    ticket: { status: 'EXPECTED' },
+  });
+  const workflow = require('../utils/workflow');
+  workflow.writeDraft('receipt:receiver:1', {
+    manifest_id: 'manifest-1',
+    ticket_id: 'ticket-1',
+    scans: [splitScan('1-1')],
+    split_targets: [{ suffix: '1-1', bin_id: 7, bin_path: 'B 区 / B1' }],
+    quantity: '2',
+    difference_reason: 'B 区放不下',
+    submit_uncertain: false,
+    submission_pending: false,
+  });
+  page.openManifest = async () => {
+    page.data.selectedManifest = {
+      tickets: [page.data.selectedTicket],
+    };
+    return true;
+  };
+
+  await page.restoreDraft(workflow.readDraft('receipt:receiver:1'));
+
+  assert.equal(page.data.scans[0].bin_id, 7);
+  assert.equal(page.data.scans[0].bin_path, 'B 区 / B1');
 });

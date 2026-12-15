@@ -1,0 +1,26 @@
+# B10 偶发失败探测（tokens-scope-checkboxes.test.jsx，非本批文件）
+
+## 现象
+2026-12-09 15:10 全量 `npm test`（docker node:20-alpine，CI=1）出现 1 条失败：
+```
+FAIL src/test/tokens-scope-checkboxes.test.jsx > Tokens create-modal checkbox scope pickers (#159)
+      > renders inbound_resources checkboxes for each resource key
+TestingLibraryElementError: Unable to find an accessible element with the role "checkbox" and name `/sales_orders/`
+Test Files  1 failed | 36 passed (37)
+Tests  1 failed | 230 passed (231)
+```
+
+## 探测
+1. 单独跑该文件 6 轮（docker，同一卷）：**pass=6 fail=0**
+2. 全量 `npm test` 连跑 2 轮：**2/2 全绿（37 文件 / 231 项）**
+3. 本会话 4 次全量中仅 1 次失败 → 约 1/4，且只在并发负载下出现
+
+## 结论
+本批未改 `tokens-scope-checkboxes.test.jsx`、`Tokens.jsx` 或任何与令牌作用域相关的文件（`git status` 可证）；
+台账 03 行已记录「既有 token 套件偶发」。判为既有偶发，不计入本批回归。
+
+## 复现命令
+```
+docker run --rm -v "${PWD}\admin:/app" -v "sentry-admin-node-modules:/app/node_modules" -w /app -e CI=1 \
+  node:20-alpine sh -c "npx vitest run src/test/tokens-scope-checkboxes.test.jsx"
+```

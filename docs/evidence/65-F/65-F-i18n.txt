@@ -1,0 +1,29 @@
+admin/src/i18n/zh-CN.json keys: 2764
+admin/src/i18n/en.json    keys: 2764
+key set diff (zh vs en): none
+
+new namespace shipyardOutbound.handover.* (12 keys each side):
+  zh shipyardOutbound.handover.none                 = 未登记签收
+  en shipyardOutbound.handover.none                 = No signature recorded
+  zh shipyardOutbound.handover.summary              = 已签收：{{receivedBy}} · {{receivedAt}}
+  en shipyardOutbound.handover.summary              = Signed for: {{receivedBy}} · {{receivedAt}}
+  zh shipyardOutbound.handover.recordsTitle         = 签收记录
+  en shipyardOutbound.handover.recordsTitle         = Signatures
+  zh shipyardOutbound.handover.readOnlyNote         = 签收由现场在小程序登记，管理端只读。
+  en shipyardOutbound.handover.readOnlyNote         = Signatures are recorded on site in the mini program; this page is read-only.
+  zh shipyardOutbound.handover.columns.receivedBy   = 签收人
+  en shipyardOutbound.handover.columns.receivedBy   = Signed by
+  zh shipyardOutbound.handover.columns.receivedAt   = 签收时间
+  en shipyardOutbound.handover.columns.receivedAt   = Signed at
+  zh shipyardOutbound.handover.columns.note         = 备注
+  en shipyardOutbound.handover.columns.note         = Note
+  zh shipyardOutbound.handover.columns.photo        = 回单照片
+  en shipyardOutbound.handover.columns.photo        = Receipt photo
+  zh shipyardOutbound.handover.photoView            = 查看
+  en shipyardOutbound.handover.photoView            = View
+  zh shipyardOutbound.handover.photoTitle           = 回单照片
+  en shipyardOutbound.handover.photoTitle           = Receipt photo
+  zh shipyardOutbound.handover.photoNote            = 签收人 {{receivedBy}} 上传的回单照片。
+  en shipyardOutbound.handover.photoNote            = Receipt photo uploaded by {{receivedBy}}.
+  zh shipyardOutbound.handover.photoAt              = 上传时间
+  en shipyardOutbound.handover.photoAt              = Uploaded at

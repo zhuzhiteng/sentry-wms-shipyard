@@ -1,0 +1,188 @@
+........................................................................ [  2%]
+........................................................................ [  4%]
+..........................................................F............. [  6%]
+........................................................................ [  8%]
+........................................................................ [ 11%]
+........................................................................ [ 13%]
+........................................................................ [ 15%]
+........................................................................ [ 17%]
+........................................................................ [ 20%]
+........................................................................ [ 22%]
+........................................................................ [ 24%]
+......F................................................................. [ 26%]
+........................................................................ [ 29%]
+........................................................................ [ 31%]
+........................................................................ [ 33%]
+........................................................................ [ 35%]
+............................................................s........... [ 37%]
+........................................................................ [ 40%]
+........................................................................ [ 42%]
+.......................................................................s [ 44%]
+..........s............................................................. [ 46%]
+...........................F............................................ [ 49%]
+........................................................................ [ 51%]
+........................................................................ [ 53%]
+ssss.................................................................... [ 55%]
+........................................................................ [ 58%]
+........................................................................ [ 60%]
+........................................................................ [ 62%]
+........................................................................ [ 64%]
+..F......................................sssssss........................ [ 66%]
+....................sssssssssssssssssssssssssssssssssssssssssssss....... [ 69%]
+........................................................................ [ 71%]
+........................................................................ [ 73%]
+........................................................................ [ 75%]
+........................................................................ [ 78%]
+........................................................................ [ 80%]
+........................................................................ [ 82%]
+........................................................................ [ 84%]
+........................................................................ [ 87%]
+........................................................................ [ 89%]
+........................................................................ [ 91%]
+........................................................................ [ 93%]
+........................................................................ [ 95%]
+........................................................................ [ 98%]
+..........................................................               [100%]
+=================================== FAILURES ===================================
+________________ TestIdempotency.test_re_run_migration_no_error ________________
+
+self = <tests.test_052_mapping_override_per_token_migration.TestIdempotency object at 0x7bac26697350>
+
+    def test_re_run_migration_no_error(self):
+        with open(MIGRATION_PATH) as f:
+            sql = f.read()
+        conn = psycopg2.connect(os.environ["DATABASE_URL"])
+        conn.autocommit = True
+        try:
+            cur = conn.cursor()
+>           cur.execute(sql)
+E           psycopg2.errors.LockNotAvailable: canceling statement due to lock timeout
+
+tests/test_052_mapping_override_per_token_migration.py:192: LockNotAvailable
+____________ TestStats.test_empty_subscription_returns_zero_rollups ____________
+
+self = <tests.test_admin_webhooks.TestStats object at 0x7bac26023e50>
+client = <FlaskClient <Flask 'app'>>
+auth_headers = {'Authorization': 'Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoxLCJ1c2VybmFtZSI6ImFkbWluIiwicm9sZSI6IkF...3Y2M4MGI2My1lMzg1LTQ3ZDYtOWZhMi1jYTg4NGEyNmEzMDQiLCJleHAiOjE3OTY5MTAzMzd9.g6iG_jofRLgO2xBtGXmC0Srxds42Df4wUDfb-um1u5Y'}
+
+    def test_empty_subscription_returns_zero_rollups(
+        self, client, auth_headers
+    ):
+        self._clear_stats_cache()
+        created = _create_one(client, auth_headers)
+        sub_id = created["subscription_id"]
+        resp = client.get(
+            f"/api/admin/webhooks/{sub_id}/stats", headers=auth_headers
+        )
+        assert resp.status_code == 200
+        body = resp.get_json()
+        assert body["window"] == "24h"
+        assert body["attempts_total"] == 0
+        assert body["success_rate"] is None
+        assert body["response_time_ms"]["p50"] is None
+        assert body["top_error_kinds"] == []
+>       assert body["current_lag"] == 0
+E       assert 1 == 0
+
+tests/test_admin_webhooks.py:1422: AssertionError
+_ TestIntegrationEventsNotifyTriggerGate.test_update_when_visible_at_already_set_does_not_fire _
+
+self = <tests.test_integration_events_notify_migration.TestIntegrationEventsNotifyTriggerGate object at 0x7bac24229a50>
+
+    def test_update_when_visible_at_already_set_does_not_fire(self):
+        # Phase 1: insert + commit so visible_at is set and one
+        # NOTIFY has been emitted by the trigger chain. Drain it.
+        listener = _make_conn()
+        listener.autocommit = True
+        listener_cur = listener.cursor()
+        listener_cur.execute("LISTEN integration_events_visible")
+    
+        source_txn = uuid.uuid4()
+        aggregate_external = uuid.uuid4()
+        aggregate_id = abs(hash(source_txn)) % (10**9)
+    
+        writer = _make_conn()
+        try:
+            wcur = writer.cursor()
+            wcur.execute(
+                """
+                INSERT INTO integration_events (
+                    event_type, event_version, aggregate_type,
+                    aggregate_id, aggregate_external_id, warehouse_id,
+                    source_txn_id, payload
+                ) VALUES (
+                    'test.notify_gate', 1, 'test_aggregate',
+                    %s, %s, 1,
+                    %s, '{}'::jsonb
+                ) RETURNING event_id
+                """,
+                (aggregate_id, str(aggregate_external), str(source_txn)),
+            )
+            event_id = wcur.fetchone()[0]
+            writer.commit()
+            _drain(listener, seconds=1.0)  # drop the visibility notify
+    
+            # Phase 2: manual UPDATE that re-stamps visible_at while
+            # it is already NOT NULL. This is the path a misbehaved
+            # admin tool or a future maintenance migration could take;
+            # the gate must keep it silent.
+            wcur.execute(
+                "UPDATE integration_events "
+                "   SET visible_at = clock_timestamp() "
+                " WHERE event_id = %s",
+                (event_id,),
+            )
+            writer.commit()
+    
+            # Allow time for a rogue NOTIFY to arrive; absence is
+            # the assertion. 0.5s is enough since pg_notify is
+            # released at COMMIT, not deferred.
+            for _ in range(5):
+                if select.select([listener], [], [], 0.1) != ([], [], []):
+                    listener.poll()
+    
+>           assert not listener.notifies, (
+                "NOTIFY must NOT fire when visible_at is updated while "
+                "already NOT NULL; the NULL -> NOT NULL gate is the "
+                "deduplication invariant for the dispatcher wake path"
+            )
+E           AssertionError: NOTIFY must NOT fire when visible_at is updated while already NOT NULL; the NULL -> NOT NULL gate is the deduplication invariant for the dispatcher wake path
+E           assert not [Notify(26334, 'integration_events_visible', '390')]
+E            +  where [Notify(26334, 'integration_events_visible', '390')] = <connection object at 0x7bac21e2d440; dsn: 'user=sentry password=xxx dbname=sentry_test host=db port=5432', closed: 0>.notifies
+
+tests/test_integration_events_notify_migration.py:219: AssertionError
+_________________ TestPerRouteLimits.test_sync_reset_has_limit _________________
+
+self = <tests.test_rate_limiting.TestPerRouteLimits object at 0x7bac23d80450>
+client = <FlaskClient <Flask 'app'>>
+auth_headers = {'Authorization': 'Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoxLCJ1c2VybmFtZSI6ImFkbWluIiwicm9sZSI6IkF...3Y2M4MGI2My1lMzg1LTQ3ZDYtOWZhMi1jYTg4NGEyNmEzMDQiLCJleHAiOjE3OTY5MTAzMzd9.g6iG_jofRLgO2xBtGXmC0Srxds42Df4wUDfb-um1u5Y'}
+
+    def test_sync_reset_has_limit(self, client, auth_headers):
+        # V-101: sync-reset is rate-limited so it cannot be hammered to
+        # mask a persistent failure. 10/min budget; the 11th call is 429.
+        last_status = None
+        for _ in range(11):
+            resp = client.post(
+                "/api/admin/connectors/nonexistent_xyz/sync-reset",
+                json={"warehouse_id": 1},
+                headers=auth_headers,
+            )
+            last_status = resp.status_code
+>       assert last_status == 429
+E       assert 404 == 429
+
+tests/test_rate_limiting.py:78: AssertionError
+=============================== warnings summary ===============================
+tests/test_last_admin_race.py: 1 warning
+tests/test_revert_sales_order_status.py: 1 warning
+tests/test_sync_state_timeout.py: 9 warnings
+  /app/tests/conftest.py:243: SAWarning: transaction already deassociated from connection
+    trans.rollback()
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_052_mapping_override_per_token_migration.py::TestIdempotency::test_re_run_migration_no_error
+FAILED tests/test_admin_webhooks.py::TestStats::test_empty_subscription_returns_zero_rollups
+FAILED tests/test_integration_events_notify_migration.py::TestIntegrationEventsNotifyTriggerGate::test_update_when_visible_at_already_set_does_not_fire
+FAILED tests/test_rate_limiting.py::TestPerRouteLimits::test_sync_reset_has_limit
+4 failed, 3163 passed, 59 skipped, 11 warnings in 388.50s (0:06:28)

@@ -1,0 +1,37 @@
+== leaf counts (python, same script as B23) ==
+zh leaves 2231
+en leaves 2231
+only-zh []
+only-en []
+shipyardInventory.move leaves 28
+  shipyardInventory.move.action
+  shipyardInventory.move.emptyBins
+  shipyardInventory.move.emptyHistory
+  shipyardInventory.move.errors.binInactive
+  shipyardInventory.move.errors.binNotFound
+  shipyardInventory.move.errors.binsLoad
+  shipyardInventory.move.errors.forbidden
+  shipyardInventory.move.errors.generic
+  shipyardInventory.move.errors.noop
+  shipyardInventory.move.errors.notAllowed
+  shipyardInventory.move.errors.notFound
+  shipyardInventory.move.errors.reasonRequired
+  shipyardInventory.move.errors.reasonTooLong
+  shipyardInventory.move.errors.targetRequired
+  shipyardInventory.move.historyColumns.fromTo
+  shipyardInventory.move.historyColumns.movedBy
+  shipyardInventory.move.historyColumns.reason
+  shipyardInventory.move.historyColumns.time
+  shipyardInventory.move.historyTitle
+  shipyardInventory.move.note
+  shipyardInventory.move.reasonLabel
+  shipyardInventory.move.reasonPlaceholder
+  shipyardInventory.move.submit
+  shipyardInventory.move.submitting
+  shipyardInventory.move.success
+  shipyardInventory.move.targetLabel
+  shipyardInventory.move.targetPlaceholder
+  shipyardInventory.move.title
+
+== i18n-keys suite (already covered by full run) ==
+ ✓ src/test/i18n-keys.test.js (4 tests) 320ms

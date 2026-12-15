@@ -105,7 +105,7 @@ async function openViewModal(soNumber = 'SO-1') {
   );
   const cell = await screen.findByText(soNumber);
   await act(async () => { fireEvent.click(cell); });
-  await screen.findByText('Order Summary');
+  await screen.findByText('订单概要');
 }
 
 async function openRelatedTab() {
@@ -150,10 +150,10 @@ describe('Related Records tab', () => {
       expect(screen.getByTestId(`related-row-${id}`)).toBeTruthy();
     }
     // "return" is an RMA to the people using this screen.
-    expect(screen.getByText('RMA')).toBeTruthy();
-    expect(screen.getByText('Backorder')).toBeTruthy();
-    expect(screen.getByText('Refund')).toBeTruthy();
-    expect(screen.getByText('Exchange')).toBeTruthy();
+    expect(screen.getByText('退货授权（RMA）')).toBeTruthy();
+    expect(screen.getByText('缺货补发')).toBeTruthy();
+    expect(screen.getByText('退款')).toBeTruthy();
+    expect(screen.getByText('换货')).toBeTruthy();
   });
 
   it('marks the current record and makes it unclickable', async () => {
@@ -167,7 +167,7 @@ describe('Related Records tab', () => {
     expect(screen.getByTestId('related-row-1').className).toContain('current');
     expect(screen.getByTestId('related-open-1').disabled).toBe(true);
     expect(screen.getByTestId('related-open-2').disabled).toBe(false);
-    expect(screen.getByText('YOU ARE HERE')).toBeTruthy();
+    expect(screen.getByText('当前位置')).toBeTruthy();
   });
 
   it('indents a grandchild deeper than its parent', async () => {
@@ -206,15 +206,15 @@ describe('Related Records tab', () => {
     await act(async () => { fireEvent.click(screen.getByTestId('related-open-2')); });
     await waitFor(() => {
       expect(screen.getByRole('heading', { level: 2 }).textContent)
-        .toBe('SO SO-1-RMA');
+        .toBe('销售单 SO-1-RMA');
     });
 
     const back = screen.getByTestId('modal-back');
-    expect(back.getAttribute('title')).toBe('Back to SO-1');
+    expect(back.getAttribute('title')).toBe('返回 SO-1');
     await act(async () => { fireEvent.click(back); });
     await waitFor(() => {
       expect(screen.getByRole('heading', { level: 2 }).textContent)
-        .toBe('SO SO-1');
+        .toBe('销售单 SO-1');
     });
     // Trail is exhausted, so the arrow goes away again.
     expect(screen.queryByTestId('modal-back')).toBeNull();
@@ -233,15 +233,15 @@ describe('Related Records tab', () => {
     await openRelatedTab();
 
     await act(async () => { fireEvent.click(screen.getByTestId('related-open-2')); });
-    await waitFor(() => expect(screen.getByRole('heading', { level: 2 }).textContent).toBe('SO SO-1-BO'));
+    await waitFor(() => expect(screen.getByRole('heading', { level: 2 }).textContent).toBe('销售单 SO-1-BO'));
     await openRelatedTab();
     await act(async () => { fireEvent.click(screen.getByTestId('related-open-3')); });
-    await waitFor(() => expect(screen.getByRole('heading', { level: 2 }).textContent).toBe('SO SO-1-BO-RMA'));
+    await waitFor(() => expect(screen.getByRole('heading', { level: 2 }).textContent).toBe('销售单 SO-1-BO-RMA'));
 
     await act(async () => { fireEvent.click(screen.getByTestId('modal-back')); });
-    await waitFor(() => expect(screen.getByRole('heading', { level: 2 }).textContent).toBe('SO SO-1-BO'));
+    await waitFor(() => expect(screen.getByRole('heading', { level: 2 }).textContent).toBe('销售单 SO-1-BO'));
     await act(async () => { fireEvent.click(screen.getByTestId('modal-back')); });
-    await waitFor(() => expect(screen.getByRole('heading', { level: 2 }).textContent).toBe('SO SO-1'));
+    await waitFor(() => expect(screen.getByRole('heading', { level: 2 }).textContent).toBe('销售单 SO-1'));
   });
 
   it('lands on Details when opening a record, and on Related when going back', async () => {
@@ -256,7 +256,7 @@ describe('Related Records tab', () => {
 
     await act(async () => { fireEvent.click(screen.getByTestId('related-open-2')); });
     // Clicking a record shows what is ON it, not the family list again.
-    await waitFor(() => expect(screen.getByText('Order Summary')).toBeTruthy());
+    await waitFor(() => expect(screen.getByText('订单概要')).toBeTruthy());
     expect(screen.getByTestId('so-tab-details').className).toContain('active');
 
     await act(async () => { fireEvent.click(screen.getByTestId('modal-back')); });
@@ -279,7 +279,7 @@ describe('Related Records tab', () => {
     const row = screen.getByTestId('related-row-2');
     expect(row).toBeTruthy();
     expect(row.className).toContain('voided');
-    expect(screen.getByText('VOIDED')).toBeTruthy();
+    expect(screen.getByText('已作废')).toBeTruthy();
     // Still reachable: a voided RMA is soft-deleted, not gone.
     expect(screen.getByTestId('related-open-2').disabled).toBe(false);
   });
@@ -305,7 +305,7 @@ describe('Related Records tab', () => {
     expect(screen.getByText('SKU-9')).toBeTruthy();
     // A return's meaningful quantity is what came back, so the column
     // header swaps from Shipped to Received.
-    expect(screen.getByText('Received')).toBeTruthy();
+    expect(screen.getByText('已收货')).toBeTruthy();
 
     await act(async () => { fireEvent.click(screen.getByTestId('related-caret-2')); });
     expect(screen.queryByTestId('related-lines-2')).toBeNull();
@@ -320,7 +320,7 @@ describe('Related Records tab', () => {
     await openRelatedTab();
 
     await act(async () => { fireEvent.click(screen.getByTestId('related-caret-2')); });
-    expect(screen.getByRole('heading', { level: 2 }).textContent).toBe('SO SO-1');
+    expect(screen.getByRole('heading', { level: 2 }).textContent).toBe('销售单 SO-1');
     expect(screen.queryByTestId('modal-back')).toBeNull();
   });
 
@@ -337,8 +337,8 @@ describe('Related Records tab', () => {
     });
     await openViewModal();
     // Details still render, and the tab degrades rather than blocking.
-    expect(screen.getByText('Order Summary')).toBeTruthy();
+    expect(screen.getByText('订单概要')).toBeTruthy();
     await openRelatedTab();
-    expect(screen.getByText(/could not be loaded/i)).toBeTruthy();
+    expect(screen.getByText(/无法加载关联记录/)).toBeTruthy();
   });
 });

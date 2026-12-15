@@ -1,0 +1,32 @@
+B24/B25 验收复核（计划会话独立复跑，2026-12-10）
+================================================
+
+一、门禁
+- 后端全量：3147 passed, 59 skipped, 11 warnings in 335.91s（docker exec sentry-api，pytest tests/ -q）
+- 管理端：Test Files 39 passed (39) / Tests 324 passed (324)，18.57 s
+- 构建：dist/assets/index-CEtRfI1J.js 1,014,120 B；index-C-_3DjPE.css 29,654 B（与基线同 hash）
+- 语言包：zh=2231 / en=2231，集合差 0；shipyardInventory.move.* = 28（中英各 28）
+
+二、迁移 092（sentry_test 连跑两次）
+run1 exit=0（NOTICE: 两个索引 already exists, skipping）
+run2 exit=0（同上）
+pg_indexes(shipyard_ticket_moves) = 3（PK + ix_shipyard_ticket_move_ticket + ix_shipyard_ticket_move_warehouse）
+db/schema.sql 同步：3042 行 CREATE TABLE IF NOT EXISTS shipyard_ticket_moves + 3063/3066 两个索引
+
+三、Live 端点复核（dev 栈，demo_shipyard_manager）
+- GET /shipyard/inventory/bins?warehouse_id=1 -> 200，16 个启用库位，停用库位不出现
+- GET ...&include_inactive=true -> 200，17 个（含停用）
+- GET /shipyard/inventory/bins（缺 warehouse_id）-> 400 {"error":"invalid_warehouse_id"}
+- POST .../tickets/<id>/move -> 停用库位 -> 409 {"error":"bin_inactive"}
+- POST .../tickets/<id>/move -> 他仓库位（warehouse 2）-> 404 {"error":"bin_not_found"}（不泄露库位存在性）
+- POST .../tickets/<id>/move -> 999999 -> 404 bin_not_found
+- POST .../tickets/<id>/move -> reason 全空白 -> 400 validation_error
+- POST .../tickets/<id>/move -> 正常库位 -> 200：move 行 from "RCV / RECV-01" to "PICK / A-01-01"，
+  票货 on_hand 5.000 不变、status PARTIAL 不变；再改回原库位 200
+- GET .../tickets/<id>/moves -> 200，4 行按 moved_at 倒序（desc=True）
+- 副作用核查：该票货近 20 分钟 shipyard_stock_ledger 行数 = 0（改派不写库存流水）；
+  audit_log SHIPYARD_TICKET_MOVED = 4（两次来自 B24 开发期，两次来自本次复核）
+
+四、临时数据清理
+- 复核用临时库位/区域已删除：bins TMPV-01(17)、TMPZ-01(18)、zones TMPZ(8)；残留计数 0
+- 复核在票货 SY-20261209-4E33A37AA897 上留下 2 行 move + 2 行审计（与 B24 自身证据同类），库位已还原

@@ -1,0 +1,7 @@
+ M admin/e2e/fixtures.js
+ M admin/e2e/smoke.spec.js
+ M admin/src/warehouse.jsx
+?? admin/src/test/warehouse-fallback.test.jsx
+?? docs/evidence/73/
+
+Boundary: admin/ only (warehouse.jsx, new warehouse-fallback test, e2e fixtures/smoke) plus docs/evidence/73/; no api/, db/, miniprogram/, constants.py, TopBar.jsx, Settings.jsx, Sidebar.jsx, auth.jsx, dependencies, run.ps1 or permission-template changes.

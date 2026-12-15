@@ -1,0 +1,14 @@
+# B24 迁移冒烟：schema.sql 在全新库建表（2026-12-10 11:10 +08:00）
+
+## 1) 092 在 sentry_test 连跑两次
+run 1 exit=0
+run 2 exit=0（NOTICE: relation "shipyard_ticket_moves" already exists, skipping）
+
+## 2) 092 应用到 dev 库 sentry
+apply sentry exit=0
+sent*|shipyard_ticket_moves（见 24-after.txt 第 2 节）
+
+## 3) 全新库跑 db/schema.sql（DROP/CREATE DATABASE b24_schema_check 后导入）
+schema.sql exit=0
+SELECT to_regclass(...) = shipyard_ticket_moves
+pg_indexes: ix_shipyard_ticket_move_ticket / ix_shipyard_ticket_move_warehouse / shipyard_ticket_moves_pkey

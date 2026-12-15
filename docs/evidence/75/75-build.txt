@@ -1,0 +1,17 @@
+B75 product-build check (no product code changed)
+
+B75 boundary is admin/e2e/ + docs/evidence/75/ only. No product build was
+triggered; local dist and the running 8090 container were compared instead.
+
+Baseline / current (B78):
+  local dist:    assets/index-DqCxvTU8.js  1170472 bytes
+                 assets/index-C-_3DjPE.css  29654 bytes
+  served 8090:   /assets/index-DqCxvTU8.js
+                 /assets/index-C-_3DjPE.css
+  local JS  SHA256: DF44D383E409A869683C92B2922102A0BE3F13CF7B42BB05C90076881A08E8B8
+  served JS SHA256: DF44D383E409A869683C92B2922102A0BE3F13CF7B42BB05C90076881A08E8B8
+  JS match: true
+  CSS hash unchanged: F76AC8010D557503D90F6B8AE7745A0958527E93C02A37CFD98EBE3B46001A1D
+  Language leaf keys: zh-CN 2830 / en 2830.
+
+The B75 run did not rebuild or replace the admin container.

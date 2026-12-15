@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { api } from '../api.js';
 import { useWarehouse } from '../warehouse.jsx';
 import PageHeader from '../components/PageHeader.jsx';
@@ -33,6 +34,7 @@ function downloadCsv(filename, headerRow, dataRows) {
 }
 
 export default function PutAway() {
+  const { t } = useTranslation();
   const { warehouseId } = useWarehouse();
   const [bins, setBins] = useState([]);
   const [focusedBin, setFocusedBin] = useState(null);
@@ -80,14 +82,14 @@ export default function PutAway() {
 
   return (
     <div>
-      <PageHeader title="Put-Away">
+      <PageHeader title={t('putAway.title')}>
         <button
           className="btn"
           onClick={exportAll}
           disabled={bins.length === 0}
-          title="Export every staging bin and its items to CSV"
+          title={t('putAway.exportAllTitle')}
         >
-          Export All (CSV)
+          {t('putAway.exportAllCsv')}
         </button>
       </PageHeader>
 
@@ -97,18 +99,18 @@ export default function PutAway() {
       }}>
         <span>
           <strong style={{ color: 'var(--text)' }}>{binsWithItems}</strong>
-          {' / '}{bins.length} staging bins with items
+          {' '}{t('putAway.stats.binsWithItems', { total: bins.length })}
         </span>
-        <span><strong style={{ color: 'var(--text)' }}>{totalSkus}</strong> total SKU rows</span>
-        <span><strong style={{ color: 'var(--text)' }}>{totalQty}</strong> total units</span>
+        <span><strong style={{ color: 'var(--text)' }}>{totalSkus}</strong>{' '}{t('putAway.stats.totalSkuRows')}</span>
+        <span><strong style={{ color: 'var(--text)' }}>{totalQty}</strong>{' '}{t('putAway.stats.totalUnits')}</span>
       </div>
 
       {loading && (
-        <p style={{ fontSize: 13, color: 'var(--text-secondary)' }}>Loading…</p>
+        <p style={{ fontSize: 13, color: 'var(--text-secondary)' }}>{t('common.loading')}</p>
       )}
       {!loading && bins.length === 0 && (
         <p style={{ fontSize: 13, color: 'var(--text-secondary)' }}>
-          No staging bins exist in this warehouse.
+          {t('putAway.empty')}
         </p>
       )}
 
@@ -123,12 +125,17 @@ export default function PutAway() {
               onClick={isEmpty ? undefined : () => setFocusedBin(b)}
               disabled={isEmpty}
               title={isEmpty
-                ? `${b.bin_code} - empty`
-                : `${b.bin_code} - ${b.sku_count} SKU${b.sku_count === 1 ? '' : 's'}, ${b.total_qty} units`}
+                ? t('putAway.tile.emptyTitle', { bin: b.bin_code })
+                : (b.sku_count === 1
+                  ? t('putAway.tile.titleOne', { bin: b.bin_code, count: b.sku_count, qty: b.total_qty })
+                  : t('putAway.tile.titleMany', { bin: b.bin_code, count: b.sku_count, qty: b.total_qty }))}
             >
               <div className="putaway-tile-label">{b.bin_code}</div>
               <div className="putaway-tile-count">
-                {isEmpty ? 'empty' : `${b.sku_count} SKU${b.sku_count === 1 ? '' : 's'}`}
+                {isEmpty ? t('putAway.tile.empty')
+                  : (b.sku_count === 1
+                    ? t('putAway.tile.countOne', { count: b.sku_count })
+                    : t('putAway.tile.countMany', { count: b.sku_count }))}
               </div>
             </button>
           );
@@ -137,27 +144,27 @@ export default function PutAway() {
 
       {focusedBin && (
         <Modal
-          title={`${focusedBin.bin_code} - ${focusedBin.sku_count} SKUs, ${focusedBin.total_qty} units`}
+          title={t('putAway.modal.title', { bin: focusedBin.bin_code, count: focusedBin.sku_count, qty: focusedBin.total_qty })}
           onClose={() => setFocusedBin(null)}
           size="wide"
           footer={
             <>
               <button className="btn" onClick={() => exportBin(focusedBin)}>
-                Export {focusedBin.bin_code} (CSV)
+                {t('putAway.modal.exportBinCsv', { bin: focusedBin.bin_code })}
               </button>
-              <button className="btn btn-primary" onClick={() => setFocusedBin(null)}>Close</button>
+              <button className="btn btn-primary" onClick={() => setFocusedBin(null)}>{t('common.close')}</button>
             </>
           }
         >
           <table className="lines-table">
             <thead>
               <tr>
-                <th>SKU</th>
-                <th>Item Name</th>
-                <th>UPC</th>
-                <th style={{ textAlign: 'right' }}>Qty</th>
-                <th>Suggested Bin</th>
-                <th>Lot</th>
+                <th>{t('putAway.table.sku')}</th>
+                <th>{t('putAway.table.itemName')}</th>
+                <th>{t('putAway.table.upc')}</th>
+                <th style={{ textAlign: 'right' }}>{t('putAway.table.qty')}</th>
+                <th>{t('putAway.table.suggestedBin')}</th>
+                <th>{t('putAway.table.lot')}</th>
               </tr>
             </thead>
             <tbody>

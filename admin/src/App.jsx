@@ -1,4 +1,5 @@
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { useAuth } from './auth.jsx';
 import ErrorBoundary from './components/ErrorBoundary.jsx';
 import Layout from './components/Layout.jsx';
@@ -44,6 +45,10 @@ import TransferOrders from './pages/TransferOrders.jsx';
 import POSActivity from './pages/POSActivity.jsx';
 import Fraud from './pages/Fraud.jsx';
 import ShipyardOutbound from './pages/ShipyardOutbound.jsx';
+import ShipyardInbound from './pages/ShipyardInbound.jsx';
+import ShipyardAcceptance from './pages/ShipyardAcceptance.jsx';
+import ShipyardInventory from './pages/ShipyardInventory.jsx';
+import ShipyardReports from './pages/ShipyardReports.jsx';
 import ShipyardSettings from './pages/ShipyardSettings.jsx';
 
 function ProtectedRoute({ children }) {
@@ -62,6 +67,7 @@ function ProtectedRoute({ children }) {
 }
 
 export default function App() {
+  const { t } = useTranslation();
   return (
     <Routes>
       <Route path="/login" element={<Login />} />
@@ -73,7 +79,7 @@ export default function App() {
         path="/picking-tickets/print-all"
         element={
           <ProtectedRoute>
-            <ErrorBoundary fallbackMessage="Could not render picking tickets.">
+            <ErrorBoundary fallbackMessage={t('fallback.renderPickingTickets')}>
               <PickingTicketPrintAll />
             </ErrorBoundary>
           </ProtectedRoute>
@@ -87,45 +93,49 @@ export default function App() {
         path="/picking-tickets/:soId/print"
         element={
           <ProtectedRoute>
-            <ErrorBoundary fallbackMessage="Could not render picking ticket.">
+            <ErrorBoundary fallbackMessage={t('fallback.pickingTicket')}>
               <PickingTicketPrint />
             </ErrorBoundary>
           </ProtectedRoute>
         }
       />
       <Route element={<ProtectedRoute><Layout /></ProtectedRoute>}>
-        <Route path="/change-password" element={<ErrorBoundary fallbackMessage="Could not load change-password form."><ChangePassword /></ErrorBoundary>} />
-        <Route path="/" element={<ErrorBoundary fallbackMessage="Could not load dashboard."><Dashboard /></ErrorBoundary>} />
-        <Route path="/inventory" element={<ErrorBoundary fallbackMessage="Could not load inventory."><Inventory /></ErrorBoundary>} />
-        <Route path="/cycle-counts" element={<ErrorBoundary fallbackMessage="Could not load cycle counts."><CycleCounts /></ErrorBoundary>} />
-        <Route path="/count-approvals" element={<ErrorBoundary fallbackMessage="Could not load count approvals."><CycleCountApproval /></ErrorBoundary>} />
-        <Route path="/receiving" element={<ErrorBoundary fallbackMessage="Could not load receiving."><Receiving /></ErrorBoundary>} />
-        <Route path="/purchase-orders" element={<ErrorBoundary fallbackMessage="Could not load purchase orders."><PurchaseOrders /></ErrorBoundary>} />
-        <Route path="/putaway" element={<ErrorBoundary fallbackMessage="Could not load put-away."><PutAway /></ErrorBoundary>} />
-        <Route path="/sales-orders" element={<ErrorBoundary fallbackMessage="Could not load sales orders."><SalesOrders /></ErrorBoundary>} />
-        <Route path="/pos-activity" element={<ErrorBoundary fallbackMessage="Could not load POS activity."><POSActivity /></ErrorBoundary>} />
-        <Route path="/fraud" element={<ErrorBoundary fallbackMessage="Could not load fraud queue."><Fraud /></ErrorBoundary>} />
-        <Route path="/shipyard-outbound" element={<ErrorBoundary fallbackMessage="Could not load shipyard outbound documents."><ShipyardOutbound /></ErrorBoundary>} />
-        <Route path="/shipyard-settings" element={<ErrorBoundary fallbackMessage="Could not load shipyard settings."><ShipyardSettings /></ErrorBoundary>} />
-        <Route path="/backorders" element={<ErrorBoundary fallbackMessage="Could not load backorders."><Backorders /></ErrorBoundary>} />
-        <Route path="/returns" element={<ErrorBoundary fallbackMessage="Could not load returns."><Returns /></ErrorBoundary>}>
+        <Route path="/change-password" element={<ErrorBoundary fallbackMessage={t('fallback.changePassword')}><ChangePassword /></ErrorBoundary>} />
+        <Route path="/" element={<ErrorBoundary fallbackMessage={t('fallback.dashboard')}><Dashboard /></ErrorBoundary>} />
+        <Route path="/inventory" element={<ErrorBoundary fallbackMessage={t('fallback.inventory')}><Inventory /></ErrorBoundary>} />
+        <Route path="/shipyard-inventory" element={<ErrorBoundary fallbackMessage={t('fallback.shipyardInventory')}><ShipyardInventory /></ErrorBoundary>} />
+        <Route path="/cycle-counts" element={<ErrorBoundary fallbackMessage={t('fallback.cycleCounts')}><CycleCounts /></ErrorBoundary>} />
+        <Route path="/count-approvals" element={<ErrorBoundary fallbackMessage={t('fallback.countApprovals')}><CycleCountApproval /></ErrorBoundary>} />
+        <Route path="/receiving" element={<ErrorBoundary fallbackMessage={t('fallback.receiving')}><Receiving /></ErrorBoundary>} />
+        <Route path="/purchase-orders" element={<ErrorBoundary fallbackMessage={t('fallback.purchaseOrders')}><PurchaseOrders /></ErrorBoundary>} />
+        <Route path="/putaway" element={<ErrorBoundary fallbackMessage={t('fallback.putaway')}><PutAway /></ErrorBoundary>} />
+        <Route path="/sales-orders" element={<ErrorBoundary fallbackMessage={t('fallback.salesOrders')}><SalesOrders /></ErrorBoundary>} />
+        <Route path="/pos-activity" element={<ErrorBoundary fallbackMessage={t('fallback.posActivity')}><POSActivity /></ErrorBoundary>} />
+        <Route path="/fraud" element={<ErrorBoundary fallbackMessage={t('fallback.fraud')}><Fraud /></ErrorBoundary>} />
+        <Route path="/shipyard-outbound" element={<ErrorBoundary fallbackMessage={t('fallback.shipyardOutbound')}><ShipyardOutbound /></ErrorBoundary>} />
+        <Route path="/shipyard-inbound" element={<ErrorBoundary fallbackMessage={t('fallback.shipyardInbound')}><ShipyardInbound /></ErrorBoundary>} />
+        <Route path="/shipyard-acceptance" element={<ErrorBoundary fallbackMessage={t('fallback.shipyardAcceptance')}><ShipyardAcceptance /></ErrorBoundary>} />
+        <Route path="/shipyard-reports" element={<ErrorBoundary fallbackMessage={t('fallback.shipyardReports')}><ShipyardReports /></ErrorBoundary>} />
+        <Route path="/shipyard-settings" element={<ErrorBoundary fallbackMessage={t('fallback.shipyardSettings')}><ShipyardSettings /></ErrorBoundary>} />
+        <Route path="/backorders" element={<ErrorBoundary fallbackMessage={t('fallback.backorders')}><Backorders /></ErrorBoundary>} />
+        <Route path="/returns" element={<ErrorBoundary fallbackMessage={t('fallback.returns')}><Returns /></ErrorBoundary>}>
           <Route path="rma" element={<RMA />} />
           <Route path="refunds" element={<Refunds />} />
         </Route>
         <Route path="/rma" element={<Navigate to="/returns/rma" replace />} />
-        <Route path="/picking-tickets" element={<ErrorBoundary fallbackMessage="Could not load picking tickets."><PickingTickets /></ErrorBoundary>} />
+        <Route path="/picking-tickets" element={<ErrorBoundary fallbackMessage={t('fallback.pickingTickets')}><PickingTickets /></ErrorBoundary>} />
         {/* The /picking, /packing, /shipping admin pages were retired:
             the workflow lives on the handheld scanners, and the
             admin-side mirrors duplicated state without adding any
             control surface. Sales Orders + Picking Tickets cover the
             supervisor view; Dashboard counts still surface throughput. */}
-        <Route path="/picking-batches" element={<ErrorBoundary fallbackMessage="Could not load picking batches."><PickingBatches /></ErrorBoundary>} />
-        <Route path="/items" element={<ErrorBoundary fallbackMessage="Could not load items."><Items /></ErrorBoundary>} />
-        <Route path="/vendors" element={<ErrorBoundary fallbackMessage="Could not load vendors."><Vendors /></ErrorBoundary>} />
+        <Route path="/picking-batches" element={<ErrorBoundary fallbackMessage={t('fallback.pickingBatches')}><PickingBatches /></ErrorBoundary>} />
+        <Route path="/items" element={<ErrorBoundary fallbackMessage={t('fallback.items')}><Items /></ErrorBoundary>} />
+        <Route path="/vendors" element={<ErrorBoundary fallbackMessage={t('fallback.vendors')}><Vendors /></ErrorBoundary>} />
         {/* Warehouse-layout pages consolidated under a single /data
             parent with a tab strip. The four old top-level paths
             redirect so existing bookmarks still land in the right tab. */}
-        <Route path="/data" element={<ErrorBoundary fallbackMessage="Could not load warehouse data."><Data /></ErrorBoundary>}>
+        <Route path="/data" element={<ErrorBoundary fallbackMessage={t('fallback.data')}><Data /></ErrorBoundary>}>
           <Route path="warehouses" element={<Warehouses />} />
           <Route path="bins" element={<Bins />} />
           <Route path="zones" element={<Zones />} />
@@ -135,20 +145,20 @@ export default function App() {
         <Route path="/bins" element={<Navigate to="/data/bins" replace />} />
         <Route path="/zones" element={<Navigate to="/data/zones" replace />} />
         <Route path="/preferred-bins" element={<Navigate to="/data/preferred-bins" replace />} />
-        <Route path="/users" element={<ErrorBoundary fallbackMessage="Could not load users."><Users /></ErrorBoundary>} />
-        <Route path="/api-tokens" element={<ErrorBoundary fallbackMessage="Could not load API tokens."><Tokens /></ErrorBoundary>} />
-        <Route path="/inbound" element={<ErrorBoundary fallbackMessage="Could not load Inbound activity."><InboundActivity /></ErrorBoundary>} />
-        <Route path="/consumer-groups" element={<ErrorBoundary fallbackMessage="Could not load consumer groups."><ConsumerGroups /></ErrorBoundary>} />
-        <Route path="/webhooks" element={<ErrorBoundary fallbackMessage="Could not load webhooks."><Webhooks /></ErrorBoundary>} />
-        <Route path="/channels" element={<ErrorBoundary fallbackMessage="Could not load channels."><Channels /></ErrorBoundary>} />
-        <Route path="/notifications" element={<ErrorBoundary fallbackMessage="Could not load notifications."><Notifications /></ErrorBoundary>} />
-        <Route path="/audit-log" element={<ErrorBoundary fallbackMessage="Could not load audit log."><AuditLog /></ErrorBoundary>} />
-        <Route path="/settings" element={<ErrorBoundary fallbackMessage="Could not load settings."><Settings /></ErrorBoundary>} />
-        <Route path="/imports" element={<ErrorBoundary fallbackMessage="Could not load imports."><Imports /></ErrorBoundary>} />
-        <Route path="/integrations" element={<ErrorBoundary fallbackMessage="Could not load integrations."><Integrations /></ErrorBoundary>} />
-        <Route path="/adjustments" element={<ErrorBoundary fallbackMessage="Could not load adjustments."><Adjustments /></ErrorBoundary>} />
-        <Route path="/inter-warehouse-transfers" element={<ErrorBoundary fallbackMessage="Could not load transfers."><InterWarehouseTransfers /></ErrorBoundary>} />
-        <Route path="/transfer-orders" element={<ErrorBoundary fallbackMessage="Could not load transfer orders."><TransferOrders /></ErrorBoundary>} />
+        <Route path="/users" element={<ErrorBoundary fallbackMessage={t('fallback.users')}><Users /></ErrorBoundary>} />
+        <Route path="/api-tokens" element={<ErrorBoundary fallbackMessage={t('fallback.apiTokens')}><Tokens /></ErrorBoundary>} />
+        <Route path="/inbound" element={<ErrorBoundary fallbackMessage={t('fallback.inboundActivity')}><InboundActivity /></ErrorBoundary>} />
+        <Route path="/consumer-groups" element={<ErrorBoundary fallbackMessage={t('fallback.consumerGroups')}><ConsumerGroups /></ErrorBoundary>} />
+        <Route path="/webhooks" element={<ErrorBoundary fallbackMessage={t('fallback.webhooks')}><Webhooks /></ErrorBoundary>} />
+        <Route path="/channels" element={<ErrorBoundary fallbackMessage={t('fallback.channels')}><Channels /></ErrorBoundary>} />
+        <Route path="/notifications" element={<ErrorBoundary fallbackMessage={t('fallback.notifications')}><Notifications /></ErrorBoundary>} />
+        <Route path="/audit-log" element={<ErrorBoundary fallbackMessage={t('fallback.auditLog')}><AuditLog /></ErrorBoundary>} />
+        <Route path="/settings" element={<ErrorBoundary fallbackMessage={t('fallback.settings')}><Settings /></ErrorBoundary>} />
+        <Route path="/imports" element={<ErrorBoundary fallbackMessage={t('fallback.imports')}><Imports /></ErrorBoundary>} />
+        <Route path="/integrations" element={<ErrorBoundary fallbackMessage={t('fallback.integrations')}><Integrations /></ErrorBoundary>} />
+        <Route path="/adjustments" element={<ErrorBoundary fallbackMessage={t('fallback.adjustments')}><Adjustments /></ErrorBoundary>} />
+        <Route path="/inter-warehouse-transfers" element={<ErrorBoundary fallbackMessage={t('fallback.transfers')}><InterWarehouseTransfers /></ErrorBoundary>} />
+        <Route path="/transfer-orders" element={<ErrorBoundary fallbackMessage={t('fallback.transferOrders')}><TransferOrders /></ErrorBoundary>} />
       </Route>
     </Routes>
   );

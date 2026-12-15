@@ -1,0 +1,7 @@
+# B55 新增 10 项用例（同一文件内过滤运行，证明用例本身独立通过）
+
+=== -t '退回'（9 项新增 + 1 项既有「退回客户」）===
+  RUN  v4.1.12 C:/Users/wang/IdeaProjects/sentry-wms-shipyard/admin   ✓ src/test/shipyard-outbound.test.jsx (76 tests | 66 skipped) 3697ms      ✓ 退回客户不带备注时只发送空对象并刷新列表  522ms      ✓ 退回失败重试复用同一幂等键，成功后再开弹窗换新键  387ms      ✓ 退回三类 409 各自本地化，不透传后端原文  648ms      ✓ 退回 404/403/400 各自本地化，且不渲染后端原文  886ms   Test Files  1 passed (1)       Tests  10 passed | 66 skipped (76)    Start at  19:07:08    Duration  6.48s (transform 427ms, setup 419ms, import 581ms, tests 3.70s, environment 1.48s) 
+
+=== -t '未选票货'（第 10 项新增用例）===
+  RUN  v4.1.12 C:/Users/wang/IdeaProjects/sentry-wms-shipyard/admin   ✓ src/test/shipyard-outbound.test.jsx (76 tests | 75 skipped) 561ms      ✓ 未选票货或原因超长时本地拦截，不发请求  556ms   Test Files  1 passed (1)       Tests  1 passed | 75 skipped (76)    Start at  19:07:23    Duration  3.22s (transform 444ms, setup 411ms, import 573ms, tests 561ms, environment 1.39s) 

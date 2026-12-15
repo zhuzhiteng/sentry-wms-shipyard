@@ -1,0 +1,72 @@
+== 099 applied twice to sentry (dev) ==
+SET
+SET
+BEGIN
+ALTER TABLE
+psql:/tmp/099.sql:18: NOTICE:  column "temporary_since" of relation "shipyard_cargo_tickets" already exists, skipping
+psql:/tmp/099.sql:18: NOTICE:  column "temporary_reason" of relation "shipyard_cargo_tickets" already exists, skipping
+DO
+CREATE INDEX
+psql:/tmp/099.sql:45: NOTICE:  relation "ix_shipyard_cargo_ticket_temporary" already exists, skipping
+COMMIT
+run1 exit=0
+SET
+SET
+BEGIN
+ALTER TABLE
+psql:/tmp/099.sql:18: NOTICE:  column "temporary_since" of relation "shipyard_cargo_tickets" already exists, skipping
+psql:/tmp/099.sql:18: NOTICE:  column "temporary_reason" of relation "shipyard_cargo_tickets" already exists, skipping
+DO
+CREATE INDEX
+psql:/tmp/099.sql:45: NOTICE:  relation "ix_shipyard_cargo_ticket_temporary" already exists, skipping
+COMMIT
+run2 exit=0
+
+== 099 applied twice to sentry_test ==
+SET
+SET
+BEGIN
+ALTER TABLE
+psql:/tmp/099.sql:18: NOTICE:  column "temporary_since" of relation "shipyard_cargo_tickets" already exists, skipping
+psql:/tmp/099.sql:18: NOTICE:  column "temporary_reason" of relation "shipyard_cargo_tickets" already exists, skipping
+DO
+psql:/tmp/099.sql:45: NOTICE:  relation "ix_shipyard_cargo_ticket_temporary" already exists, skipping
+CREATE INDEX
+COMMIT
+run1 exit=0
+SET
+SET
+BEGIN
+ALTER TABLE
+psql:/tmp/099.sql:18: NOTICE:  column "temporary_since" of relation "shipyard_cargo_tickets" already exists, skipping
+psql:/tmp/099.sql:18: NOTICE:  column "temporary_reason" of relation "shipyard_cargo_tickets" already exists, skipping
+DO
+CREATE INDEX
+psql:/tmp/099.sql:45: NOTICE:  relation "ix_shipyard_cargo_ticket_temporary" already exists, skipping
+COMMIT
+run2 exit=0
+
+== schema.sql loads a fresh DB in the 099 shape ==
+DROP DATABASE
+CREATE DATABASE
+psql:/tmp/schema.sql:2477: NOTICE:  constraint "shipyard_zone_ship_bin_no_overlap" of relation "shipyard_zone_ship_mappings" does not exist, skipping
+psql:/tmp/schema.sql:2694: NOTICE:  column "material_code" of relation "shipyard_inbound_lines" already exists, skipping
+schema load exit=0
+   column_name    |        data_type         | is_nullable 
+------------------+--------------------------+-------------
+ temporary_reason | character varying        | YES
+ temporary_since  | timestamp with time zone | YES
+(2 rows)
+
+               conname                |                                                                                     pg_get_constraintdef                                                                                     
+--------------------------------------+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ shipyard_cargo_ticket_temporary_pair | CHECK ((((temporary_since IS NULL) AND (temporary_reason IS NULL)) OR ((temporary_since IS NOT NULL) AND (temporary_reason IS NOT NULL) AND (btrim((temporary_reason)::text) <> ''::text))))
+(1 row)
+
+             indexname              |                                                                      indexdef                                                                      
+------------------------------------+----------------------------------------------------------------------------------------------------------------------------------------------------
+ ix_shipyard_cargo_ticket_temporary | CREATE INDEX ix_shipyard_cargo_ticket_temporary ON public.shipyard_cargo_tickets USING btree (temporary_since) WHERE (temporary_since IS NOT NULL)
+(1 row)
+
+DROP DATABASE
+scratch db dropped

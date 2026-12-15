@@ -1,0 +1,8 @@
+=== B03 gate summary (node:20-alpine) ===
+before: Test Files 34 passed (34) / Tests 207 passed (207)
+after : Test Files 35 passed (35) / Tests 210 passed (210)
+before: JS 748071 bytes (B01 baseline c0e1f25)
+after : JS 759181 bytes / gzip 195.67 kB
+CSS unchanged: 28755 bytes
+
+flake note: tokens-scope-checkboxes.test.jsx failed 2 of 7 full-suite runs during this batch; passes in isolation and in the captured run — pre-existing race in that suite (asserts inbound_resources checkboxes right after openModal, before the second catalog fetch settles).

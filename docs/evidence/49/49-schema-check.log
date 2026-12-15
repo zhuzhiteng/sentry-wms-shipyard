@@ -1,0 +1,48 @@
+DROP DATABASE
+NOTICE:  database "b49_schema_check" does not exist, skipping
+CREATE DATABASE
+schema-exit=0
+CREATE INDEX
+CREATE INDEX
+CREATE TABLE
+CREATE INDEX
+CREATE INDEX
+                   Table "public.shipyard_outbound_exception_pallets"
+      Column       |           Type           | Collation | Nullable |      Default      
+-------------------+--------------------------+-----------+----------+-------------------
+ exception_id      | uuid                     |           | not null | gen_random_uuid()
+ confirmation_id   | uuid                     |           | not null | 
+ warehouse_id      | integer                  |           | not null | 
+ ticket_id         | uuid                     |           | not null | 
+ pallet_id         | uuid                     |           | not null | 
+ tag_suffix        | character varying(32)    |           | not null | 
+ reason            | character varying(500)   |           | not null | 
+ physical_photo_id | uuid                     |           | not null | 
+ area_photo_id     | uuid                     |           | not null | 
+ note_photo_id     | uuid                     |           | not null | 
+ created_by        | character varying(100)   |           | not null | 
+ created_at        | timestamp with time zone |           | not null | now()
+Indexes:
+    "shipyard_outbound_exception_pallets_pkey" PRIMARY KEY, btree (exception_id)
+    "ix_shipyard_outbound_exception_ticket" btree (ticket_id)
+    "ix_shipyard_outbound_exception_warehouse" btree (warehouse_id, created_at)
+    "uq_shipyard_outbound_exception_pallet" UNIQUE CONSTRAINT, btree (confirmation_id, pallet_id)
+Check constraints:
+    "shipyard_outbound_exception_photos_distinct" CHECK (physical_photo_id <> area_photo_id AND physical_photo_id <> note_photo_id AND area_photo_id <> note_photo_id)
+    "shipyard_outbound_exception_reason" CHECK (length(btrim(reason::text)) > 0)
+    "shipyard_outbound_exception_suffix" CHECK (tag_suffix::text ~ '^[0-9]+-[0-9]+$'::text)
+Foreign-key constraints:
+    "shipyard_outbound_exception_pallets_area_photo_id_fkey" FOREIGN KEY (area_photo_id) REFERENCES shipyard_photos(photo_id) ON DELETE RESTRICT
+    "shipyard_outbound_exception_pallets_confirmation_id_fkey" FOREIGN KEY (confirmation_id) REFERENCES shipyard_outbound_confirmations(confirmation_id) ON DELETE CASCADE
+    "shipyard_outbound_exception_pallets_note_photo_id_fkey" FOREIGN KEY (note_photo_id) REFERENCES shipyard_photos(photo_id) ON DELETE RESTRICT
+    "shipyard_outbound_exception_pallets_pallet_id_fkey" FOREIGN KEY (pallet_id) REFERENCES shipyard_pallet_units(pallet_id) ON DELETE RESTRICT
+    "shipyard_outbound_exception_pallets_physical_photo_id_fkey" FOREIGN KEY (physical_photo_id) REFERENCES shipyard_photos(photo_id) ON DELETE RESTRICT
+    "shipyard_outbound_exception_pallets_ticket_id_fkey" FOREIGN KEY (ticket_id) REFERENCES shipyard_cargo_tickets(ticket_id) ON DELETE RESTRICT
+    "shipyard_outbound_exception_pallets_warehouse_id_fkey" FOREIGN KEY (warehouse_id) REFERENCES warehouses(warehouse_id)
+
+CHECK (((photo_kind)::text = ANY ((ARRAY['PALLET'::character varying, 'GROUP'::character varying, 'AREA'::character varying, 'DIFFERENCE'::character varying, 'LOADING'::character varying, 'EXCEPTION'::character varying])::text[])))
+ix_shipyard_outbound_exception_ticket
+ix_shipyard_outbound_exception_warehouse
+shipyard_outbound_exception_pallets_pkey
+uq_shipyard_outbound_exception_pallet
+DROP DATABASE

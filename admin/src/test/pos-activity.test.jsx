@@ -70,19 +70,20 @@ describe('POSActivity', () => {
 
   it('renders KPIs, pace curve, weekly trend, splits, and orders', async () => {
     wire(SUMMARY);
-    const { container, findByText, getAllByText } = render(<MemoryRouter><POSActivity /></MemoryRouter>);
+    const { container, findByText, findAllByText, getAllByText } = render(<MemoryRouter><POSActivity /></MemoryRouter>);
 
     await findByText('$11,222.27');               // net revenue hero
-    await findByText('Phone Orders');              // channel KPI (unique; filter says "Phone Order")
-    await findByText('This Week');
-    await findByText('Avg Sale');
+    // The channel KPI and the channel filter option share the same label.
+    expect((await findAllByText('电话订单')).length).toBeGreaterThan(0);
+    await findByText('本周');
+    await findByText('平均客单');
     await waitFor(() => {
       expect(container.querySelectorAll('svg').length).toBeGreaterThanOrEqual(2); // pace + week charts
       expect(container.querySelectorAll('.pos-bar').length).toBeGreaterThan(0);   // weekly bars
       expect(container.querySelectorAll('.pos-splitseg').length).toBeGreaterThan(0); // splits
     });
     await findByText('POS-9001');
-    expect(getAllByText(/vs\. yesterday|vs last week/).length).toBeGreaterThan(0);
+    expect(getAllByText(/较昨天|较前一天|较上周/).length).toBeGreaterThan(0);
   });
 
   it('degrades gracefully with no revenue', async () => {
@@ -96,7 +97,7 @@ describe('POSActivity', () => {
       active_terminals: [],
     });
     const { findByText } = render(<MemoryRouter><POSActivity /></MemoryRouter>);
-    await findByText('No POS revenue today or yesterday.');
-    await findByText('No revenue this week or last.');
+    await findByText('今天和昨天都没有 POS 收入。');
+    await findByText('本周和上周都没有收入。');
   });
 });

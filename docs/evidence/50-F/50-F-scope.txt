@@ -1,0 +1,29 @@
+== 50-F 边界与越界检查 ==
+
+-- git status --porcelain（工作树全量，含并行后端会话 B51 的在途文件） --
+ M api/services/shipyard/errors.py
+ M api/services/shipyard/outbound_reversal_service.py
+ M api/tests/shipyard/test_outbound_reversals.py
+?? docs/evidence/50-F/
+?? docs/evidence/51/
+
+-- 本批路径过滤：miniprogram/ 与 docs/evidence/50-F/ 之外的改动 --
+api/services/shipyard/errors.py
+api/services/shipyard/outbound_reversal_service.py
+api/tests/shipyard/test_outbound_reversals.py
+
+-- 越界检查：api/、db/、admin/ 下由本批产生的改动 --
+api/services/shipyard/errors.py
+api/services/shipyard/outbound_reversal_service.py
+api/tests/shipyard/test_outbound_reversals.py
+（上面 3 个 api/ 文件是并行后端会话 B51 的在途文件，本批未编辑；归属判定见下）
+
+-- 并行归属判定：api/ 未提交改动的新增行关键词 --
+新增行合计 221 行；含 reversal（B51 撤销装车闸门）16 行；含 50-F 独有标记（exception-photos/exception_count/note_photo_id/physical_photo_id/buildOutboundConfirmation）0 行
+=> 50-F 独有标记为 0 行，说明本批没有在 api/ 留下任何改动（B51 测试里出现的 "EXCEPTION" 是 B49 的 photo_kind，不是本批）。
+
+-- 迁移检查（api/migrations、db/ 下未提交改动） --
+(无)
+
+-- 新增依赖检查（miniprogram 下 package.json / lock 文件改动） --
+(无)

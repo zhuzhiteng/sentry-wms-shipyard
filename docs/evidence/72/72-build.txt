@@ -1,0 +1,22 @@
+B72 admin build / size / i18n evidence
+
+Node: v20.19.0
+Command: npm run build (admin/)
+Result: built in 1.92s, exit 0
+
+dist/index.html                     0.77 kB | gzip:   0.53 kB
+dist/assets/index-C-_3DjPE.css     29.65 kB | gzip:   6.18 kB
+dist/assets/index-DfCe3Ggm.js   1,169.92 kB | gzip: 290.95 kB
+
+Exact dist sizes:
+  dist/assets/index-C-_3DjPE.css  29654 bytes
+  dist/assets/index-DfCe3Ggm.js   1169924 bytes
+
+Baseline from plan (before B72): JS 1,170,011 B
+New JS: 1,169,924 B (decrease 87 B; the removed role check is not part of the built JS)
+CSS hash unchanged: index-C-_3DjPE.css (29654 bytes)
+
+Language leaf key counts:
+  zh-CN.json 2830
+  en.json 2830
+  diff 0

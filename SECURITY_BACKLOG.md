@@ -65,6 +65,10 @@ Revisit when:
 - A hosted/cloud deployment option ships (Sentry Cloud SaaS)
 - A user requests HTTPS-only enforcement
 - Public deployments outside LANs become a supported use case
+- 复核（2026-12-10，B32）：仍存在（接受风险不变）。API 与 compose 仍以明文
+  HTTP 提供服务（`docker-compose.yml:99` 直通 5000，`api/app.py` 无
+  `ssl_context` / 强制跳转），`api/app.py:439-447` 在 HTTP 下**刻意**不下发
+  HSTS 即为此口径。
 
 ---
 
@@ -81,6 +85,10 @@ Revisit when:
   cookie. Add double-submit CSRF token for state-changing routes.
   Requires coordinated backend + frontend change.
 - **Target version:** v1.4.
+- 复核（2026-12-10，B32）：已修复。登录响应同时下发 HttpOnly + CSRF cookie
+  （`api/routes/auth.py:156-160`、`api/services/cookie_auth.py:38-58`），管理端
+  SPA 不再从 `localStorage` 读 token（`admin/src/auth.jsx:13`，
+  `admin/src/test/auth-flow.test.jsx:4`）；移动端仍用 body 里的 token。
 
 ### V-050 -- No Content-Security-Policy header
 - **Severity:** High
@@ -97,6 +105,9 @@ Revisit when:
   Google Fonts preconnects and inline styles from the React component
   library.
 - **Target version:** v1.4.
+- 复核（2026-12-10，B32）：已修复。CSP 策略定义在 `api/app.py:389-401`，由
+  `api/app.py:438` 的 `after_request` 写到每个响应；`/api/health` 实测可见
+  （`docs/evidence/32/32-headers.txt`）。
 
 ---
 
@@ -110,6 +121,9 @@ Revisit when:
 - **Suggested fix:** Per-request cache or a `SecretBytes` wrapper that
   zeroes memory after use (best-effort in Python).
 - **Target version:** backlog.
+- 复核（2026-12-10，B32）：仍存在（接受风险不变）。`api/services/credential_vault.py:22`
+  仍是模块级 `_fernet` 缓存，`api/services/webhook_dispatcher/signing.py:51`
+  有同类 `_fernet_cache`。
 
 ### V-007 -- Celery task tracebacks may leak credentials
 - **Severity:** Medium
@@ -121,6 +135,9 @@ Revisit when:
 - **Suggested fix:** Scrub userinfo from URLs before logging; audit
   connector implementations for any credential-in-URL pattern.
 - **Target version:** v1.4.
+- 复核（2026-12-10，B32）：已修复。`api/utils/log_sanitize.py:117` 的
+  `scrub_secrets` 覆盖 URL userinfo、敏感查询参数与凭据形状；错误写库前统一
+  过一遍（`api/jobs/sync_tasks.py:95,163,213`、`api/connectors/base.py:48`）。
 
 ### V-008 -- Missing SENTRY_ENCRYPTION_KEY auto-regeneration risk
 - **Severity:** Medium (closed by V-001)
@@ -138,6 +155,8 @@ Revisit when:
 - **Suggested fix:** Raise `ValueError` on duplicate name. Pin an
   allowlist of connector module names that auto-register.
 - **Target version:** v1.4.
+- 复核（2026-12-10，B32）：已修复。`api/connectors/__init__.py:66-71` 重名注册
+  直接 `ValueError`，不再静默覆盖。
 
 ### V-016 -- Content-Type not explicitly required on POST endpoints
 - **Severity:** Medium
@@ -149,6 +168,9 @@ Revisit when:
 - **Suggested fix:** Explicitly reject requests without
   `Content-Type: application/json` with 415.
 - **Target version:** backlog.
+- 复核（2026-12-10，B32）：已修复。`api/utils/validation.py:67-72` 对
+  POST/PUT/PATCH 校验 `request.mimetype`，不是 JSON 直接 415
+  `unsupported_media_type`（charset 参数被 mimetype 剥掉，仍接受）。
 
 ### V-020 -- ErrorBoundary writes full error to console.error
 - **Severity:** Medium
@@ -160,6 +182,10 @@ Revisit when:
 - **Suggested fix:** Scrub tokens before logging; POST a sanitized
   telemetry event to the backend instead of `console.error`.
 - **Target version:** v1.4.
+- 复核（2026-12-10，B32）：已修复。`admin/src/utils/safeLogging.js:31-44`：
+  生产构建只输出 `[ErrorBoundary] <name>: <message>`，不含堆栈与 props；
+  两种模式都先过 `scrubLogString`（Bearer / URL userinfo / JWT 三类脱敏），
+  `admin/src/components/ErrorBoundary.jsx:15-19` 是唯一出口。
 
 ### V-021 -- Admin UI renders raw backend error strings
 - **Severity:** Medium
@@ -170,6 +196,11 @@ Revisit when:
 - **Suggested fix:** Define a finite error-code enum on the backend;
   map codes to localized strings in the frontend.
 - **Target version:** v1.4.
+- 复核（2026-12-10，B32）：部分修复。已有 `admin/src/utils/friendlyError.js:40`
+  （白名单 code → i18n，未命中回退通用文案）并用于 auth/改密/集成/船厂页；
+  但通用页仍直接渲染后端 `error` 原文：`admin/src/pages/Dashboard.jsx:1069,1294`、
+  `admin/src/pages/Channels.jsx:192,202`、`admin/src/pages/PurchaseOrders.jsx:56`、
+  `admin/src/pages/Vendors.jsx:24`。本批只记录，不改通用页（避免波及其他页面）。
 
 ### V-024 -- login_attempts table grows unbounded
 - **Severity:** Medium
@@ -236,6 +267,9 @@ Revisit when:
   `127.0.0.1:8080:8080`. Deployments that need external access override
   in their own compose.
 - **Target version:** v1.4.
+- 复核（2026-12-10，B32）：已修复。`docker-compose.yml:99,328` 与
+  `docker-compose.prod.yml:53,111` 默认绑定 `127.0.0.1`（可经
+  `API_BIND_HOST` / `ADMIN_BIND_HOST` 显式放开）。
 
 ### V-041 -- No rate limiting beyond /auth/login
 - **Severity:** Medium
@@ -277,6 +311,9 @@ Revisit when:
 - **Suggested fix:** Set `max-age=31536000; includeSubDomains` when
   TLS terminates at the reverse proxy.
 - **Target version:** v1.4.
+- 复核（2026-12-10，B32）：已修复。`api/app.py:439-447`：仅当
+  `request.is_secure` 或 `X-Forwarded-Proto: https` 时下发 HSTS，纯 HTTP
+  不下发（避免把仓库局域网锁死）。
 
 ### V-058 -- Lockout DoS + last-admin delete race chain
 - **Severity:** Medium

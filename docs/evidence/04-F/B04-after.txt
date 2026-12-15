@@ -1,0 +1,19 @@
+批次 04-F 完成后实测（2026-12-09）
+环境：docker node:20-alpine；npm test / npm run build
+
+[2m Test Files [22m [1m[32m36 passed[39m[22m[90m (36)[39m
+[2m      Tests [22m [1m[32m215 passed[39m[22m[90m (215)[39m
+[2m   Duration [22m 13.07s[2m (transform 27.31s, setup 9.82s, import 39.18s, tests 38.99s, environment 78.34s)[22m
+
+dist/assets/index-CsB4SIRc.css   28.75 kB │ gzip:   6.04 kB
+dist/assets/index-dVkHZpcw.js   781.06 kB │ gzip: 202.89 kB
+[32m✓ built in 692ms[39m
+
+构建字节数：JS 781,061 B（759,181 → +21,880，+2.88%）；CSS 28,755 B（不变）
+gzip：JS 195.67 → 202.89 kB；CSS 6.04 kB
+
+语言包：en 340 key / zh-CN 340 key（B03 的 226 + dashboard.* 114），双向缺 key = 0
+
+验收 grep：
+  git grep -nE '>[A-Z][A-Za-z ]{6,}<' -- admin/src/pages/Dashboard.jsx      → 0 行
+  git grep -nE '(title|aria-label|placeholder)="[A-Za-z]' -- admin/src/pages/Dashboard.jsx → 0 行

@@ -1,0 +1,52 @@
+=== -t "票货在库状态显示中文" ===
+
+ RUN  v4.1.12 C:/Users/wang/IdeaProjects/sentry-wms-shipyard/admin
+
+ ✓ src/test/shipyard-inbound.test.jsx (26 tests | 25 skipped) 360ms
+     ✓ 票货在库状态显示中文，且页面不出现 IN_STOCK  355ms
+
+ Test Files  1 passed (1)
+      Tests  1 passed | 25 skipped (26)
+   Start at  20:20:21
+   Duration  2.91s (transform 359ms, setup 441ms, import 464ms, tests 360ms, environment 1.37s)
+
+exit=0
+=== -t "票货待到货/已分配" ===
+
+ RUN  v4.1.12 C:/Users/wang/IdeaProjects/sentry-wms-shipyard/admin
+
+ ✓ src/test/shipyard-inbound.test.jsx (26 tests | 25 skipped) 426ms
+     ✓ 票货待到货/已分配/已出库/已取消/待处置各自显示中文  422ms
+
+ Test Files  1 passed (1)
+      Tests  1 passed | 25 skipped (26)
+   Start at  20:20:24
+   Duration  3.04s (transform 336ms, setup 411ms, import 404ms, tests 426ms, environment 1.44s)
+
+exit=0
+=== -t "PARTIAL 在票货列显示部分到货" ===
+
+ RUN  v4.1.12 C:/Users/wang/IdeaProjects/sentry-wms-shipyard/admin
+
+ ✓ src/test/shipyard-inbound.test.jsx (26 tests | 25 skipped) 410ms
+     ✓ PARTIAL 在票货列显示部分到货，入库单抬头仍显示部分收货  406ms
+
+ Test Files  1 passed (1)
+      Tests  1 passed | 25 skipped (26)
+   Start at  20:20:28
+   Duration  3.26s (transform 390ms, setup 510ms, import 403ms, tests 410ms, environment 1.60s)
+
+exit=0
+=== -t "未知票货状态仍回退" ===
+
+ RUN  v4.1.12 C:/Users/wang/IdeaProjects/sentry-wms-shipyard/admin
+
+ ✓ src/test/shipyard-inbound.test.jsx (26 tests | 25 skipped) 366ms
+     ✓ 未知票货状态仍回退显示原始码  362ms
+
+ Test Files  1 passed (1)
+      Tests  1 passed | 25 skipped (26)
+   Start at  20:20:32
+   Duration  3.20s (transform 393ms, setup 498ms, import 460ms, tests 366ms, environment 1.56s)
+
+exit=0

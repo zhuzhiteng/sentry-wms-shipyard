@@ -1,0 +1,11 @@
+ M admin/src/i18n/en.json
+ M admin/src/i18n/zh-CN.json
+ M admin/src/pages/ShipyardOutbound.jsx
+ M admin/src/test/shipyard-outbound.test.jsx
+?? docs/evidence/65-F/
+
+--- 边界与说明 ---
+- 改动范围：admin/src/pages/ShipyardOutbound.jsx、admin/src/i18n/zh-CN.json、admin/src/i18n/en.json、admin/src/test/shipyard-outbound.test.jsx；新增 docs/evidence/65-F/。
+- 未改 api/、db/、miniprogram/；无迁移、无新依赖。
+- 未新增样式类：复用 shipyard-table-wrap / settings-note / shipyard-photo-grid / shipyard-photo / shipyard-photo-fallback；CSS 仍为 index-C-_3DjPE.css 29,654 B。
+- 工作树无其它会话的在途改动（上面 git status 仅有本批 4 个文件与证据目录）。

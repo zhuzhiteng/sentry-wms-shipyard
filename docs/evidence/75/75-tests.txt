@@ -1,0 +1,25 @@
+B75 test inventory
+
+New admin/e2e/roles.spec.js: 10 tests, serial mode:
+  1-5. 角色 admin / manager / receiver / outbound / viewer：
+       真实登录、仓库选择器与侧栏门禁
+  6.  写入口门禁：OUTBOUND 无拆票/撤销装车/退回入库
+  7.  写入口门禁：VIEWER 无拆票/撤销装车/退回入库
+  8.  写入口门禁：ADMIN 同一票据与装车单可见三个写按钮
+  9.  越权 API：RECEIVER 读取库存票返回 403 且数据不变
+  10. 越权 API：VIEWER 拆票返回 403 且原票未变、无新票
+
+Fixture helper changes:
+  - admin/e2e/fixtures.js: exports ACCOUNTS and DEFAULT_PASSWORD; adds viewer
+    (demo_shipyard_viewer) to ACCOUNTS.
+  - admin/e2e/api.js: createApi(roleOrUsername = 'manager'), role/username
+    lookup reusing the fixture account map/password; exposes rawGet/rawPost
+    returning {status, ok, body, text}. Existing default-manager behavior and
+    existing business-chain helpers are unchanged.
+
+Full E2E (tools/e2e_ui/run.ps1 -Mode host, 1 worker, storageState cache cleared):
+  Existing 4 + new 10 = 14 passed (24.8s), Playwright exit=0, restore exit=0.
+  Existing smoke.spec.js and business-chains.spec.js assertions were not edited.
+
+Unit suite (admin/, npm test; E2E is excluded):
+  46 files / 483 tests passed, exit 0 (unchanged from B78).

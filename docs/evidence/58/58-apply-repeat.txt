@@ -1,0 +1,89 @@
+========================================================================
+B58 船厂出库端到端冒烟 · APPLY（会写库）
+目标 http://127.0.0.1:5000 · 仓库 1 · 账号 demo_shipyard_manager
+========================================================================
+
+[0 目标单据]
+  PASS 登录成功：demo_shipyard_manager / SHIPYARD_MANAGER（0.34s）
+  PASS 找到 LOADED 出库单：5 张（0.01s）
+  PASS 识别到已回库的票（上次运行留下）：SY-20261211-8FD327DCC78C status=IN_STOCK（0.11s）
+  SKIP A/B 装车闸门与退回入库：票已 IN_STOCK，直接跑 C（任务书「可重复运行」）
+  PLAN GET /api/shipyard/outbound/orders/647a6ebc-880c-428e-9abd-95e9612202a1  # 上次退回来源 OUT-20261212-124628-24CD8A
+
+[A 装车闸门（B51/B52）]
+  SKIP A 装车闸门：本轮没有可退回的 LOADED 单
+
+[B 退回入库（B53/B54）]
+  SKIP B 退回入库：本轮没有可退回的 LOADED 单
+
+[C 回库后再出库（B54）]
+  PASS 票在库且有可出库数量：on_hand=4.000 托盘=2（0.02s）
+  PASS 票有托盘标签号：1-1,1-2（0.00s）
+  绑定：H41771BB → 工程号 H41771BB / 制作图 D-001
+  PASS 手工出库单创建 201：HTTP 201 {"change": {"children": [], "parent": null}, "lines": [{"allocated_quantity": "4.000", "binding": {"binding_id": 17, "manufacturer_name": "测试船舶配件有限公司", "status": "MATCHED"}, "candidates": [{"assigned_bin_id": 12, "available_quantity": "4.000", "bin_code": "BULK-01", "blocking_reason": null, "declare（0.04s）
+  PASS 拿到清单号：MO-20261212-8312d5b8（0.00s）
+  PASS 清单确认 200：HTTP 200 {"lines": [{"allocated_quantity": "4.000", "demand_date": null, "demand_quantity": "4.000", "engineering_no": "H41771BB", "fulfilled_quantity": "0.000", "item_name": "船用支架", "item_spec": "S-B41", "manufacturer_name": "测试船舶配件有限公司", "material_code": "MAT-B41-EVID", "order_line_id": "32d693ff-aaea-449d（0.05s）
+  PASS 新订单下生成该票的任务：1 个（0.00s）
+  PASS 任务状态 PENDING：'PENDING'（0.00s）
+  PASS 该票不在 SHORTAGE：MAT-B41-EVID=ALLOCATED（0.00s）
+  PASS 上传 PALLET 照片（1-1）：HTTP 201 {"photo": {"photo_id": "a42f422d-3736-4d52-b73b-b6ececa52fb7", "photo_kind": "PALLET", "tag_suffix": "1-1"}}（0.02s）
+  PASS 上传 AREA 照片（1-1）：HTTP 201 {"photo": {"photo_id": "47e1970f-8d19-4979-952c-590b6eccd7de", "photo_kind": "AREA", "tag_suffix": "1-1"}}（0.03s）
+  PASS 上传 EXCEPTION 照片（1-1）：HTTP 201 {"photo": {"photo_id": "2d9f9fa3-ab08-4839-9d60-d713a1f08f3c", "photo_kind": "EXCEPTION", "tag_suffix": "1-1"}}（0.03s）
+  PASS 上传 PALLET 照片（1-2）：HTTP 201 {"photo": {"photo_id": "a27aca34-7c83-4cd8-a681-cbf8ad93a533", "photo_kind": "PALLET", "tag_suffix": "1-2"}}（0.02s）
+  PASS 上传 AREA 照片（1-2）：HTTP 201 {"photo": {"photo_id": "ed9a53c9-2491-4b90-8762-ffce3b2dc256", "photo_kind": "AREA", "tag_suffix": "1-2"}}（0.02s）
+  PASS 上传 EXCEPTION 照片（1-2）：HTTP 201 {"photo": {"photo_id": "8730522e-3b16-4d72-bd06-7a26a155177d", "photo_kind": "EXCEPTION", "tag_suffix": "1-2"}}（0.02s）
+  PASS 全托异常放行核销 200：HTTP 200 {"confirmation": {"balance_after": "0.000", "bin_id": 12, "client_device_id": "E2E-SMOKE", "confirmation_id": "869a2275-d0d4-43b6-b86e-0b6c6efe751f", "idempotency_key": "e2e-turnover-1797079597327-76abc157", "location_path_snapshot": "BULK / BULK-01", "outbound_at": "2026-12-12T12:46:37.335444+00:00（0.33s）
+  PASS 票回到 OUTBOUND：'OUTBOUND'（0.01s）
+  PASS 库存清零：on_hand=0.000（0.00s）
+  PASS 流水多一条 OUTBOUND：15 → 16（0.46s）
+  PASS 最后一条流水是 OUTBOUND：'OUTBOUND'（0.22s）
+  PASS 装车确认 200：HTTP 200 {"lines": [{"allocated_quantity": "4.000", "demand_date": null, "demand_quantity": "4.000", "engineering_no": "H41771BB", "fulfilled_quantity": "4.000", "item_name": "船用支架", "item_spec": "S-B41", "manufacturer_name": "测试船舶配件有限公司", "material_code": "MAT-B41-EVID", "order_line_id": "32d693ff-aaea-449d（0.02s）
+  PASS 订单变 LOADED：'LOADED'（0.01s）
+
+[D 撤销链（B26/B41）]
+  PASS 撤装车 200：HTTP 200 {"order": {"confirmed_at": "2026-12-12T12:46:36.880826+00:00", "confirmed_by": "demo_shipyard_manager", "created_at": "2026-12-12T12:46:36.880826+00:00", "factory_shipment_no": "CX-SMOKE-73CE1705", "loading": null, "manifest_id": "7928e90d-8169-48f6-bca4-1ea2edd77ec0", "manifest_no": "MO-20261212-83（0.03s）
+  PASS 订单回到 OUTBOUND：'OUTBOUND'（0.01s）
+  PASS 撤销出库 200：HTTP 200 {"reversal": {"created_at": "2026-12-12T12:46:38.169334+00:00", "note": null, "outbound_order_id": "57a2a236-ea75-4621-b28d-a9cc8e7f01ab", "outbound_order_no": "OUT-20261212-124636-DC9F44", "pending_days": 0, "planned_quantity": "4.000", "reason": "B58 冒烟：撤装车后撤销出库", "resolved_at": null, "resolved_by（0.02s）
+  PASS 任务 REVERSED：'REVERSED'（0.00s）
+  PASS 票 EXCEPTION：'EXCEPTION'（0.01s）
+  PASS 拿到撤销记录 id：f3186a34-11a4-408f-bec9-0938a8598ade（0.00s）
+  PASS 回库 200：HTTP 200 {"reversal": {"created_at": "2026-12-12T12:46:38.169334+00:00", "note": "B58 冒烟：货未离场，回库", "outbound_order_id": "57a2a236-ea75-4621-b28d-a9cc8e7f01ab", "outbound_order_no": "OUT-20261212-124636-DC9F44", "pending_days": null, "planned_quantity": "4.000", "reason": "B58 冒烟：撤装车后撤销出库", "resolved_at": "20（0.02s）
+  PASS 票回到 IN_STOCK：'IN_STOCK'（0.01s）
+  PASS 托盘全部 STORED：0（0.25s）
+
+[E 收尾]
+  本次改动：
+    - 再出库 SY-20261211-8FD327DCC78C → 新单 OUT-20261212-124636-DC9F44（任务 OUT-20261212-124636-DC9F44-1-SY-20261211-8FD327DCC78C，2 托异常放行）
+    - 撤销链 SY-20261211-8FD327DCC78C：撤装车 → 撤销出库 → 回库（reversal f3186a34-11a4-408f-bec9-0938a8598ade）
+  行数变化：
+    - shipyard_outbound_orders 13 → 14
+    - shipyard_outbound_tasks 10 → 11
+    - shipyard_outbound_reversals 5 → 6
+    - shipyard_outbound_loading_confirmations 12 → 13
+    - shipyard_outbound_manifests 16 → 17
+    - shipyard_outbound_manifest_lines 19 → 20
+    - shipyard_outbound_order_lines 16 → 17
+    - shipyard_outbound_confirmations 10 → 11
+    - shipyard_outbound_confirmation_pallets 20 → 22
+    - shipyard_outbound_exception_pallets 14 → 16
+    - shipyard_stock_ledger 30 → 32
+    - shipyard_photos 72 → 78
+
+  受影响 id（按 id 精确处理；脚本不删除任何行）：
+    票 ticket: cbb039af-1e6c-40c7-a7fc-c46d62cd3ef1  # SY-20261211-8FD327DCC78C
+    出库单 order: 57a2a236-ea75-4621-b28d-a9cc8e7f01ab  # OUT-20261212-124636-DC9F44
+    任务 task: c4570182-1d4a-4b68-8f00-b7b2b41f8a17  # OUT-20261212-124636-DC9F44-1-SY-20261211-8FD327DCC78C
+    清单 manifest: 7928e90d-8169-48f6-bca4-1ea2edd77ec0  # MO-20261212-8312d5b8
+    撤销 reversal: f3186a34-11a4-408f-bec9-0938a8598ade  # SY-20261211-8FD327DCC78C
+  新增库存流水：
+    ledger_id=38 OUTBOUND -4.000
+    ledger_id=39 RESTOCK 4.000
+
+  复原说明：本次只新增/改动上面列出的行；脚本不执行 pg_restore / DROP / DELETE，也不终止其他连接。
+    核对命令（只读）：docker exec sentry-api psql "$DATABASE_URL" -c "SELECT * FROM shipyard_outbound_orders WHERE outbound_order_id = '57a2a236-ea75-4621-b28d-a9cc8e7f01ab'"
+    整库恢复（pg_restore --clean）会 drop 全部对象并踢掉连接，dev 库共享，禁止使用；是否清理上面这些行由负责人按 id 决定。
+
+  说明：重复 --apply 会识别已回库的票并跳过 A/B，直接跑 C/D；若想再验 A/B，需先让一张票重新处于「LOADED 单 + OUTBOUND 任务」。
+
+------------------------------------------------------------------------
+结果：33/33 PASS，0 FAIL，3 SKIP

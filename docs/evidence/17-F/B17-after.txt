@@ -1,0 +1,64 @@
+# B17 交付实测（批次 17-F / 到货验收单上传与复核页）
+
+采集时间：2026-12-09 18:12（Asia/Shanghai）｜分支 `wang`｜基线 `ea69b27`
+命令均在本机 docker `node:20-alpine` 中执行（宿主直接 `npm test` 会因 localStorage 环境误报）。
+
+## 1. 结论（分轴）
+
+```
+管理端测试   39 文件 / 276 项通过（基线 38 / 267，+1 文件 +9；本批要求 ≥273）
+语言包       en 2142 leaf / zh-CN 2142 leaf（基线 2069，+73，集合差集 0）
+构建产物     JS 984,342 B（基线 966,106，+18,236 = +1.89%；gzip 252.47 kB）
+             CSS 29,654 B（与基线相同，本批未新增样式）
+英文残留     git grep -nE '>[A-Z][A-Za-z ]{6,}<' ShipyardAcceptance.jsx → 0 命中（exit 1）
+既有断言     0 处改动（App.jsx +2、Sidebar.jsx +6、两个语言包各 +93，均纯新增）
+```
+
+## 2. 改动文件（`git diff --numstat -- admin/`）
+
+```
+2	0	admin/src/App.jsx
+6	0	admin/src/components/Sidebar.jsx
+93	0	admin/src/i18n/en.json
+93	0	admin/src/i18n/zh-CN.json
+新增	admin/src/pages/ShipyardAcceptance.jsx（701 行）
+新增	admin/src/test/shipyard-acceptance.test.jsx（314 行，9 用例）
+```
+
+- 页面：上传区（仅 ADMIN/SHIPYARD_MANAGER；JPEG/PNG/WebP、≤10 MB、可选指定清单）→ 结果区
+  （OCR 状态、匹配清单、warnings、9 字段、10 列明细）；服务端分页列表（50/页）；只读详情弹窗
+  （原图 + fields + items + warnings，无保存按钮）。
+- 错误映射只读 `data.error` + status，给本地中文，绝不回显后端 `message`。
+- 接线：`/shipyard-acceptance` 路由 + Inbound 分组 `receiving` 之后导航（`pageKey: 'inbound'`）。
+
+## 3. 复现方式（带退出码传播，避免管道吞掉测试失败）
+
+```powershell
+docker run --rm -v "${PWD}\admin:/app" -v "sentry-admin-node-modules:/app/node_modules" -w /app -e CI=1 `
+  node:20-alpine sh -c 'npm test > /tmp/t.log 2>&1; rc=$?; sed -e "s/\x1b\[[0-9;]*m//g" /tmp/t.log; exit $rc'
+
+docker run --rm -v "${PWD}\admin:/app" -v "sentry-admin-node-modules:/app/node_modules" -w /app -e CI=1 `
+  node:20-alpine sh -c 'npm run build > /tmp/b.log 2>&1; rc=$?; sed -e "s/\x1b\[[0-9;]*m//g" /tmp/b.log; exit $rc'
+Get-ChildItem admin\dist\assets | ForEach-Object { "{0} {1} B" -f $_.Name, $_.Length }
+
+git grep -nE '>[A-Z][A-Za-z ]{6,}<' -- admin/src/pages/ShipyardAcceptance.jsx   # exit 1
+```
+
+## 4. 新增用例（9 条，全绿）
+
+1. 上传带 `warehouse_id`、`file` 与指定 `manifest_id`，并展示 warnings、匹配清单与 OCR 状态
+2. 未选择清单时 FormData 不含 `manifest_id`
+3. 列表渲染送货单号、OCR 状态与明细数
+4. 点击行打开详情，原图 src 含 sheet_id 与 `/file`，并渲染字段与明细
+5. OCR 失败时显示识别失败徽标并原样展示 warnings
+6. 409 `duplicate_acceptance_sheet` 显示本地中文且不回显后端 message
+7. 只读角色不渲染上传区，但列表仍可用
+8. 未选择仓库时只提示选择仓库，不发起任何请求
+9. 列表按服务端分页，第二页请求 `offset=50` 并渲染对应行
+
+## 5. 说明
+
+- 一次全量测试出现既有 flake `tokens-scope-checkboxes.test.jsx`（scope-catalog 异步竞态，与 B10/B12/B14
+  记录一致），复跑 39/276 全绿，摘录见 `B17-flake.txt`。
+- 运行日志已改为 `npm test > log; rc=$?; ...; exit $rc`，测试失败会真实返回非 0（原管道写法会被 `sed` 吞掉退出码）。
+- 未做真实 OCR 图片联调与浏览器中英目视（见开发报告「未做与限制」）。

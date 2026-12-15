@@ -1,0 +1,16 @@
+=== after: admin suite ===
+Test Files  34 passed (34)
+Tests  207 passed (207)
+Duration  10.79s
+
+=== after: build ===
+dist/assets/index-Do58T0jJ.js   748.07 kB │ gzip: 192.12 kB
+dist/assets/index-CsB4SIRc.css   28.75 kB │ gzip:   6.04 kB
+✓ built in 591ms
+
+=== after: dist bytes ===
+dist\assets\index-Do58T0jJ.js  748071 bytes
+dist\assets\index-CsB4SIRc.css  28755 bytes
+
+=== before: dist bytes ===
+dist\assets\index-BIdv7rcn.js  686023 bytes

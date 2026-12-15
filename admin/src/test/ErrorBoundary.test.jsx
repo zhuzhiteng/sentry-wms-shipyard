@@ -44,9 +44,9 @@ describe('ErrorBoundary', () => {
         <ProblemChild />
       </ErrorBoundary>
     );
-    expect(screen.getByText('Something went wrong')).toBeTruthy();
-    expect(screen.getByText('This section encountered an error. Try refreshing.')).toBeTruthy();
-    expect(screen.getByText('Retry')).toBeTruthy();
+    expect(screen.getByText('出错了')).toBeTruthy();
+    expect(screen.getByText('此区域发生错误，请尝试刷新。')).toBeTruthy();
+    expect(screen.getByText('重试')).toBeTruthy();
   });
 
   it('shows custom fallbackMessage', () => {
@@ -74,11 +74,11 @@ describe('ErrorBoundary', () => {
       </ErrorBoundary>
     );
 
-    expect(screen.getByText('Something went wrong')).toBeTruthy();
+    expect(screen.getByText('出错了')).toBeTruthy();
 
     // Fix the child before clicking retry
     shouldThrow = false;
-    fireEvent.click(screen.getByText('Retry'));
+    fireEvent.click(screen.getByText('重试'));
 
     expect(screen.getByText('Recovered')).toBeTruthy();
   });

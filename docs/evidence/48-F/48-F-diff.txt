@@ -1,0 +1,27 @@
+== git diff --stat（miniprogram） ==
+ miniprogram/pages/receive/index.js   | 228 ++++++++++++++++++++++++++++++++---
+ miniprogram/pages/receive/index.wxml |  78 ++++++++++++
+ miniprogram/pages/receive/index.wxss |  89 ++++++++++++++
+ miniprogram/tests/page-flows.test.js |  47 +-------
+ 4 files changed, 387 insertions(+), 55 deletions(-)
+
+== 未跟踪新文件 ==
+ M miniprogram/tests/page-flows.test.js
+?? miniprogram/tests/page-harness.js
+?? miniprogram/tests/shortage.test.js
+
+== 行数（改动前 -> 改动后） ==
+receive/index.js      700 -> 900
+receive/index.wxml    196 -> 274
+receive/index.wxss    185 -> 274
+tests/page-flows.js  1391 -> 1356（harness 抽到 page-harness.js）
+tests/page-harness.js    0 -> 50（新）
+tests/shortage.test.js   0 -> 412（新）
+
+== 行数复核（工作区实测） ==
+   900 index.js
+   274 index.wxml
+   274 index.wxss
+  1356 page-flows.test.js
+    50 page-harness.js
+   412 shortage.test.js

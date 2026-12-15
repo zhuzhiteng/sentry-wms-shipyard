@@ -1,0 +1,11 @@
+B74 test inventory
+
+E2E (admin/e2e, run via tools/e2e_ui/run.ps1 -Mode host; 4 tests, 1 worker):
+  1. business-chains.spec.js: 装车闸门 → 退回入库 → 撤销装车
+  2. business-chains.spec.js: 拆票：只拆 1 托，原票少 1 托、新票存在
+  3. business-chains.spec.js: 隔离合格回库：隔离 1 件后从库存页合格回库
+  4. smoke.spec.js: 打开一张已装车出库单的退回入库弹窗并取消，不提交 (unchanged B71 smoke)
+
+Unit suite (admin/, Node v20.19.0, npm test; E2E excluded):
+  44 files / 474 tests passed, exit 0.
+  B74 adds no vitest tests; it only adds Playwright files under admin/e2e/.

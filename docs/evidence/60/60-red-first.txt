@@ -1,0 +1,75 @@
+# B60 红先：两条新用例在「旧逻辑」（status <> STORED）下失败
+# 做法：临时把两处 AND status = :outbound 改回 AND status <> :stored，跑完立刻恢复（未提交该临时改动）
+# cmd: docker exec sentry-api sh -c 'export TEST_DATABASE_URL="${DATABASE_URL%/*}/sentry_test"; cd /app && python -m pytest tests/shipyard/test_ticket_active_task.py -q -k "exception_pallet"'
+# exit=1
+FF                                                                       [100%]
+=================================== FAILURES ===================================
+________________ test_return_keeps_an_exception_pallet_flagged _________________
+
+client = <FlaskClient <Flask 'app'>>
+auth_headers = {'Authorization': 'Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoxLCJ1c2VybmFtZSI6ImFkbWluIiwicm9sZSI6IkF...2MDY5OGM5MS01NzJmLTQ1MjUtODVkOC0zMGQyMWY4YzU3YTYiLCJleHAiOjE3OTcyNTA1Njh9.gAybiTaKLtvbEBKbqvx9MRmDYr7va-Evnnh_ZA9a_SY'}
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7c3c99e33890>
+
+    def test_return_keeps_an_exception_pallet_flagged(
+        client, auth_headers, monkeypatch
+    ):
+        flow = _loaded_order(client, auth_headers, monkeypatch)
+        ticket_id = flow["ticket"]["ticket_id"]
+        # The dock flags one pallet as an exception (wrong part / damaged) while the
+        # rest of the ticket ships normally.
+        mark_pallet_status(ticket_id, "EXCEPTION")
+    
+        response = _return(
+            client, auth_headers, flow["order"]["outbound_order_id"], ticket_id
+        )
+    
+        assert response.status_code == 200, response.get_json()
+        # Only the pallet that actually shipped comes back as STORED; the exception
+        # flag is a physical fact about the goods, not a property of the shipment.
+>       assert _pallets(ticket_id) == [("EXCEPTION", 1), ("STORED", 1)]
+E       AssertionError: assert [('STORED', 2)] == [('EXCEPTION'...('STORED', 1)]
+E         
+E         At index 0 diff: ('STORED', 2) != ('EXCEPTION', 1)
+E         Right contains one more item: ('STORED', 1)
+E         Use -v to get more diff
+
+tests/shipyard/test_ticket_active_task.py:404: AssertionError
+------------------------------ Captured log setup ------------------------------
+WARNING  app:app.py:46 No /app/BUILD_VERSION found. Skipping version check. Expected in development, may indicate stale image in production.
+WARNING  app:app.py:153 ProxyFix inactive: not trusting proxy headers (TRUST_PROXY not set)
+________________ test_restock_keeps_an_exception_pallet_flagged ________________
+
+client = <FlaskClient <Flask 'app'>>
+auth_headers = {'Authorization': 'Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoxLCJ1c2VybmFtZSI6ImFkbWluIiwicm9sZSI6IkF...2MDY5OGM5MS01NzJmLTQ1MjUtODVkOC0zMGQyMWY4YzU3YTYiLCJleHAiOjE3OTcyNTA1Njh9.gAybiTaKLtvbEBKbqvx9MRmDYr7va-Evnnh_ZA9a_SY'}
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7c3c96886310>
+
+    def test_restock_keeps_an_exception_pallet_flagged(
+        client, auth_headers, monkeypatch
+    ):
+        flow = _outbound_ticket(client, auth_headers, monkeypatch)
+        ticket_id = flow["ticket"]["ticket_id"]
+        mark_pallet_status(ticket_id, "EXCEPTION")
+        reversal = _reverse(client, auth_headers, flow["task"]["task_id"]).get_json()[
+            "reversal"
+        ]
+    
+        response = client.post(
+            RESTOCK_URL.format(reversal_id=reversal["reversal_id"]),
+            json={"note": "重新上架"},
+            headers=auth_headers,
+        )
+    
+        assert response.status_code == 200, response.get_json()
+        assert response.get_json()["ticket"]["status"] == "IN_STOCK"
+>       assert _pallets(ticket_id) == [("EXCEPTION", 1), ("STORED", 1)]
+E       AssertionError: assert [('STORED', 2)] == [('EXCEPTION'...('STORED', 1)]
+E         
+E         At index 0 diff: ('STORED', 2) != ('EXCEPTION', 1)
+E         Right contains one more item: ('STORED', 1)
+E         Use -v to get more diff
+
+tests/shipyard/test_ticket_active_task.py:425: AssertionError
+=========================== short test summary info ============================
+FAILED tests/shipyard/test_ticket_active_task.py::test_return_keeps_an_exception_pallet_flagged
+FAILED tests/shipyard/test_ticket_active_task.py::test_restock_keeps_an_exception_pallet_flagged
+2 failed, 10 deselected in 5.91s

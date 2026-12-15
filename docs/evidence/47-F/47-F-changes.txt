@@ -1,0 +1,28 @@
+B47 changed files (only admin/)
+
+.../src/components/ManualOutboundManifestModal.jsx | 131 ++++++-
+ admin/src/i18n/en.json                             |  25 ++
+ admin/src/i18n/zh-CN.json                          |  25 ++
+ admin/src/pages/ShipyardOutbound.jsx               | 132 ++++++-
+ admin/src/test/shipyard-outbound.test.jsx          | 431 +++++++++++++++++++++
+ 5 files changed, 728 insertions(+), 16 deletions(-)
+
+line counts after the batch:
+  admin/src/pages/ShipyardOutbound.jsx  1566
+  admin/src/components/ManualOutboundManifestModal.jsx  454
+  admin/src/test/shipyard-outbound.test.jsx  2346
+  admin/src/i18n/zh-CN.json  3520
+  admin/src/i18n/en.json  3520
+
+added lines in diff: 728
+banned-word hits on added lines: 0
+
+git status --porcelain (batch paths only):
+  M admin/src/components/ManualOutboundManifestModal.jsx
+   M admin/src/i18n/en.json
+   M admin/src/i18n/zh-CN.json
+   M admin/src/pages/ShipyardOutbound.jsx
+   M admin/src/test/shipyard-outbound.test.jsx
+  ?? docs/evidence/47-F/
+
+outside admin/: 0 (checked with: git status --porcelain | grep -vE "^(M|\?\?) admin/")

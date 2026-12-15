@@ -1,0 +1,30 @@
+# B55 改动面（git status --porcelain / 越界检查）
+
+=== git status --porcelain ===
+ M admin/src/i18n/en.json
+ M admin/src/i18n/zh-CN.json
+ M admin/src/pages/ShipyardOutbound.jsx
+ M admin/src/test/shipyard-outbound.test.jsx
+?? docs/evidence/55-F/
+
+=== git diff --stat ===
+ admin/src/i18n/en.json                    |  35 +++
+ admin/src/i18n/zh-CN.json                 |  35 +++
+ admin/src/pages/ShipyardOutbound.jsx      | 272 +++++++++++++++++++++-
+ admin/src/test/shipyard-outbound.test.jsx | 367 ++++++++++++++++++++++++++++--
+ 4 files changed, 692 insertions(+), 17 deletions(-)
+
+=== 越界检查 ===
+git diff --name-only 全部路径：
+admin/src/i18n/en.json
+admin/src/i18n/zh-CN.json
+admin/src/pages/ShipyardOutbound.jsx
+admin/src/test/shipyard-outbound.test.jsx
+
+非 admin/ 的改动条数：0
+*.css/*.wxss 改动条数：0
+package.json / 锁文件改动条数：0
+构建产物 CSS 文件名 index-C-_3DjPE.css 与基线同 hash（未写新样式，全部复用既有类）。
+
+=== 后端未改动（本批只读契约） ===
+api/ 与 db/ 下 git diff 条数：0

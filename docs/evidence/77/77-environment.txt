@@ -1,0 +1,24 @@
+B77 environment / runtime evidence (2026-12-15, Asia/Shanghai)
+
+Branch: wang
+Base HEAD: d7cda77 (B74 evidence; no B76 commit)
+Date collected: 2026-12-15 17:36:42 +08:00
+
+Runtime:
+  node v20.19.0, npm 10.8.2
+  Browser E2E: host mode; Playwright 1.66.0 / Chromium 1259
+  MCR image mcr.microsoft.com/playwright:v1.66.0-noble is still unavailable;
+  host mode is the agreed fallback.
+
+Docker:
+  sentry-admin: image sha256:00e836ebc540a9bb800abee019e90b8d759f0040be1a6d9eea244c50852fcf9a
+                container created 2026-12-15T09:35:42.110169117Z
+  sentry-api:   Up, healthy; no API change in B77
+  sentry-db:    Up, healthy
+  sentry-redis: Up, healthy
+  Admin URL: http://127.0.0.1:8090/ (compose override port)
+
+E2E run (tools/e2e_ui/run.ps1 -Mode host):
+  Backup: .run/e2e-ui-backup-20261215-173549.dump (551661 bytes)
+  Playwright exit=0, restore exit=0
+  Rows before/after tests/after restore verified in 77-e2e.log.

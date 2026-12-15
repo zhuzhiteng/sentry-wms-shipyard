@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
+import { useTranslation, Trans } from 'react-i18next';
 import { api } from '../api.js';
 import { formatDateOnly } from '../utils/date.js';
 import { useWarehouse } from '../warehouse.jsx';
@@ -20,19 +21,19 @@ const COLOR_OTHER = '#c4722a'; // Copper (every other user)
 
 const EVENT_LABELS = {
   // picking is measured in distinct orders, not units.
-  picking:       { title: 'Picking',      unit: 'orders' },
-  packing:       { title: 'Packing',      unit: 'units' },
-  shipped:       { title: 'Shipped',      unit: 'orders' },
-  received_skus: { title: 'Received',     unit: 'unique SKUs' },
-  putaway_skus:  { title: 'Put Away',     unit: 'unique SKUs' },
+  picking:       { title: 'dashboard.events.picking.title',       unit: 'dashboard.events.picking.unit' },
+  packing:       { title: 'dashboard.events.packing.title',       unit: 'dashboard.events.packing.unit' },
+  shipped:       { title: 'dashboard.events.shipped.title',       unit: 'dashboard.events.shipped.unit' },
+  received_skus: { title: 'dashboard.events.receivedSkus.title',  unit: 'dashboard.events.receivedSkus.unit' },
+  putaway_skus:  { title: 'dashboard.events.putawaySkus.title',   unit: 'dashboard.events.putawaySkus.unit' },
 };
 
 const RANGE_PRESETS = [
-  { key: 'today',     label: 'Today' },
-  { key: 'yesterday', label: 'Yesterday' },
-  { key: 'last_7d',   label: 'Last 7d' },
-  { key: 'last_30d',  label: 'Last 30d' },
-  { key: 'custom',    label: 'Custom' },
+  { key: 'today',     labelKey: 'dashboard.range.today' },
+  { key: 'yesterday', labelKey: 'dashboard.range.yesterday' },
+  { key: 'last_7d',   labelKey: 'dashboard.range.last7d' },
+  { key: 'last_30d',  labelKey: 'dashboard.range.last30d' },
+  { key: 'custom',    labelKey: 'dashboard.range.custom' },
 ];
 
 function isoDate(d) {
@@ -63,9 +64,13 @@ function rangeForPreset(key, customStart, customEnd) {
   return { start: customStart, end: customEnd };
 }
 
-function downloadProductivityCsv(payload) {
+function downloadProductivityCsv(payload, t) {
   const events = payload.events_visible || [];
-  const headerCells = ['User', ...events.map((slug) => EVENT_LABELS[slug]?.title || slug), 'Total'];
+  const headerCells = [
+    t('dashboard.user'),
+    ...events.map((slug) => (EVENT_LABELS[slug] ? t(EVENT_LABELS[slug].title) : slug)),
+    t('dashboard.total'),
+  ];
   const rows = [headerCells.join(',')];
   for (const u of payload.users || []) {
     const cells = [
@@ -85,11 +90,12 @@ function downloadProductivityCsv(payload) {
 }
 
 function EventCard({ slug, payload, onExpand, isExpanded }) {
+  const { t } = useTranslation();
   const total = payload.totals_per_event?.[slug] ?? 0;
   const users = (payload.users || []).filter((u) => (u.metrics?.[slug] ?? 0) > 0);
   users.sort((a, b) => (b.metrics[slug] || 0) - (a.metrics[slug] || 0));
   const top = users[0]?.metrics[slug] || 0;
-  const meta = EVENT_LABELS[slug] || { title: slug, unit: '' };
+  const meta = EVENT_LABELS[slug];
 
   return (
     <div
@@ -99,12 +105,12 @@ function EventCard({ slug, payload, onExpand, isExpanded }) {
       tabIndex={0}
     >
       <div style={styles.cardHeader}>
-        <span style={styles.cardTitle}>{meta.title}</span>
+        <span style={styles.cardTitle}>{meta ? t(meta.title) : slug}</span>
         <span style={styles.cardTotal}>{total}</span>
       </div>
-      <div style={styles.cardSubheader}>{meta.unit}</div>
+      <div style={styles.cardSubheader}>{meta ? t(meta.unit) : ''}</div>
       {users.length === 0 ? (
-        <div style={styles.cardEmpty}>No data for this range.</div>
+        <div style={styles.cardEmpty}>{t('dashboard.noData')}</div>
       ) : (
         <div style={styles.barChart}>
           {users.map((u, idx) => {
@@ -128,18 +134,19 @@ function EventCard({ slug, payload, onExpand, isExpanded }) {
 }
 
 function ProductivityTable({ payload }) {
+  const { t } = useTranslation();
   const events = payload.events_visible || [];
   return (
     <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
       <thead>
         <tr style={{ borderBottom: '1px solid var(--border)' }}>
-          <th style={{ ...styles.th, textAlign: 'left' }}>User</th>
+          <th style={{ ...styles.th, textAlign: 'left' }}>{t('dashboard.user')}</th>
           {events.map((slug) => (
             <th key={slug} style={{ ...styles.th, textAlign: 'right' }}>
-              {EVENT_LABELS[slug]?.title || slug}
+              {EVENT_LABELS[slug] ? t(EVENT_LABELS[slug].title) : slug}
             </th>
           ))}
-          <th style={{ ...styles.th, textAlign: 'right' }}>Total</th>
+          <th style={{ ...styles.th, textAlign: 'right' }}>{t('dashboard.total')}</th>
         </tr>
       </thead>
       <tbody>
@@ -159,7 +166,7 @@ function ProductivityTable({ payload }) {
         {(payload.users || []).length === 0 && (
           <tr>
             <td colSpan={events.length + 2} style={{ ...styles.td, color: 'var(--text-secondary)' }}>
-              No data for this range.
+              {t('dashboard.noData')}
             </td>
           </tr>
         )}
@@ -175,39 +182,40 @@ function ProductivityTable({ payload }) {
 // local-only state (no URL persistence yet -- can be added once
 // stakeholders show they want shareable deep links).
 export default function Dashboard() {
+  const { t } = useTranslation();
   const { warehouseId } = useWarehouse();
   const [tab, setTab] = useState('productivity');
   return (
     <div>
-      <PageHeader title="Dashboard" />
+      <PageHeader title={t('dashboard.title')} />
       <div className="data-tabs" style={{ marginBottom: 16 }}>
         <button
           type="button"
           className={`data-tab${tab === 'productivity' ? ' active' : ''}`}
           onClick={() => setTab('productivity')}
         >
-          Productivity
+          {t('dashboard.tabs.productivity')}
         </button>
         <button
           type="button"
           className={`data-tab${tab === 'received' ? ' active' : ''}`}
           onClick={() => setTab('received')}
         >
-          Received
+          {t('dashboard.tabs.received')}
         </button>
         <button
           type="button"
           className={`data-tab${tab === 'shipping' ? ' active' : ''}`}
           onClick={() => setTab('shipping')}
         >
-          Marketplace Health
+          {t('dashboard.tabs.shippingHealth')}
         </button>
         <button
           type="button"
           className={`data-tab${tab === 'local-pickup' ? ' active' : ''}`}
           onClick={() => setTab('local-pickup')}
         >
-          Local Pickup
+          {t('dashboard.tabs.localPickup')}
         </button>
       </div>
       {tab === 'productivity' && <ProductivityView warehouseId={warehouseId} />}
@@ -219,6 +227,7 @@ export default function Dashboard() {
 }
 
 function ProductivityView({ warehouseId }) {
+  const { t } = useTranslation();
   const [payload, setPayload] = useState(null);
   const [error, setError] = useState('');
   const [preferences, setPreferences] = useState({
@@ -273,7 +282,7 @@ function ProductivityView({ warehouseId }) {
     } else {
       const data = await res?.json();
       setPayload(null);
-      setError(data?.error || 'Failed to load productivity');
+      setError(data?.error || t('dashboard.loadFailed'));
     }
   }
 
@@ -319,7 +328,7 @@ function ProductivityView({ warehouseId }) {
               className={`btn btn-sm${rangePreset === p.key ? ' btn-primary' : ''}`}
               onClick={() => setRangePreset(p.key)}
             >
-              {p.label}
+              {p.labelKey ? t(p.labelKey) : p.label}
             </button>
           ))}
         </div>
@@ -332,7 +341,7 @@ function ProductivityView({ warehouseId }) {
               value={customStart}
               onChange={(e) => setCustomStart(e.target.value)}
             />
-            <span style={{ fontSize: 13, color: 'var(--text-secondary)' }}>to</span>
+            <span style={{ fontSize: 13, color: 'var(--text-secondary)' }}>{t('dashboard.range.to')}</span>
             <input
               type="date"
               className="form-input"
@@ -347,28 +356,28 @@ function ProductivityView({ warehouseId }) {
             className={`btn btn-sm${view === 'charts' ? ' btn-primary' : ''}`}
             onClick={() => setView('charts')}
           >
-            Charts
+            {t('dashboard.charts')}
           </button>
           <button
             className={`btn btn-sm${view === 'table' ? ' btn-primary' : ''}`}
             onClick={() => setView('table')}
           >
-            Table
+            {t('dashboard.table')}
           </button>
           {view === 'table' && payload && (
             <button
               className="btn btn-sm"
-              onClick={() => downloadProductivityCsv(payload)}
-              title="Download CSV"
+              onClick={() => downloadProductivityCsv(payload, t)}
+              title={t('dashboard.downloadCsv')}
             >
-              Export CSV
+              {t('dashboard.exportCsv')}
             </button>
           )}
           <button
             className="btn btn-sm"
             onClick={() => setShowSettings(true)}
-            title="Dashboard settings"
-            aria-label="Dashboard settings"
+            title={t('dashboard.settings')}
+            aria-label={t('dashboard.settings')}
           >
             &#9881;
           </button>
@@ -379,14 +388,14 @@ function ProductivityView({ warehouseId }) {
 
       {!payload ? (
         <div style={{ padding: 32, textAlign: 'center', color: 'var(--text-secondary)' }}>
-          Loading...
+          {t('dashboard.loading')}
         </div>
       ) : view === 'table' ? (
         <ProductivityTable payload={payload} />
       ) : expandedSlug ? (
         <div>
           <button className="btn btn-sm" onClick={() => setExpandedSlug(null)} style={{ marginBottom: 12 }}>
-            &larr; Back to grid
+            {t('dashboard.backToGrid')}
           </button>
           <div style={styles.expandedShell}>
             <EventCard
@@ -412,38 +421,38 @@ function ProductivityView({ warehouseId }) {
 
       {showSettings && (
         <Modal
-          title="Dashboard settings"
+          title={t('dashboard.settings')}
           onClose={() => setShowSettings(false)}
-          footer={<button className="btn" onClick={() => setShowSettings(false)}>Close</button>}
+          footer={<button className="btn" onClick={() => setShowSettings(false)}>{t('dashboard.close')}</button>}
         >
           <p style={{ fontSize: 12, color: 'var(--text-secondary)', marginBottom: 12 }}>
-            Per-user preferences. Saves on every change. {savingPrefs && '(saving...)'}
+            {t('dashboard.settingsHint')} {savingPrefs && t('dashboard.savingPrefs')}
           </p>
           <div className="form-group">
-            <label>Default range</label>
+            <label>{t('dashboard.defaultRange')}</label>
             <select
               className="form-select"
               value={preferences.default_range}
               onChange={(e) => savePreferences({ default_range: e.target.value })}
             >
               {RANGE_PRESETS.map((p) => (
-                <option key={p.key} value={p.key}>{p.label}</option>
+                <option key={p.key} value={p.key}>{p.labelKey ? t(p.labelKey) : p.label}</option>
               ))}
             </select>
           </div>
           <div className="form-group">
-            <label>Default view</label>
+            <label>{t('dashboard.defaultView')}</label>
             <select
               className="form-select"
               value={preferences.default_view}
               onChange={(e) => savePreferences({ default_view: e.target.value })}
             >
-              <option value="charts">Charts</option>
-              <option value="table">Table</option>
+              <option value="charts">{t('dashboard.charts')}</option>
+              <option value="table">{t('dashboard.table')}</option>
             </select>
           </div>
           <div className="form-group">
-            <label>Chart order</label>
+            <label>{t('dashboard.chartOrder')}</label>
             <ul style={{ listStyle: 'none', padding: 0, margin: 0 }}>
               {(preferences.chart_order || []).map((slug, idx) => (
                 <li
@@ -455,19 +464,19 @@ function ProductivityView({ warehouseId }) {
                   }}
                 >
                   <span style={{ flex: 1 }}>
-                    {EVENT_LABELS[slug]?.title || slug}
+                    {EVENT_LABELS[slug] ? t(EVENT_LABELS[slug].title) : slug}
                   </span>
                   <button
                     className="btn btn-sm"
                     onClick={() => reorderChart(slug, -1)}
                     disabled={idx === 0}
-                    aria-label="Move up"
+                    aria-label={t('dashboard.moveUp')}
                   >&#8593;</button>
                   <button
                     className="btn btn-sm"
                     onClick={() => reorderChart(slug, 1)}
                     disabled={idx === preferences.chart_order.length - 1}
-                    aria-label="Move down"
+                    aria-label={t('dashboard.moveDown')}
                   >&#8595;</button>
                 </li>
               ))}
@@ -525,6 +534,7 @@ function RangeControls({
   customStart, setCustomStart, customEnd, setCustomEnd,
   loading, onRefresh, trailingChildren,
 }) {
+  const { t } = useTranslation();
   return (
     <div style={{
       display: 'flex', alignItems: 'center', gap: 12,
@@ -537,7 +547,7 @@ function RangeControls({
             className={`btn btn-sm${rangePreset === p.key ? ' btn-primary' : ''}`}
             onClick={() => setRangePreset(p.key)}
           >
-            {p.label}
+            {p.labelKey ? t(p.labelKey) : p.label}
           </button>
         ))}
       </div>
@@ -550,7 +560,7 @@ function RangeControls({
             value={customStart}
             onChange={(e) => setCustomStart(e.target.value)}
           />
-          <span style={{ fontSize: 13, color: 'var(--text-secondary)' }}>to</span>
+          <span style={{ fontSize: 13, color: 'var(--text-secondary)' }}>{t('dashboard.range.to')}</span>
           <input
             type="date"
             className="form-input"
@@ -563,7 +573,7 @@ function RangeControls({
       <div style={{ marginLeft: 'auto', display: 'flex', gap: 4, alignItems: 'center' }}>
         {trailingChildren}
         <button className="btn btn-sm" onClick={onRefresh} disabled={loading}>
-          {loading ? 'Loading…' : 'Refresh'}
+          {loading ? t('dashboard.loading') : t('dashboard.refresh')}
         </button>
       </div>
     </div>
@@ -574,6 +584,7 @@ function RangeControls({
 // ── Received ───────────────────────────────────────────────────────────────
 
 function ReceivedTodayView({ warehouseId }) {
+  const { t } = useTranslation();
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(false);
   const [rangePreset, setRangePreset] = useState('today');
@@ -620,15 +631,15 @@ function ReceivedTodayView({ warehouseId }) {
         display: 'flex', gap: 16, marginBottom: 16, fontSize: 13,
         color: 'var(--text-secondary)', flexWrap: 'wrap', alignItems: 'center',
       }}>
-        <span><strong style={{ color: 'var(--text)' }}>{rows.length}</strong> POs received</span>
-        <span><strong style={{ color: 'var(--text)' }}>{totalLines}</strong> lines</span>
-        <span><strong style={{ color: 'var(--text)' }}>{totalUnits}</strong> units</span>
-        <span><strong style={{ color: 'var(--text)' }}>{distinctReceivers.size}</strong> receivers active</span>
+        <span><strong style={{ color: 'var(--text)' }}>{rows.length}</strong> {t('dashboard.received.posReceived')}</span>
+        <span><strong style={{ color: 'var(--text)' }}>{totalLines}</strong> {t('dashboard.received.lines')}</span>
+        <span><strong style={{ color: 'var(--text)' }}>{totalUnits}</strong> {t('dashboard.received.units')}</span>
+        <span><strong style={{ color: 'var(--text)' }}>{distinctReceivers.size}</strong> {t('dashboard.received.receiversActive')}</span>
       </div>
 
       {!loading && rows.length === 0 && (
         <p style={{ fontSize: 13, color: 'var(--text-secondary)' }}>
-          No POs received units in this range.
+          {t('dashboard.received.empty')}
         </p>
       )}
 
@@ -636,13 +647,13 @@ function ReceivedTodayView({ warehouseId }) {
         <table className="data-table">
           <thead>
             <tr>
-              <th>PO #</th>
-              <th>Vendor</th>
-              <th>Status</th>
-              <th style={{ textAlign: 'right' }}>Lines</th>
-              <th style={{ textAlign: 'right' }}>Units</th>
-              <th>Receiver(s)</th>
-              <th>Last received</th>
+              <th>{t('dashboard.received.colPo')}</th>
+              <th>{t('dashboard.received.colVendor')}</th>
+              <th>{t('dashboard.received.colStatus')}</th>
+              <th style={{ textAlign: 'right' }}>{t('dashboard.received.colLines')}</th>
+              <th style={{ textAlign: 'right' }}>{t('dashboard.received.colUnits')}</th>
+              <th>{t('dashboard.received.colReceivers')}</th>
+              <th>{t('dashboard.received.colLastReceived')}</th>
             </tr>
           </thead>
           <tbody>
@@ -678,6 +689,7 @@ function ReceivedTodayView({ warehouseId }) {
 // and the UI translates them to display labels here.
 
 function ShippingHealthView({ warehouseId }) {
+  const { t } = useTranslation();
   const [data, setData] = useState({ by_source: [] });
   const [loading, setLoading] = useState(false);
   const [rangePreset, setRangePreset] = useState('today');
@@ -720,13 +732,12 @@ function ShippingHealthView({ warehouseId }) {
       />
 
       <h3 style={{ fontSize: 14, fontWeight: 600, margin: '0 0 12px 0' }}>
-        Marketplace Breakdown
+        {t('dashboard.shipping.breakdown')}
       </h3>
 
       {rows.length === 0 && !loading && (
         <p style={{ fontSize: 13, color: 'var(--text-secondary)' }}>
-          No marketplace channels are configured. Add one per channel under
-          Settings &gt; Marketplace Health to see its health bubble here.
+          {t('dashboard.shipping.empty')}
         </p>
       )}
 
@@ -751,7 +762,7 @@ function ShippingHealthView({ warehouseId }) {
       }} />
 
       <h3 style={{ fontSize: 14, fontWeight: 600, margin: '0 0 12px 0' }}>
-        Orders that need to ship today
+        {t('dashboard.shipping.needToShip')}
       </h3>
 
       <div style={{
@@ -771,27 +782,27 @@ function ShippingHealthView({ warehouseId }) {
 
       {focused && (
         <Modal
-          title={`${focused.label} - orders that need to ship today`}
+          title={t('dashboard.shipping.modalTitle', { label: focused.label })}
           onClose={() => setFocused(null)}
           size="wide"
           footer={
             <button className="btn btn-primary" onClick={() => setFocused(null)}>
-              Close
+              {t('dashboard.close')}
             </button>
           }
         >
           {(focused.orders || []).length === 0 ? (
             <p style={{ fontSize: 13, color: 'var(--text-secondary)' }}>
-              No orders to show.
+              {t('dashboard.shipping.noOrders')}
             </p>
           ) : (
             <table className="lines-table">
               <thead>
                 <tr>
-                  <th>SO #</th>
-                  <th>Customer</th>
-                  <th>Status</th>
-                  <th>Ship by</th>
+                  <th>{t('dashboard.shipping.colSo')}</th>
+                  <th>{t('dashboard.shipping.colCustomer')}</th>
+                  <th>{t('dashboard.shipping.colStatus')}</th>
+                  <th>{t('dashboard.shipping.colShipBy')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -819,6 +830,7 @@ function ShippingHealthView({ warehouseId }) {
 // reads this for channel-mix context; the action signal lives in the
 // bubble row below.
 function MarketplaceTotalsCard({ row }) {
+  const { t } = useTranslation();
   return (
     <div className="card" style={{ padding: 16 }}>
       <div style={{
@@ -845,7 +857,7 @@ function MarketplaceTotalsCard({ row }) {
             color: 'var(--text-secondary)',
             textTransform: 'uppercase', letterSpacing: 0.4,
           }}>
-            Orders Received
+            {t('dashboard.shipping.ordersReceived')}
           </div>
         </div>
         <div style={{ textAlign: 'center' }}>
@@ -862,7 +874,7 @@ function MarketplaceTotalsCard({ row }) {
             color: 'var(--text-secondary)',
             textTransform: 'uppercase', letterSpacing: 0.4,
           }}>
-            Orders Shipped
+            {t('dashboard.shipping.ordersShipped')}
           </div>
         </div>
       </div>
@@ -875,6 +887,7 @@ function MarketplaceTotalsCard({ row }) {
 // number the desk acts on. Click a non-zero bubble to open the SO
 // list; zero renders as a green check, non-interactive.
 function ShipTodayBubble({ row, onClick }) {
+  const { t } = useTranslation();
   const needToShip = row.need_to_ship_today || 0;
   const sharedStyle = {
     padding: 20,
@@ -899,7 +912,7 @@ function ShipTodayBubble({ row, onClick }) {
         className="card"
         onClick={onClick}
         style={{ ...sharedStyle, cursor: 'pointer' }}
-        title="Show the SO list behind this count"
+        title={t('dashboard.shipping.showList')}
       >
         {label}
         <span style={{
@@ -921,8 +934,8 @@ function ShipTodayBubble({ row, onClick }) {
           fontSize: 44, lineHeight: 1, fontWeight: 700,
           color: '#1f9d55',
         }}
-        aria-label="caught up"
-        title="No orders need to ship for this channel"
+        aria-label={t('dashboard.shipping.caughtUp')}
+        title={t('dashboard.shipping.noOrdersForChannel')}
       >
         &#10003;
       </span>
@@ -947,8 +960,8 @@ function ShipTodayBubble({ row, onClick }) {
 // 'Open + Picked' (OPEN,PICKED) is the active pickup worklist on one screen --
 // the comma-separated value rides the backend's multi-status IN filter.
 const LOCAL_PICKUP_STATUS_OPTIONS = [
-  { label: 'All statuses', value: 'All' },
-  { label: 'Open + Picked', value: 'OPEN,PICKED' },
+  { labelKey: 'dashboard.pickup.allStatuses', value: 'All' },
+  { labelKey: 'dashboard.pickup.openPicked', value: 'OPEN,PICKED' },
   { label: 'OPEN', value: 'OPEN' },
   { label: 'PICKED', value: 'PICKED' },
   { label: 'PACKED', value: 'PACKED' },
@@ -958,6 +971,7 @@ const LOCAL_PICKUP_STATUS_OPTIONS = [
 const SHIPPABLE_STATUSES = new Set(['PICKED', 'PACKED']);
 
 function LocalPickupView({ warehouseId }) {
+  const { t } = useTranslation();
   const { user } = useAuth();
   const isAdmin = user?.role === 'ADMIN';
   const hasSOFullEdit = isAdmin || (user?.allowed_overrides || []).includes('so-full-edit');
@@ -1007,7 +1021,7 @@ function LocalPickupView({ warehouseId }) {
     if (!res) return;
     if (res.status === 403) { setForbidden(true); setRows([]); setTotal(0); return; }
     setForbidden(false);
-    if (!res.ok) { setError('Could not load local pickup orders.'); return; }
+    if (!res.ok) { setError(t('dashboard.pickup.loadFailed')); return; }
     const data = await res.json();
     setRows(data.sales_orders || []);
     setTotal(data.total ?? (data.sales_orders || []).length);
@@ -1019,17 +1033,15 @@ function LocalPickupView({ warehouseId }) {
   function requestPickup(so) {
     if (!(isAdmin || hasSOFullEdit)) {
       setAlertMsg({
-        title: 'Permission needed',
-        message: `You can't mark ${so.so_number} picked up. This needs the `
-          + 'ADMIN role or the so-full-edit override on your account.',
+        title: t('dashboard.pickup.permissionNeeded'),
+        message: t('dashboard.pickup.cannotPickup', { number: so.so_number }),
       });
       return;
     }
     if (!SHIPPABLE_STATUSES.has(so.status)) {
       setAlertMsg({
-        title: 'Not ready for pickup',
-        message: `${so.so_number} is ${so.status}, not picked yet. An order `
-          + 'must be PICKED or PACKED before it can be marked picked up.',
+        title: t('dashboard.pickup.notReadyTitle'),
+        message: t('dashboard.pickup.notReadyBody', { number: so.so_number, status: so.status }),
       });
       return;
     }
@@ -1051,10 +1063,10 @@ function LocalPickupView({ warehouseId }) {
     if (!res.ok) {
       const data = await res.json().catch(() => ({}));
       setAlertMsg({
-        title: 'Could not mark picked up',
+        title: t('dashboard.pickup.couldNotPickup'),
         message: res.status === 403
-          ? `Not allowed: marking ${so.so_number} picked up needs ADMIN or the so-full-edit override.`
-          : (data.error || `Could not mark ${so.so_number} picked up (status ${res.status}).`),
+          ? t('dashboard.pickup.notAllowedPickup', { number: so.so_number })
+          : (data.error || t('dashboard.pickup.couldNotPickupStatus', { number: so.so_number, status: res.status })),
       });
       return;
     }
@@ -1062,14 +1074,12 @@ function LocalPickupView({ warehouseId }) {
   }
 
   if (!warehouseId) {
-    return <div style={{ padding: 24, color: 'var(--text-secondary)' }}>Select a warehouse.</div>;
+    return <div style={{ padding: 24, color: 'var(--text-secondary)' }}>{t('dashboard.pickup.selectWarehouse')}</div>;
   }
   if (forbidden) {
     return (
       <div style={{ padding: 24, color: 'var(--text-secondary)', maxWidth: 520 }}>
-        You do not have access to sales orders. Ask an admin to grant the
-        Sales Orders page permission, plus the so-full-edit override to mark
-        pickups complete.
+        {t('dashboard.pickup.noAccess')}
       </div>
     );
   }
@@ -1080,7 +1090,7 @@ function LocalPickupView({ warehouseId }) {
         <input
           className="form-input"
           style={{ width: 280 }}
-          placeholder="Search by customer or order #"
+          placeholder={t('dashboard.pickup.searchPlaceholder')}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
@@ -1091,33 +1101,34 @@ function LocalPickupView({ warehouseId }) {
           onChange={(e) => setStatusFilter(e.target.value)}
         >
           {LOCAL_PICKUP_STATUS_OPTIONS.map((o) => (
-            <option key={o.value} value={o.value}>{o.label}</option>
+            <option key={o.value} value={o.value}>{o.labelKey ? t(o.labelKey) : o.label}</option>
           ))}
         </select>
         <span style={{ marginLeft: 'auto', fontSize: 13, color: 'var(--text-secondary)' }}>
-          {loading ? 'Loading…' : `${rows.length} order${rows.length === 1 ? '' : 's'}`}
+          {loading ? t('dashboard.loading')
+            : t(rows.length === 1 ? 'dashboard.pickup.ordersOne' : 'dashboard.pickup.ordersMany', { count: rows.length })}
         </span>
-        <button className="btn btn-sm" onClick={load} disabled={loading}>Refresh</button>
+        <button className="btn btn-sm" onClick={load} disabled={loading}>{t('dashboard.refresh')}</button>
       </div>
 
       {error && <div className="form-error" style={{ marginBottom: 12 }}>{error}</div>}
       {total > rows.length && (
         <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginBottom: 12 }}>
-          Showing {rows.length} of {total}. Narrow with the status filter or search.
+          {t('dashboard.pickup.showing', { shown: rows.length, total })}
         </div>
       )}
 
       {!loading && rows.length === 0 ? (
-        <p style={{ fontSize: 13, color: 'var(--text-secondary)' }}>No local pickup orders match.</p>
+        <p style={{ fontSize: 13, color: 'var(--text-secondary)' }}>{t('dashboard.pickup.empty')}</p>
       ) : (
         <table className="data-table">
           <thead>
             <tr>
-              <th>Order #</th>
-              <th>Customer</th>
-              <th>Status</th>
-              <th>Order Date</th>
-              <th style={{ textAlign: 'right' }}>Actions</th>
+              <th>{t('dashboard.pickup.colOrder')}</th>
+              <th>{t('dashboard.pickup.colCustomer')}</th>
+              <th>{t('dashboard.pickup.colStatus')}</th>
+              <th>{t('dashboard.pickup.colOrderDate')}</th>
+              <th style={{ textAlign: 'right' }}>{t('dashboard.pickup.actions')}</th>
             </tr>
           </thead>
           <tbody>
@@ -1135,7 +1146,7 @@ function LocalPickupView({ warehouseId }) {
                       type="button"
                       className="related-number"
                       onClick={() => setOpenSoId(so.so_id)}
-                      title="Open this order"
+                      title={t('dashboard.pickup.openOrder')}
                     >
                       {so.so_number}
                     </button>
@@ -1152,20 +1163,20 @@ function LocalPickupView({ warehouseId }) {
                       style={{ marginRight: 8 }}
                       onClick={() => setEditing(so)}
                       disabled={!canEdit}
-                      title={canEdit ? 'Edit order' : 'Editing a picked order needs ADMIN or so-full-edit'}
+                      title={canEdit ? t('dashboard.pickup.editTitle') : t('dashboard.pickup.editDisabled')}
                     >
-                      Edit
+                      {t('dashboard.pickup.edit')}
                     </button>
                     {status === 'SHIPPED' ? (
-                      <span style={{ fontSize: 12, color: '#1f9d55', fontWeight: 600 }}>Picked up &#10003;</span>
+                      <span style={{ fontSize: 12, color: '#1f9d55', fontWeight: 600 }}>{t('dashboard.pickup.pickedUp')}</span>
                     ) : (
                       <button
                         className="btn btn-sm btn-danger"
                         onClick={() => requestPickup(so)}
                         disabled={shippingId === so.so_id}
-                        title="Mark this order picked up (ships it)"
+                        title={t('dashboard.pickup.pickupTitle')}
                       >
-                        {shippingId === so.so_id ? 'Working…' : 'Picked Up?'}
+                        {shippingId === so.so_id ? t('dashboard.pickup.working') : t('dashboard.pickup.pickedUpBtn')}
                       </button>
                     )}
                   </td>
@@ -1194,30 +1205,38 @@ function LocalPickupView({ warehouseId }) {
 
       {confirming && (
         <Modal
-          title="Mark picked up?"
+          title={t('dashboard.pickup.confirmTitle')}
           onClose={() => (shippingId == null ? setConfirming(null) : null)}
           footer={(
             <>
               <button className="btn" onClick={() => setConfirming(null)} disabled={shippingId != null}>
-                Cancel
+                {t('dashboard.pickup.cancel')}
               </button>
               <button
                 className="btn btn-danger"
                 onClick={() => doPickup(confirming)}
                 disabled={shippingId != null}
               >
-                {shippingId != null ? 'Working…' : 'Yes, mark picked up'}
+                {shippingId != null ? t('dashboard.pickup.working') : t('dashboard.pickup.confirmYes')}
               </button>
             </>
           )}
         >
           <p style={{ marginTop: 0 }}>
-            Mark order <strong>{confirming.so_number}</strong>
-            {confirming.customer_name ? ` (${confirming.customer_name})` : ''} as picked up?
+            <Trans
+              i18nKey="dashboard.pickup.confirmBody"
+              values={{
+                number: confirming.so_number,
+                customer: confirming.customer_name ? ` (${confirming.customer_name})` : '',
+              }}
+              components={{ 1: <strong /> }}
+            />
           </p>
           <p style={{ color: 'var(--text-secondary)', fontSize: 13, marginBottom: 0 }}>
-            This marks it <strong>SHIPPED</strong> -- it records the handoff and releases the
-            order. It cannot be undone from here.
+            <Trans
+              i18nKey="dashboard.pickup.confirmNote"
+              components={{ 1: <strong /> }}
+            />
           </p>
         </Modal>
       )}
@@ -1226,7 +1245,7 @@ function LocalPickupView({ warehouseId }) {
         <Modal
           title={alertMsg.title}
           onClose={() => setAlertMsg(null)}
-          footer={<button className="btn btn-primary" onClick={() => setAlertMsg(null)}>OK</button>}
+          footer={<button className="btn btn-primary" onClick={() => setAlertMsg(null)}>{t('dashboard.pickup.ok')}</button>}
         >
           <p style={{ margin: 0 }}>{alertMsg.message}</p>
         </Modal>
@@ -1240,6 +1259,7 @@ function LocalPickupView({ warehouseId }) {
 // header surface (PUT /admin/sales-orders/<id>). Prefills from the list row
 // -- the list already returns every field shown here -- so no extra fetch.
 function LocalPickupEditModal({ so, canEditAll, onClose, onSaved }) {
+  const { t } = useTranslation();
   const editable = canEditAll || so.status === 'OPEN';
   const [form, setForm] = useState({
     customer_name: so.customer_name || '',
@@ -1270,8 +1290,8 @@ function LocalPickupEditModal({ so, canEditAll, onClose, onSaved }) {
       const data = await res.json().catch(() => ({}));
       setError(
         res.status === 403
-          ? 'Not allowed: editing a picked order needs ADMIN or the so-full-edit override.'
-          : (data.error || 'Could not save changes.'),
+          ? t('dashboard.pickup.editNotAllowed')
+          : (data.error || t('dashboard.pickup.saveFailed')),
       );
       return;
     }
@@ -1280,53 +1300,53 @@ function LocalPickupEditModal({ so, canEditAll, onClose, onSaved }) {
 
   return (
     <Modal
-      title={`Edit ${so.so_number}`}
+      title={t('dashboard.pickup.editModalTitle', { number: so.so_number })}
       onClose={onClose}
       footer={(
         <>
-          <button className="btn" onClick={onClose}>Cancel</button>
+          <button className="btn" onClick={onClose}>{t('dashboard.pickup.cancel')}</button>
           <button className="btn btn-primary" onClick={save} disabled={saving || !editable}>
-            {saving ? 'Saving…' : 'Save'}
+            {saving ? t('dashboard.saving') : t('dashboard.pickup.save')}
           </button>
         </>
       )}
     >
       {!editable && (
         <div className="form-error" style={{ marginBottom: 12 }}>
-          This order is {so.status}; editing it needs ADMIN or the so-full-edit override.
+          {t('dashboard.pickup.editNotAllowedStatus', { status: so.status })}
         </div>
       )}
       {error && <div className="form-error" style={{ marginBottom: 12 }}>{error}</div>}
       <div className="form-group">
-        <label>Customer name</label>
+        <label>{t('dashboard.pickup.customerName')}</label>
         <input
           className="form-input" disabled={!editable} value={form.customer_name}
           onChange={(e) => setForm({ ...form, customer_name: e.target.value })}
         />
       </div>
       <div className="form-group">
-        <label>Customer phone</label>
+        <label>{t('dashboard.pickup.customerPhone')}</label>
         <input
           className="form-input" disabled={!editable} value={form.customer_phone}
           onChange={(e) => setForm({ ...form, customer_phone: e.target.value })}
         />
       </div>
       <div className="form-group">
-        <label>Ship method</label>
+        <label>{t('dashboard.pickup.shipMethod')}</label>
         <input
           className="form-input" disabled={!editable} value={form.ship_method}
           onChange={(e) => setForm({ ...form, ship_method: e.target.value })}
         />
       </div>
       <div className="form-group">
-        <label>Pickup / ship address</label>
+        <label>{t('dashboard.pickup.shipAddress')}</label>
         <input
           className="form-input" disabled={!editable} value={form.ship_address}
           onChange={(e) => setForm({ ...form, ship_address: e.target.value })}
         />
       </div>
       <div className="form-group">
-        <label>Priority</label>
+        <label>{t('dashboard.pickup.priority')}</label>
         <input
           type="number" min="0" max="10" className="form-input" disabled={!editable}
           value={form.priority}
@@ -1334,7 +1354,7 @@ function LocalPickupEditModal({ so, canEditAll, onClose, onSaved }) {
         />
       </div>
       <div className="form-group">
-        <label>Memo</label>
+        <label>{t('dashboard.pickup.memo')}</label>
         <textarea
           className="form-input" rows={3} disabled={!editable} value={form.memo}
           onChange={(e) => setForm({ ...form, memo: e.target.value })}

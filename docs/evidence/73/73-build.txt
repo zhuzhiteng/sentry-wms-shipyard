@@ -1,0 +1,21 @@
+B73 admin build / size / i18n evidence
+
+Node: v20.19.0
+Command: npm run build (admin/)
+Result: built, exit 0
+
+dist/assets/index-C-_3DjPE.css     29.65 kB | gzip:   6.18 kB
+dist/assets/index-DO4ozgSM.js   1,170.24 kB | gzip: 291.03 kB
+
+Exact dist sizes:
+  dist/assets/index-C-_3DjPE.css  29654 bytes
+  dist/assets/index-DO4ozgSM.js   1170248 bytes
+
+Baseline from B72: JS 1,169,924 B (index-DfCe3Ggm.js)
+New JS: 1,170,248 B (index-DO4ozgSM.js, +324 B)
+CSS hash unchanged: index-C-_3DjPE.css (29654 bytes)
+
+Language leaf key counts:
+  zh-CN.json 2830
+  en.json 2830
+  diff 0

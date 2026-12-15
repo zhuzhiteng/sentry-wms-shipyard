@@ -1,0 +1,30 @@
+B25（区域改派界面）开工前基线
+================================
+
+开工时 HEAD：5fbc94a（docs(backlog): B-08 区域改派在工（B24/B25））
+  - 当时 B24 后端改动在树未提交；实现与对拍期间 B24 由后端会话提交为 d5e4d6d / 33dfa03 / 5afa303，
+    B24 只动 api/ db/ docs/，admin/ 与基线一字未变，本批基线数字仍成立。
+提交时 HEAD：5afa303
+
+管理端基线（B23 交付后）
+  - 测试：39 文件 / 311 项全绿
+  - 构建：JS 1,005,358 B；CSS 29,654 B（文件名 index-C-_3DjPE.css）
+  - 语言包：zh-CN 2,203 叶子 / en 2,203 叶子（集合相等）
+  - 页面 admin/src/pages/ShipyardInventory.jsx：620 行，详情弹窗为只读，无任何写入口
+  - 测试 admin/src/test/shipyard-inventory.test.jsx：338 行 / 9 个用例
+
+本批任务书给的目标
+  - 详情内「改派区域」入口（canWrite 且 IN_STOCK/PARTIAL）
+  - 目标库位下拉（按 zone 分组、排除当前 bin）+ 原因 1–500 码点必填
+  - 改派历史区（打开详情并行拉 /moves，四列 + 空态）
+  - 错误映射：409/404/403 本地中文，不透传后端原文，失败保留弹窗与输入
+  - i18n shipyardInventory.move.*；测试 311 → 预计 ≥317
+
+后端契约（B24，已提交在 d5e4d6d）
+  - GET  /api/shipyard/inventory/bins?warehouse_id=  → {bins:[{bin_id,bin_code,zone_id,zone_code,zone_name,is_active,location_path}]}
+  - GET  /api/shipyard/inventory/tickets/<id>/moves  → {moves:[{move_id,warehouse_id,ticket_id,from_bin_id,to_bin_id,
+          from_location_path,to_location_path,reason,moved_by,moved_at}]}（倒序）
+  - POST /api/shipyard/inventory/tickets/<id>/move   body {bin_id:int>0, reason:1..500(strip)}
+          → {ticket, move}；409 ticket_move_not_allowed / ticket_move_noop / bin_inactive；
+            404 bin_not_found / ticket_not_found；403 权限
+  - 注意：location_path 由后端 zone_code + " / " + bin_code 合成，本身已含 bin_code

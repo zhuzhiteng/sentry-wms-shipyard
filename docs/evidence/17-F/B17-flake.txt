@@ -1,0 +1,24 @@
+# B17 一次既有 flake 摘录（非本批引入）
+
+采集：2026-12-09 18:09（Asia/Shanghai），docker `node:20-alpine` `npm test`
+现象：39 文件 / 276 项中 1 项失败，失败用例为**既有** `tokens-scope-checkboxes.test.jsx`：
+
+```
+ FAIL  src/test/tokens-scope-checkboxes.test.jsx > Tokens create-modal checkbox scope pickers (#159)
+       > renders the source_system dropdown populated from /admin/scope-catalog
+AssertionError: expected [ '' ] to include 'fabric'
+ ❯ src/test/tokens-scope-checkboxes.test.jsx:319:21
+
+ Test Files  1 failed | 38 passed (39)
+      Tests  1 failed | 275 passed (276)
+```
+
+判断：与 B10/B12/B14 已记录的同一 flake 一致——`/admin/scope-catalog` 的异步响应在断言时尚未落地，
+属时序竞态，与本批改动（ShipyardAcceptance 页面/测试）无交集。
+
+复跑证据：紧接着重跑同一命令，`39 passed / 276 passed`，docker 退出码 0（见 `B17-test.log`）。
+
+```powershell
+docker run --rm -v "${PWD}\admin:/app" -v "sentry-admin-node-modules:/app/node_modules" `
+  -w /app -e CI=1 node:20-alpine sh -c 'npm test > /tmp/t.log 2>&1; rc=$?; sed -e "s/\x1b\[[0-9;]*m//g" /tmp/t.log; exit $rc'
+```

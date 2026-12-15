@@ -1,0 +1,10 @@
+# B27 开工基线（2026-12-10 14:04）
+# 基线提交：c45297d（B26 证据提交）。B26 只碰 api/db/docs，未碰 admin/：
+#   git diff --stat 0af8890 c45297d -- admin/  -> 空
+# 因此管理端数字沿用 B25 验收与 STATUS.md 的口径：
+
+管理端全量     39 文件 / 324 项
+构建产物       JS 1,014,120 B；CSS 29,654 B（hash index-C-_3DjPE.css 未变）
+语言包         中英各 2,231 叶子（集合差 0）
+页面行数       admin/src/pages/ShipyardOutbound.jsx 957 行
+测试行数       admin/src/test/shipyard-outbound.test.jsx 1,138 行 / 31 个 it

@@ -1,0 +1,17 @@
+# B37 改动文件
+
+## git diff --stat（已跟踪）
+
+admin/src/i18n/en.json                     |  44 ++++++
+ admin/src/i18n/zh-CN.json                  |  44 ++++++
+ admin/src/pages/ShipyardInventory.jsx      | 130 ++++++++++++++++-
+ admin/src/test/shipyard-inventory.test.jsx | 219 +++++++++++++++++++++++++++++
+ 4 files changed, 436 insertions(+), 1 deletion(-)
+
+## 新增文件（未跟踪）
+
+admin/src/components/TicketBatchMoveModal.jsx  19384 B
+
+## 边界核对
+
+只改 admin/：页面、新增局部组件、两个语言包、测试；未改 DataTable、App.css、后端与接口。

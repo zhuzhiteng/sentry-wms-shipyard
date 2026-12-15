@@ -1,0 +1,30 @@
+B78 admin build / size / i18n evidence
+
+Node: v20.19.0 (npm 10.8.2)
+Command: npm run build (admin/)
+Result: built, exit 0
+
+Baseline (B77):
+  dist/assets/index-C-_3DjPE.css  29654 bytes
+  dist/assets/index-qazIh-Fc.js 1170430 bytes
+
+B78 build:
+  dist/assets/index-C-_3DjPE.css  29654 bytes (hash unchanged)
+  dist/assets/index-DqCxvTU8.js 1170472 bytes (JS changed, +42 bytes)
+  JS gzip: 291.11 kB; CSS gzip: 6.18 kB
+
+Language leaf key counts:
+  zh-CN.json 2830
+  en.json 2830
+  diff 0
+
+Container comparison (sentry-admin rebuilt, served on http://127.0.0.1:8090/):
+  image: sha256:6630b0a35c459181c01c13789b7a1df6eb04e2df800b306c9b24b383e68a723f
+  served JS:  assets/index-DqCxvTU8.js
+  served CSS: assets/index-C-_3DjPE.css
+  local JS  SHA256: DF44D383E409A869683C92B2922102A0BE3F13CF7B42BB05C90076881A08E8B8
+  served JS SHA256: DF44D383E409A869683C92B2922102A0BE3F13CF7B42BB05C90076881A08E8B8
+  local CSS SHA256: F76AC8010D557503D90F6B8AE7745A0958527E93C02A37CFD98EBE3B46001A1D
+  served CSS SHA256: F76AC8010D557503D90F6B8AE7745A0958527E93C02A37CFD98EBE3B46001A1D
+  JS match: true
+  CSS match: true

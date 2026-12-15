@@ -1,0 +1,28 @@
+# B37 测试
+
+基线（37 前）：41 文件 / 383 项；本批新增 10 项。
+
+## 全量（npm test，CI=1，docker node:20-alpine）
+
+ Test Files  41 passed (41)
+      Tests  393 passed (393)
+   Duration  34.70s (transform 58.47s, setup 25.83s, import 84.28s, tests 167.46s, environment 161.92s)
+
+## 本批测试文件（src/test/shipyard-inventory.test.jsx）
+
+ Test Files  1 passed (1)
+      Tests  45 passed (45)
+   Duration  14.38s (transform 1.23s, setup 681ms, import 1.05s, tests 10.26s, environment 1.99s)
+
+## 新增用例（10）
+
+ 1. 票货列表有勾选列与全选当前页，勾选后按钮可用并显示已选票数
+ 2. VIEWER 不显示勾选列与批量换位置按钮
+ 3. 勾选只允许同船号：其他船号置灰且不可选，并提示按船号过滤
+ 4. 已选多船号时勾选只允许同船号：保留第一票船号并提示取消数量
+ 5. 提交按选中票数逐票 POST：body 为 {bin_id, reason}，成功后刷新列表并清空已选
+ 6. 不勾限制且多船号：先弹混船确认，返回不提交、确认后才逐票提交
+ 7. 部分失败：弹窗保留失败清单，原因本地化且不回显后端原文
+ 8. 翻页清空已选，避免把不在当前页的票带入批量
+ 9. 只允许同船号记忆到 localStorage，下次打开沿用
+10. 目标库位排除每票当前位置，只留其他可用库位

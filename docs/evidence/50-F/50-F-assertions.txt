@@ -1,0 +1,125 @@
+== 50-F 三条断言原文（行号为 tests/outbound-exception.test.js 实际行号）==
+
+一、并集齐套：3 托正常核销 + 1 托异常放行可以确认，缺一托仍拒绝
+167 | test('three scanned pallets plus one exception release form a complete ticket', async () => {
+168 |   const { page, state } = setup({
+169 |     request: async () => ({
+170 |       confirmation: { quantity: 4, location_path_snapshot: 'A 区 / A1' },
+171 |       order: { status: 'OUTBOUND' },
+172 |       exception_count: 1,
+173 |     }),
+174 |   });
+175 |   page.data.task = makeTask();
+176 |   page.data.scans = ['1-1', '1-2', '1-3'].map(scanOf);
+177 |   page.data.exceptions = [exceptionOf('1-4')];
+178 | 
+179 |   await page.confirmOutbound();
+180 | 
+181 |   assert.equal(state.requests.length, 1);
+182 |   const body = state.requests[0].data;
+183 |   assert.equal(body.pallets.length, 3);
+184 |   assert.deepEqual(body.exceptions, [{
+185 |     tag_suffix: '1-4',
+186 |     reason: '吊牌破损',
+187 |     physical_photo_id: '1-4-physical',
+188 |     area_photo_id: '1-4-area',
+189 |     note_photo_id: '1-4-note',
+190 |   }]);
+191 |   const modal = state.modals[state.modals.length - 1];
+192 |   assert.equal(modal.title, '整票出库完成');
+193 |   assert.match(modal.content, /异常放行 1 托/);
+194 | });
+195 | 
+196 | test('a missing pallet still blocks the ticket and unfinished releases are named', async () => {
+197 |   const { page, state } = setup();
+198 |   page.data.task = makeTask();
+199 |   page.data.scans = ['1-1', '1-2', '1-3'].map(scanOf);
+200 |   page.data.exceptions = [];
+201 | 
+202 |   await page.confirmOutbound();
+203 | 
+204 |   assert.equal(state.requests.length, 0);
+205 |   assert.equal(state.toasts.pop(), '整票未齐套，还缺 1 托');
+206 | 
+207 |   page.data.exceptions = [exceptionOf('1-4', false)];
+208 |   await page.confirmOutbound();
+209 | 
+210 |   assert.equal(state.requests.length, 0);
+211 |   assert.equal(
+212 |     state.toasts.pop(),
+213 |     '整票未齐套，还缺 1 托，其中 1 托待异常放行',
+214 |   );
+215 | });
+216 | 
+
+二、非主管看不到入口（onLoad 后 canReportException 为 false）
+217 | test('only a manager sees the exception entry on the task screen', async () => {
+218 |   const { page: outsider } = setup({
+219 |     role: 'OUTBOUND',
+220 |     request: async () => ({ tasks: [makeTask()] }),
+221 |   });
+222 |   outsider.onLoad({ taskId: 'task-1', orderId: 'order-1' });
+223 |   await settle();
+224 | 
+225 |   assert.equal(outsider.data.canReportException, false);
+226 |   assert.equal(outsider.data.pending_suffixes.length, 4);
+227 |   assert.equal(outsider.data.ready_exceptions.length, 0);
+228 | 
+229 |   const { page: manager } = setup({
+230 |     role: 'SHIPYARD_MANAGER',
+231 |     request: async () => ({ tasks: [makeTask()] }),
+232 |   });
+233 |   manager.onLoad({ taskId: 'task-1', orderId: 'order-1' });
+234 |   await settle();
+235 | 
+236 |   assert.equal(manager.data.canReportException, true);
+237 |   assert.deepEqual(
+238 |     manager.data.pending_suffixes,
+239 |     ['1-1', '1-2', '1-3', '1-4'],
+240 |   );
+241 | });
+242 | 
+
+三、三张照片按 实物→区域→说明 顺序，且每张都带 tag_suffix
+275 | test('the three photos are captured physical, area, note and carry the suffix', async () => {
+276 |   const { page, state } = setup();
+277 |   page.data.task = makeTask();
+278 |   state.choices.push('/tmp/physical.jpg', '/tmp/area.jpg', '/tmp/note.jpg');
+279 | 
+280 |   await page.startException({
+281 |     currentTarget: { dataset: { suffix: '1-4' } },
+282 |   });
+283 | 
+284 |   assert.equal(state.uploads.length, 3);
+285 |   assert.deepEqual(
+286 |     state.uploads.map((item) => item.formData.photo_kind),
+287 |     ['PALLET', 'AREA', 'EXCEPTION'],
+288 |   );
+289 |   assert.deepEqual(
+290 |     state.uploads.map((item) => item.formData.tag_suffix),
+291 |     ['1-4', '1-4', '1-4'],
+292 |   );
+293 |   assert.deepEqual(
+294 |     state.uploads.map((item) => item.path),
+295 |     [
+296 |       '/shipyard/outbound/tasks/task-1/exception-photos',
+297 |       '/shipyard/outbound/tasks/task-1/exception-photos',
+298 |       '/shipyard/outbound/tasks/task-1/exception-photos',
+299 |     ],
+300 |   );
+301 |   assert.deepEqual(
+302 |     state.uploads.map((item) => item.filePath),
+303 |     ['/tmp/physical.jpg', '/tmp/area.jpg', '/tmp/note.jpg'],
+304 |   );
+305 |   const record = page.data.exceptions.find((item) => item.suffix === '1-4');
+306 |   assert.equal(record.ready, true);
+307 |   assert.equal(record.photo_count, 3);
+308 |   assert.equal(page.data.can_confirm, false);
+309 |   assert.deepEqual(page.data.pending_suffixes, ['1-1', '1-2', '1-3']);
+310 | 
+311 |   const body = buildOutboundConfirmation('key', [], 'WX', [record]);
+312 |   assert.equal(body.exceptions[0].physical_photo_id, 'photo-PALLET');
+313 |   assert.equal(body.exceptions[0].area_photo_id, 'photo-AREA');
+314 |   assert.equal(body.exceptions[0].note_photo_id, 'photo-EXCEPTION');
+315 | });
+316 |

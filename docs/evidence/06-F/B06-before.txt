@@ -1,0 +1,19 @@
+批次 06-F 基线（B05 验收后主干 c65f8a1）
+继承来源：docs/evidence/05-F/B05-after.txt
+
+管理端基线：Test Files 36 / Tests 217
+构建产物：dist/assets/index-*.js 814,531 B
+语言包：en / zh-CN 各 708 key
+
+本批十页「可见英文」基线（git grep -nE '>[A-Z][A-Za-z ]{6,}<' 命中行数）：
+admin/src/pages/Settings.jsx             25
+admin/src/pages/POSActivity.jsx          2
+admin/src/pages/Items.jsx                6
+admin/src/pages/Bins.jsx                 9
+admin/src/pages/Adjustments.jsx          3
+admin/src/pages/InboundActivity.jsx      7
+admin/src/pages/Integrations.jsx         3
+admin/src/pages/Vendors.jsx              5
+admin/src/pages/PreferredBins.jsx        3
+admin/src/pages/CycleCounts.jsx          8
+合计 71 行

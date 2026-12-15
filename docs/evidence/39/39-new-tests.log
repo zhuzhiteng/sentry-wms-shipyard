@@ -1,0 +1,23 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.18, pytest-9.0.3, pluggy-1.7.0 -- /usr/local/bin/python
+cachedir: .pytest_cache
+rootdir: /app
+plugins: cov-7.1.0
+collecting ... collected 14 items
+
+tests/shipyard/test_ticket_split.py::test_split_one_group_creates_ticket_record_and_audit PASSED [  7%]
+tests/shipyard/test_ticket_split.py::test_split_two_groups_keeps_line_total_and_increments_part_index PASSED [ 14%]
+tests/shipyard/test_ticket_split.py::test_split_last_pallet_takes_the_rounding_remainder PASSED [ 21%]
+tests/shipyard/test_ticket_split.py::test_split_rejects_emptying_the_source_declared_quantity PASSED [ 28%]
+tests/shipyard/test_ticket_split.py::test_split_rejects_emptying_this_receipt PASSED [ 35%]
+tests/shipyard/test_ticket_split.py::test_split_rejects_foreign_and_inactive_bins PASSED [ 42%]
+tests/shipyard/test_ticket_split.py::test_split_rejects_unknown_and_duplicated_suffixes PASSED [ 50%]
+tests/shipyard/test_ticket_split.py::test_split_receipt_replay_creates_no_second_ticket PASSED [ 57%]
+tests/shipyard/test_ticket_split.py::test_manifest_detail_lists_every_ticket_of_the_line PASSED [ 64%]
+tests/shipyard/test_ticket_split.py::test_undelivered_report_does_not_double_after_split PASSED [ 71%]
+tests/shipyard/test_ticket_split.py::test_count_session_snapshots_one_line_per_ticket PASSED [ 78%]
+tests/shipyard/test_ticket_split.py::test_outbound_allocation_takes_both_tickets_of_one_line PASSED [ 85%]
+tests/test_097_ticket_split_migration.py::test_ticket_split_schema_is_created_and_idempotent PASSED [ 92%]
+tests/test_097_ticket_split_migration.py::test_schema_sql_mirrors_migration_097 PASSED [100%]
+
+============================= 14 passed in 12.70s ==============================

@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { api } from '../api.js';
 import { useAuth } from '../auth.jsx';
 import DataTable from '../components/DataTable.jsx';
@@ -8,18 +9,18 @@ import Modal from '../components/Modal.jsx';
 const FALLBACK_ROLES = ['ADMIN', 'USER'];
 
 const ALL_FUNCTIONS = [
-  { key: 'pick', label: 'Pick' },
-  { key: 'pack', label: 'Pack' },
-  { key: 'ship', label: 'Ship' },
-  { key: 'receive', label: 'Receive' },
-  { key: 'putaway', label: 'Put-Away' },
-  { key: 'count', label: 'Count' },
-  { key: 'transfer', label: 'Transfer' },
-  { key: 'shipyard_receive', label: 'Shipyard Receive' },
-  { key: 'shipyard_outbound', label: 'Shipyard Outbound' },
+  { key: 'pick', labelKey: 'users.functions.pick' },
+  { key: 'pack', labelKey: 'users.functions.pack' },
+  { key: 'ship', labelKey: 'users.functions.ship' },
+  { key: 'receive', labelKey: 'users.functions.receive' },
+  { key: 'putaway', labelKey: 'users.functions.putaway' },
+  { key: 'count', labelKey: 'users.functions.count' },
+  { key: 'transfer', labelKey: 'users.functions.transfer' },
+  { key: 'shipyard_receive', labelKey: 'users.functions.shipyardReceive' },
+  { key: 'shipyard_outbound', labelKey: 'users.functions.shipyardOutbound' },
   // Retail POS: the register gates login on this grant (ADMIN exempt). Grant it
   // to retail / customer-service accounts that should be able to sell.
-  { key: 'sell', label: 'Sell (POS)' },
+  { key: 'sell', labelKey: 'users.functions.sellPos' },
 ];
 
 // Web-admin page grants (mig 061). Mirrors the sidebar
@@ -29,59 +30,59 @@ const ALL_FUNCTIONS = [
 // purely cosmetic - the PUT endpoint no-ops for ADMIN targets.
 const PAGE_GROUPS = [
   {
-    label: 'Floor',
+    labelKey: 'users.groups.floor',
     pages: [
-      { key: 'inventory', label: 'Inventory' },
-      { key: 'cycle-counts', label: 'Cycle Counts' },
-      { key: 'count-approvals', label: 'Count Approvals' },
+      { key: 'inventory', labelKey: 'users.pages.inventory' },
+      { key: 'cycle-counts', labelKey: 'users.pages.cycle-counts' },
+      { key: 'count-approvals', labelKey: 'users.pages.count-approvals' },
     ],
   },
   {
-    label: 'Inbound',
+    labelKey: 'users.groups.inbound',
     pages: [
-      { key: 'purchase-orders', label: 'Purchase Orders' },
-      { key: 'receiving', label: 'Receiving' },
-      { key: 'putaway', label: 'Put-away' },
+      { key: 'purchase-orders', labelKey: 'users.pages.purchase-orders' },
+      { key: 'receiving', labelKey: 'users.pages.receiving' },
+      { key: 'putaway', labelKey: 'users.pages.putaway' },
     ],
   },
   {
-    label: 'Outbound',
+    labelKey: 'users.groups.outbound',
     pages: [
-      { key: 'sales-orders', label: 'Sales Orders' },
-      { key: 'shipyard-outbound', label: 'Shipyard Outbound' },
-      { key: 'fraud', label: 'Fraud' },
+      { key: 'sales-orders', labelKey: 'users.pages.sales-orders' },
+      { key: 'shipyard-outbound', labelKey: 'users.pages.shipyard-outbound' },
+      { key: 'fraud', labelKey: 'users.pages.fraud' },
       // picking/packing/shipping retired in favour of the mobile flow;
       // their page_keys are gone from ALL_PAGE_KEYS so a stale grant
       // cannot persist past the next permissions save.
     ],
   },
   {
-    label: 'Warehouse',
+    labelKey: 'users.groups.warehouse',
     pages: [
-      { key: 'items', label: 'Items' },
-      { key: 'vendors', label: 'Vendors' },
-      { key: 'adjustments', label: 'Inventory Adjustments' },
-      { key: 'inter-warehouse-transfers', label: 'Inventory Transfers' },
-      { key: 'transfer-orders', label: 'Transfer Orders' },
-      { key: 'warehouses', label: 'Warehouses' },
-      { key: 'bins', label: 'Bins' },
-      { key: 'zones', label: 'Zones' },
-      { key: 'preferred-bins', label: 'Preferred Bins' },
+      { key: 'items', labelKey: 'users.pages.items' },
+      { key: 'vendors', labelKey: 'users.pages.vendors' },
+      { key: 'adjustments', labelKey: 'users.pages.adjustments' },
+      { key: 'inter-warehouse-transfers', labelKey: 'users.pages.inter-warehouse-transfers' },
+      { key: 'transfer-orders', labelKey: 'users.pages.transfer-orders' },
+      { key: 'warehouses', labelKey: 'users.pages.warehouses' },
+      { key: 'bins', labelKey: 'users.pages.bins' },
+      { key: 'zones', labelKey: 'users.pages.zones' },
+      { key: 'preferred-bins', labelKey: 'users.pages.preferred-bins' },
     ],
   },
   {
-    label: 'System',
+    labelKey: 'users.groups.system',
     pages: [
-      { key: 'users', label: 'Users' },
-      { key: 'api-tokens', label: 'API Tokens' },
-      { key: 'inbound', label: 'Inbound Activity' },
-      { key: 'consumer-groups', label: 'Consumer Groups' },
-      { key: 'webhooks', label: 'Webhooks' },
-      { key: 'audit-log', label: 'Audit Log' },
-      { key: 'imports', label: 'Imports' },
-      { key: 'integrations', label: 'Integrations' },
-      { key: 'settings', label: 'Settings' },
-      { key: 'shipyard-settings', label: 'Shipyard Settings' },
+      { key: 'users', labelKey: 'users.pages.users' },
+      { key: 'api-tokens', labelKey: 'users.pages.api-tokens' },
+      { key: 'inbound', labelKey: 'users.pages.inbound' },
+      { key: 'consumer-groups', labelKey: 'users.pages.consumer-groups' },
+      { key: 'webhooks', labelKey: 'users.pages.webhooks' },
+      { key: 'audit-log', labelKey: 'users.pages.audit-log' },
+      { key: 'imports', labelKey: 'users.pages.imports' },
+      { key: 'integrations', labelKey: 'users.pages.integrations' },
+      { key: 'settings', labelKey: 'users.pages.settings' },
+      { key: 'shipyard-settings', labelKey: 'users.pages.shipyard-settings' },
     ],
   },
   // Override grants (mig 062): feature-flag grants. Not pages in the
@@ -90,11 +91,12 @@ const PAGE_GROUPS = [
   // SO header/line edits past OPEN). Same storage as page grants so
   // the multi-select reuses the existing pagePermissions array.
   {
-    label: 'Overrides',
+    labelKey: 'users.groups.overrides',
     isOverride: true,
-    pages: [      {
+    pages: [
+      {
         key: 'so-full-edit',
-        label: 'Full SO edit (past OPEN, incl. source_system + line CRUD)',
+        labelKey: 'users.pages.so-full-edit',
       },
     ],
   },
@@ -103,6 +105,7 @@ const PAGE_GROUPS = [
 const ALL_PAGE_KEYS = PAGE_GROUPS.flatMap((g) => g.pages.map((p) => p.key));
 
 export default function Users() {
+  const { t } = useTranslation();
   const { user: currentUser } = useAuth();
   const [users, setUsers] = useState([]);
   const [warehouses, setWarehouses] = useState([]);
@@ -248,7 +251,7 @@ export default function Users() {
       : await api.post('/admin/users', body);
     if (!res?.ok) {
       const data = await res?.json();
-      setError(data?.error || 'Failed to save');
+      setError(data?.error || t('users.saveFailed'));
       return;
     }
     // Persist per-page grants in a follow-up PUT. The endpoint is a
@@ -265,7 +268,7 @@ export default function Users() {
       if (!permRes?.ok) {
         const permData = await permRes?.json();
         setError(
-          permData?.error || 'User saved, but failed to save page permissions',
+          permData?.error || t('users.permissionsSaveFailed'),
         );
         return;
       }
@@ -277,7 +280,7 @@ export default function Users() {
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(null);
 
   async function deleteUser(id) {
-    if (id === currentUser?.user_id) { setError('Cannot delete yourself'); return; }
+    if (id === currentUser?.user_id) { setError(t('users.cannotDeleteSelf')); return; }
     setShowDeleteConfirm(id);
   }
 
@@ -289,7 +292,7 @@ export default function Users() {
       loadUsers();
     } else {
       const data = await res?.json();
-      setError(data?.error || 'Failed to delete user');
+      setError(data?.error || t('users.deleteFailed'));
     }
   }
 
@@ -344,15 +347,15 @@ export default function Users() {
   }
 
   const columns = [
-    { key: 'username', label: 'Username', mono: true },
-    { key: 'full_name', label: 'Full Name' },
-    { key: 'role', label: 'Role' },
-    { key: 'warehouse_ids', label: 'Warehouses', render: (r) => warehouseCodes(r.warehouse_ids) },
+    { key: 'username', label: t('users.username'), mono: true },
+    { key: 'full_name', label: t('users.fullName') },
+    { key: 'role', label: t('users.role') },
+    { key: 'warehouse_ids', label: t('users.warehouses'), render: (r) => warehouseCodes(r.warehouse_ids) },
     { key: 'actions', label: '', render: (r) => (
       <div style={{ display: 'flex', gap: 4 }}>
-        <button className="btn btn-sm" onClick={(e) => { e.stopPropagation(); openEdit(r); }} aria-label="Edit" title="Edit">&#9998;</button>
+        <button className="btn btn-sm" onClick={(e) => { e.stopPropagation(); openEdit(r); }} aria-label={t('common.edit')} title={t('common.edit')}>&#9998;</button>
         {r.user_id !== currentUser?.user_id && (
-          <button className="btn btn-sm btn-danger" onClick={(e) => { e.stopPropagation(); deleteUser(r.user_id); }} aria-label="Delete" title="Delete">&#128465;</button>
+          <button className="btn btn-sm btn-danger" onClick={(e) => { e.stopPropagation(); deleteUser(r.user_id); }} aria-label={t('common.delete')} title={t('common.delete')}>&#128465;</button>
         )}
       </div>
     )},
@@ -360,45 +363,45 @@ export default function Users() {
 
   return (
     <div>
-      <PageHeader title="Users">
-        <button className="btn btn-primary" onClick={openCreate}>New User</button>
+      <PageHeader title={t('users.title')}>
+        <button className="btn btn-primary" onClick={openCreate}>{t('users.newUser')}</button>
       </PageHeader>
-      <DataTable rowKey="user_id" columns={columns} data={users} emptyMessage="No users found" />
+      <DataTable rowKey="user_id" columns={columns} data={users} emptyMessage={t('users.noUsers')} />
 
       {showModal && (
-        <Modal title={editId ? 'Edit User' : 'New User'} onClose={() => setShowModal(false)}
+        <Modal title={editId ? t('users.editUser') : t('users.newUser')} onClose={() => setShowModal(false)}
           size="wide"
           footer={
             <>
-              <button className="btn" onClick={() => setShowModal(false)}>Cancel</button>
-              <button className="btn btn-primary" onClick={save}>Save</button>
+              <button className="btn" onClick={() => setShowModal(false)}>{t('common.cancel')}</button>
+              <button className="btn btn-primary" onClick={save}>{t('common.save')}</button>
             </>
           }
         >
           {error && <div className="form-error" style={{ marginBottom: 12 }}>{error}</div>}
           <div className="form-row">
             <div className="form-group">
-              <label>Username</label>
+              <label>{t('users.username')}</label>
               <input className="form-input" value={form.username || ''} onChange={(e) => setForm({ ...form, username: e.target.value })} />
             </div>
             <div className="form-group">
-              <label>Full Name</label>
+              <label>{t('users.fullName')}</label>
               <input className="form-input" value={form.full_name || ''} onChange={(e) => setForm({ ...form, full_name: e.target.value })} />
             </div>
           </div>
           <div className="form-group">
-            <label>{editId ? 'New Password (leave blank to keep current)' : 'Password'}</label>
+            <label>{editId ? t('users.newPassword') : t('users.password')}</label>
             <input className="form-input" type="password" value={form.password || ''} onChange={(e) => setForm({ ...form, password: e.target.value })} />
           </div>
           <div className="form-group">
-            <label>Role</label>
+            <label>{t('users.role')}</label>
             <select className="form-select" value={form.role || ''} onChange={(e) => applyRoleTemplate(e.target.value)}>
               {roles.map((r) => <option key={r} value={r}>{r.replaceAll('_', ' ')}</option>)}
             </select>
           </div>
           <div className="form-group">
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-              <label>Warehouses</label>
+              <label>{t('users.warehouses')}</label>
               {warehouses.length > 0 && (
                 <span style={{ fontSize: 12 }}>
                   <button
@@ -406,7 +409,7 @@ export default function Users() {
                     onClick={selectAllWarehouses}
                     style={{ background: 'none', border: 'none', color: 'var(--accent)', cursor: 'pointer', padding: 0, fontSize: 12 }}
                   >
-                    Select all
+                    {t('common.selectAll')}
                   </button>
                   <span style={{ color: 'var(--text-tertiary)', margin: '0 6px' }}>/</span>
                   <button
@@ -414,7 +417,7 @@ export default function Users() {
                     onClick={clearWarehouses}
                     style={{ background: 'none', border: 'none', color: 'var(--accent)', cursor: 'pointer', padding: 0, fontSize: 12 }}
                   >
-                    Clear
+                    {t('common.clear')}
                   </button>
                 </span>
               )}
@@ -431,19 +434,19 @@ export default function Users() {
                   <span style={{ color: 'var(--text-secondary)' }}>{wh.warehouse_name}</span>
                 </label>
               ))}
-              {warehouses.length === 0 && <span style={{ color: 'var(--text-secondary)' }}>No warehouses found</span>}
+              {warehouses.length === 0 && <span style={{ color: 'var(--text-secondary)' }}>{t('users.noWarehouses')}</span>}
             </div>
           </div>
           <div className="form-group">
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-              <label>Field Module Access</label>
+              <label>{t('users.fieldModuleAccess')}</label>
               <span style={{ fontSize: 12 }}>
                 <button
                   type="button"
                   onClick={selectAllFunctions}
                   style={{ background: 'none', border: 'none', color: 'var(--accent)', cursor: 'pointer', padding: 0, fontSize: 12 }}
                 >
-                  Select all
+                  {t('common.selectAll')}
                 </button>
                 <span style={{ color: 'var(--text-tertiary)', margin: '0 6px' }}>/</span>
                 <button
@@ -451,7 +454,7 @@ export default function Users() {
                   onClick={clearFunctions}
                   style={{ background: 'none', border: 'none', color: 'var(--accent)', cursor: 'pointer', padding: 0, fontSize: 12 }}
                 >
-                  Clear
+                  {t('common.clear')}
                 </button>
               </span>
             </div>
@@ -463,7 +466,7 @@ export default function Users() {
                     checked={(form.allowed_functions || []).includes(fn.key)}
                     onChange={() => toggleFunction(fn.key)}
                   />
-                  {fn.label}
+                  {t(fn.labelKey)}
                 </label>
               ))}
             </div>
@@ -471,14 +474,14 @@ export default function Users() {
 
           <div className="form-group">
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-              <label>Web Admin Page Access</label>
+              <label>{t('users.webAdminPageAccess')}</label>
               <span style={{ fontSize: 12 }}>
                 <button
                   type="button"
                   onClick={selectAllPages}
                   style={{ background: 'none', border: 'none', color: 'var(--accent)', cursor: 'pointer', padding: 0, fontSize: 12 }}
                 >
-                  Select all
+                  {t('common.selectAll')}
                 </button>
                 <span style={{ color: 'var(--text-tertiary)', margin: '0 6px' }}>/</span>
                 <button
@@ -486,13 +489,13 @@ export default function Users() {
                   onClick={clearAllPages}
                   style={{ background: 'none', border: 'none', color: 'var(--accent)', cursor: 'pointer', padding: 0, fontSize: 12 }}
                 >
-                  Clear
+                  {t('common.clear')}
                 </button>
               </span>
             </div>
             {form.role === 'ADMIN' ? (
               <p style={{ fontSize: 12, color: 'var(--text-secondary)', padding: '8px 0' }}>
-                ADMIN role bypasses page permissions - full access to every web admin page.
+                {t('users.adminBypass')}
               </p>
             ) : (
               <div style={{
@@ -510,10 +513,10 @@ export default function Users() {
                     ? { padding: 10, borderLeft: '3px solid var(--copper)' }
                     : { padding: 10 };
                   return (
-                    <div key={group.label} className="card" style={cardStyle}>
+                    <div key={group.labelKey} className="card" style={cardStyle}>
                       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
                         <strong style={{ fontSize: 12, textTransform: 'uppercase', letterSpacing: 0.5, color: group.isOverride ? 'var(--copper)' : undefined }}>
-                          {group.label}
+                          {t(group.labelKey)}
                         </strong>
                         <span style={{ fontSize: 11 }}>
                           <button
@@ -521,7 +524,7 @@ export default function Users() {
                             onClick={() => selectAllPagesInGroup(group)}
                             style={{ background: 'none', border: 'none', color: 'var(--accent)', cursor: 'pointer', padding: 0, fontSize: 11 }}
                           >
-                            All
+                            {t('common.all')}
                           </button>
                           <span style={{ color: 'var(--text-tertiary)', margin: '0 4px' }}>/</span>
                           <button
@@ -529,7 +532,7 @@ export default function Users() {
                             onClick={() => clearPagesInGroup(group)}
                             style={{ background: 'none', border: 'none', color: 'var(--accent)', cursor: 'pointer', padding: 0, fontSize: 11 }}
                           >
-                            None
+                            {t('common.none')}
                           </button>
                         </span>
                       </div>
@@ -540,7 +543,7 @@ export default function Users() {
                             checked={pagePermissions.includes(p.key)}
                             onChange={() => togglePagePermission(p.key)}
                           />
-                          {p.label}
+                          {t(p.labelKey)}
                         </label>
                       ))}
                       {grantedCount > 0 && grantedCount < group.pages.length && (
@@ -558,16 +561,16 @@ export default function Users() {
       )}
 
       {showDeleteConfirm && (
-        <Modal title="Delete User" onClose={() => setShowDeleteConfirm(null)}
+        <Modal title={t('users.deleteUser')} onClose={() => setShowDeleteConfirm(null)}
           footer={
             <>
-              <button className="btn" onClick={() => setShowDeleteConfirm(null)}>Cancel</button>
-              <button className="btn btn-danger" onClick={confirmDeleteUser}>Delete</button>
+              <button className="btn" onClick={() => setShowDeleteConfirm(null)}>{t('common.cancel')}</button>
+              <button className="btn btn-danger" onClick={confirmDeleteUser}>{t('common.delete')}</button>
             </>
           }
         >
-          <p style={{ fontSize: 14, marginBottom: 8 }}>Are you sure? This action cannot be undone.</p>
-          <p style={{ fontSize: 13, color: 'var(--text-secondary)' }}>The user and all associated data will be permanently deleted.</p>
+          <p style={{ fontSize: 14, marginBottom: 8 }}>{t('users.deleteConfirm')}</p>
+          <p style={{ fontSize: 13, color: 'var(--text-secondary)' }}>{t('users.deleteConfirmDetail')}</p>
         </Modal>
       )}
     </div>

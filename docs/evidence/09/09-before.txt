@@ -1,0 +1,23 @@
+=== before B09: login token_len=297 ===
+=== before: GET /api/shipyard/inventory/tickets?warehouse_id=1 ===
+404 <!doctype html>
+<html lang=en>
+<title>404 Not Found</title>
+<h1>Not Found</h1>
+<p>The requested URL was not found on the server. If you entered the URL manually please check your spelling and try again.</p>
+
+=== before: GET /api/shipyard/inventory/summary?warehouse_id=1 ===
+404 <!doctype html>
+<html lang=en>
+<title>404 Not Found</title>
+<h1>Not Found</h1>
+<p>The requested URL was not found on the server. If you entered the URL manually please check your spelling and try again.</p>
+
+=== before: GET /api/shipyard/inventory/tickets/8f14e45f-ea3c-4b6f-9c1b-0c2f3e4d5a6b?warehouse_id=1 ===
+404 <!doctype html>
+<html lang=en>
+<title>404 Not Found</title>
+<h1>Not Found</h1>
+<p>The requested URL was not found on the server. If you entered the URL manually please check your spelling and try again.</p>
+
+=== before: shipyard_cargo_tickets rows in sentry = 0 ===

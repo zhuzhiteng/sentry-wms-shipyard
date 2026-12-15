@@ -1,0 +1,50 @@
+# B37 batchMove 键引用核对
+
+扫描文件：admin/src/pages/ShipyardInventory.jsx, admin/src/components/TicketBatchMoveModal.jsx
+
+key                                            | 引用次数 / 位置
+--------------------------------------------------------------------------------------------------------------
+action                                         | 1 次 / ShipyardInventory.jsx
+binsLoad                                       | 2 次 / TicketBatchMoveModal.jsx
+candidateRow                                   | 1 次 / TicketBatchMoveModal.jsx
+candidatesTitle                                | 1 次 / TicketBatchMoveModal.jsx
+clearSelection                                 | 1 次 / ShipyardInventory.jsx
+copied                                         | 1 次 / TicketBatchMoveModal.jsx
+copyFailures                                   | 1 次 / TicketBatchMoveModal.jsx
+emptyBins                                      | 1 次 / TicketBatchMoveModal.jsx
+errors.binInactive                             | 1 次 / TicketBatchMoveModal.jsx
+errors.binNotFound                             | 1 次 / TicketBatchMoveModal.jsx
+errors.forbidden                               | 3 次 / TicketBatchMoveModal.jsx
+errors.generic                                 | 2 次 / TicketBatchMoveModal.jsx
+errors.noop                                    | 1 次 / TicketBatchMoveModal.jsx
+errors.notAllowed                              | 1 次 / TicketBatchMoveModal.jsx
+errors.notFound                                | 3 次 / TicketBatchMoveModal.jsx
+errors.reasonRequired                          | 1 次 / TicketBatchMoveModal.jsx
+errors.reasonTooLong                           | 1 次 / TicketBatchMoveModal.jsx
+errors.targetRequired                          | 1 次 / TicketBatchMoveModal.jsx
+failuresTitle                                  | 2 次 / TicketBatchMoveModal.jsx
+mixedShipsBack                                 | 1 次 / TicketBatchMoveModal.jsx
+mixedShipsConfirm                              | 1 次 / TicketBatchMoveModal.jsx
+mixedShipsOk                                   | 1 次 / TicketBatchMoveModal.jsx
+mixedShipsTitle                                | 1 次 / TicketBatchMoveModal.jsx
+noSelection                                    | 1 次 / TicketBatchMoveModal.jsx
+note                                           | 1 次 / TicketBatchMoveModal.jsx
+reasonLabel                                    | 1 次 / TicketBatchMoveModal.jsx
+reasonPlaceholder                              | 1 次 / TicketBatchMoveModal.jsx
+resultAllOk                                    | 2 次 / ShipyardInventory.jsx, TicketBatchMoveModal.jsx
+resultPartial                                  | 2 次 / ShipyardInventory.jsx, TicketBatchMoveModal.jsx
+sameShipFiltered                               | 1 次 / TicketBatchMoveModal.jsx
+sameShipOnly                                   | 1 次 / TicketBatchMoveModal.jsx
+sameShipTrimmed                                | 1 次 / TicketBatchMoveModal.jsx
+selectAll                                      | 1 次 / ShipyardInventory.jsx
+selectRow                                      | 1 次 / ShipyardInventory.jsx
+selectedCount                                  | 1 次 / ShipyardInventory.jsx
+submit                                         | 1 次 / TicketBatchMoveModal.jsx
+submitting                                     | 1 次 / TicketBatchMoveModal.jsx
+targetLabel                                    | 1 次 / TicketBatchMoveModal.jsx
+targetPlaceholder                              | 1 次 / TicketBatchMoveModal.jsx
+title                                          | 1 次 / TicketBatchMoveModal.jsx
+
+引用键数：40
+语言包中缺键：0 []
+语言包中未被引用的新键：0 []

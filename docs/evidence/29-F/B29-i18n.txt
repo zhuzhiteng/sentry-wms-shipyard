@@ -1,0 +1,11 @@
+B29 i18n 校验（python 解析两份 JSON，叶子=可翻译末端）
+=====================================================
+zh leaves 2361
+en leaves 2361
+zh-only 0 []
+en-only 0 []
+count leaves 75
+empty zh values 0 []
+empty en values 0 []
+
+基线 2286 → 2361（+75），shipyardInventory.count 叶子 75

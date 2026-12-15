@@ -1,0 +1,88 @@
+=== form: admin/src/pages/ShipyardOutbound.jsx:32-47 (FORMAL_STATUS 11 -> 14) ===
+const FORMAL_STATUS = {
+  PARSED: 'shipyardOutbound.status.PARSED',
+  CONFIRMED: 'shipyardOutbound.status.CONFIRMED',
+  VOID: 'shipyardOutbound.status.VOID',
+  PENDING: 'shipyardOutbound.status.PENDING',
+  IN_PROGRESS: 'shipyardOutbound.status.IN_PROGRESS',
+  PARTIAL: 'shipyardOutbound.status.PARTIAL',
+  OUTBOUND: 'shipyardOutbound.status.OUTBOUND',
+  LOADED: 'shipyardOutbound.status.LOADED',
+  SHORTAGE: 'shipyardOutbound.status.SHORTAGE',
+  READY: 'shipyardOutbound.status.READY',
+  ALLOCATED: 'shipyardOutbound.status.ALLOCATED',
+  EXCEPTION: 'shipyardOutbound.status.EXCEPTION',
+  REVERSED: 'shipyardOutbound.status.REVERSED',
+  RETURNED: 'shipyardOutbound.status.RETURNED',
+};
+
+=== form: admin/src/pages/ShipyardOutbound.jsx:1501-1512 (status cell + dedupe) ===
+                        ? `${task.confirmation.outbound_by} · ${formatTime(task.confirmation.outbound_at)}`
+                        : '—'}
+                    </td>
+                    <td>
+                      <Status value={task.status} />
+                      {task.returned && task.status !== 'RETURNED' && (
+                        <div className="settings-note">
+                          {t('shipyardOutbound.return.returned')}
+                        </div>
+                      )}
+                    </td>
+                    <td>
+
+=== test: admin/src/test/shipyard-outbound.test.jsx B56 block ===
+// --- Task status labels (B56) --------------------------------------------
+
+  it('已退回任务显示本地中文「已退回」，不透出后端原始码', async () => {
+    mockReturnWorkspace(returnDetail({
+      tasks: [returnTask({ status: 'RETURNED', returned: true })],
+      returns: [returnedRecord],
+    }));
+    await openLoadedOrder();
+
+    expect(await screen.findByText('已退回')).toBeInTheDocument();
+    expect(screen.queryByText('RETURNED')).toBeNull();
+  });
+
+  it('已撤销与待处置任务各自显示本地中文', async () => {
+    mockReturnWorkspace(returnDetail({
+      tasks: [
+        returnTask({ status: 'REVERSED' }),
+        returnTask({
+          task_id: 'task-2',
+          ticket_no: 'T-2',
+          source_row_no: '2',
+          status: 'EXCEPTION',
+        }),
+      ],
+    }));
+    await openLoadedOrder();
+
+    expect(await screen.findByText('已撤销')).toBeInTheDocument();
+    expect(screen.getByText('待处置')).toBeInTheDocument();
+    expect(screen.queryByText('REVERSED')).toBeNull();
+    expect(screen.queryByText('EXCEPTION')).toBeNull();
+  });
+
+  it('未知任务状态仍回退显示原始码', async () => {
+    mockReturnWorkspace(returnDetail({
+      tasks: [returnTask({ status: 'PENDING_REVIEW' })],
+    }));
+    await openLoadedOrder();
+
+    expect(await screen.findByText('PENDING_REVIEW')).toBeInTheDocument();
+  });
+
+=== rendered expectations (from 56-F-suite.log / 56-F-new-tests.log) ===
+RETURNED       -> 文本 已退回   ; 页面不出现原始码 RETURNED
+REVERSED       -> 文本 已撤销   ; 页面不出现原始码 REVERSED
+EXCEPTION      -> 文本 待处置   ; 页面不出现原始码 EXCEPTION
+PENDING_REVIEW -> 文本 PENDING_REVIEW (未知码回退兜底保留)
+
+=== the three new tests, run one by one (-t <name>) ===
+✓ 已退回任务显示本地中文「已退回」，不透出后端原始码  771ms
+Tests  1 passed | 78 skipped (79)
+✓ 已撤销与待处置任务各自显示本地中文  628ms
+Tests  1 passed | 78 skipped (79)
+✓ 未知任务状态仍回退显示原始码  540ms
+Tests  1 passed | 78 skipped (79)

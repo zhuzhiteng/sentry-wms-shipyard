@@ -1,0 +1,50 @@
+B67 载荷对拍：前端发出的 body 与 B66（66 已验收）契约逐字一致
+
+一、人工录入质量判定
+  PATCH /api/shipyard/inbound/receipt-exceptions/<exception_id>/lines/<line_id>?warehouse_id=<id>
+  前端：admin/src/pages/ShipyardAcceptance.jsx（submitLineEdit）
+    body: { accepted_quantity?: number, rejected_quantity?: number, rejected_reason?: string }
+    —— 只提交改动过的字段；三者都没改时本地拦「没有改动」且不发请求
+  后端 schema（api/schemas/shipyard.py:705-729 UpdateReceiptExceptionLineRequest）
+    model_config = ConfigDict(extra="forbid")
+    accepted_quantity: Decimal | None = Field(None, ge=0, max_digits=18, decimal_places=3)
+    rejected_quantity: Decimal | None = Field(None, ge=0, max_digits=18, decimal_places=3)
+    rejected_reason:   str | None     = Field(None, max_length=500)   # strip 后空 → None
+  后端服务（api/services/shipyard/receipt_exception_service.py:950-1045 update_exception_line）
+    - accepted + rejected <= planned（planned 为 NULL 时跳过）
+    - 至少提供一个字段，否则 400
+  错误码（api/services/shipyard/errors.py）
+    400 receipt_exception_line_quantity_invalid（ReceiptExceptionLineQuantityError）
+    409 receipt_exception_state_conflict（ReceiptExceptionStateError）
+    404 receipt_exception_line_not_found（ReceiptExceptionLineNotFoundError）
+  前端映射：EXCEPTION_LINE_ERROR_KEY_BY_CODE → 本地中文；未识别码按 status 兜底，**不渲染后端 message**
+
+二、隔离两出口
+  POST /api/shipyard/inbound/tickets/<ticket_id>/quarantine/release
+  前端：admin/src/components/QuarantineReleaseModal.jsx（handleSubmit）
+    PASS  : { decision: 'PASS',  reason: <1..500>, bin_id: <number> }
+    REJECT: { decision: 'REJECT', reason: <1..500> }        # 不带 bin_id
+  后端 schema（api/schemas/shipyard.py:686-702 QuarantineReleaseRequest）
+    model_config = ConfigDict(extra="forbid")
+    decision: Literal["PASS", "REJECT"]
+    reason:   str = Field(..., min_length=1, max_length=500)   # strip 后非空
+    bin_id:   int | None = Field(None, gt=0)
+  后端服务（api/services/shipyard/quarantine_service.py:442 release_quarantine）
+    PASS 必须落在本仓启用、非隔离区的库位；REJECT 不需 bin
+  错误码（api/services/shipyard/errors.py:302-341）
+    400 quarantine_release_bin_invalid（QuarantineReleaseBinError）
+    404 quarantine_release_bin_not_found（QuarantineReleaseBinNotFoundError）
+    409 quarantine_state_conflict（QuarantineStateError）
+    409 quarantine_zone_missing（建隔离票时才可能，release 不涉及）
+  权限（api/routes/shipyard/quarantine.py:45-85）
+    require_shipyard_roles(*RECEIPT_WRITE_ROLES) = ("SHIPYARD_MANAGER","RECEIVER")
+    + require_admin_or_page_permission("inbound")
+    ⇒ 前端 QUARANTINE_ROLES = ['ADMIN','SHIPYARD_MANAGER','RECEIVER']（比 MOVE_ROLES 宽，与后端一致）
+
+三、测试里逐字核对的调用
+  admin/src/test/shipyard-acceptance.test.jsx
+    path = '/shipyard/inbound/receipt-exceptions/e-1/lines/ml-1?warehouse_id=1'
+    body = { accepted_quantity: 6, rejected_quantity: 2, rejected_reason: '边角变形' }（键集合恰为 3）
+  admin/src/test/shipyard-inventory.test.jsx
+    ['/shipyard/inbound/tickets/t-q/quarantine/release', { decision: 'PASS', reason: '质检通过', bin_id: 6 }]
+    ['/shipyard/inbound/tickets/t-q/quarantine/release', { decision: 'REJECT', reason: '供应商拉回' }]

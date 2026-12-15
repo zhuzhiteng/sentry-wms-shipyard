@@ -1,0 +1,57 @@
+B61 数据层断言原文（sentry_test 夹具，随测试事务回滚，不写共享 dev 库）。
+
+覆盖：迁移 104 幂等 + 触发器结构；四类收货照片水印（尺寸不变 / hash 变 /
+      仍可解码）；普通出库核销照片无 watermark（反证）；异常三张有水印；
+      DELETE 一律拒绝；改 file_sha256 / file_size / file_bytes 拒绝；
+      绑定元数据（tag_suffix）仍可改；void 只标记不动字节且只能一次；
+      verify 匹配 / 不匹配 / 已清理 / 已作废；retention 干跑不改数据；
+      purge 行数不变、sha 不变、审计 1 条、重复幂等、limit 生效、非主管 403。
+
+跑法：docker exec sentry-api sh -c 'export TEST_DATABASE_URL="${DATABASE_URL%/*}/sentry_test";
+       cd /app && python -m pytest tests/shipyard/test_photo_governance.py -v'
+
+--- 原文 ---
+============================= test session starts ==============================
+platform linux -- Python 3.11.18, pytest-9.0.3, pluggy-1.7.0 -- /usr/local/bin/python
+cachedir: .pytest_cache
+rootdir: /app
+plugins: cov-7.1.0
+collecting ... collected 35 items
+
+tests/shipyard/test_photo_governance.py::test_migration_104_is_idempotent_and_installs_the_append_only_guard PASSED [  2%]
+tests/shipyard/test_photo_governance.py::test_schema_sql_carries_the_photo_governance_block PASSED [  5%]
+tests/shipyard/test_photo_governance.py::test_watermark_label_matches_the_documented_shape PASSED [  8%]
+tests/shipyard/test_photo_governance.py::test_receipt_label_photo_is_watermarked_in_place PASSED [ 11%]
+tests/shipyard/test_photo_governance.py::test_every_receipt_photo_kind_gets_the_watermark[PALLET] PASSED [ 14%]
+tests/shipyard/test_photo_governance.py::test_every_receipt_photo_kind_gets_the_watermark[GROUP] PASSED [ 17%]
+tests/shipyard/test_photo_governance.py::test_every_receipt_photo_kind_gets_the_watermark[AREA] PASSED [ 20%]
+tests/shipyard/test_photo_governance.py::test_every_receipt_photo_kind_gets_the_watermark[DIFFERENCE] PASSED [ 22%]
+tests/shipyard/test_photo_governance.py::test_outbound_label_photo_is_never_watermarked PASSED [ 25%]
+tests/shipyard/test_photo_governance.py::test_outbound_exception_photos_are_watermarked[PALLET] PASSED [ 28%]
+tests/shipyard/test_photo_governance.py::test_outbound_exception_photos_are_watermarked[AREA] PASSED [ 31%]
+tests/shipyard/test_photo_governance.py::test_outbound_exception_photos_are_watermarked[EXCEPTION] PASSED [ 34%]
+tests/shipyard/test_photo_governance.py::test_undecodable_upload_is_stored_untouched_with_a_warning PASSED [ 37%]
+tests/shipyard/test_photo_governance.py::test_evidence_bytes_cannot_be_updated PASSED [ 40%]
+tests/shipyard/test_photo_governance.py::test_evidence_digest_and_size_are_frozen PASSED [ 42%]
+tests/shipyard/test_photo_governance.py::test_a_photo_cannot_be_deleted PASSED [ 45%]
+tests/shipyard/test_photo_governance.py::test_binding_metadata_can_still_be_updated PASSED [ 48%]
+tests/shipyard/test_photo_governance.py::test_verify_confirms_an_untouched_photo PASSED [ 51%]
+tests/shipyard/test_photo_governance.py::test_verify_flags_a_digest_that_does_not_match_the_bytes PASSED [ 54%]
+tests/shipyard/test_photo_governance.py::test_void_marks_the_photo_and_keeps_every_byte PASSED [ 57%]
+tests/shipyard/test_photo_governance.py::test_a_photo_can_only_be_voided_once PASSED [ 60%]
+tests/shipyard/test_photo_governance.py::test_void_requires_a_non_blank_reason PASSED [ 62%]
+tests/shipyard/test_photo_governance.py::test_void_needs_a_supervisor PASSED [ 65%]
+tests/shipyard/test_photo_governance.py::test_retention_is_a_dry_run PASSED [ 68%]
+tests/shipyard/test_photo_governance.py::test_invalid_retention_days_fall_back_to_ninety[] PASSED [ 71%]
+tests/shipyard/test_photo_governance.py::test_invalid_retention_days_fall_back_to_ninety[abc] PASSED [ 74%]
+tests/shipyard/test_photo_governance.py::test_invalid_retention_days_fall_back_to_ninety[0] PASSED [ 77%]
+tests/shipyard/test_photo_governance.py::test_invalid_retention_days_fall_back_to_ninety[-5] PASSED [ 80%]
+tests/shipyard/test_photo_governance.py::test_a_positive_retention_override_is_used PASSED [ 82%]
+tests/shipyard/test_photo_governance.py::test_purge_clears_bytes_but_keeps_the_row_and_the_hash PASSED [ 85%]
+tests/shipyard/test_photo_governance.py::test_purge_writes_exactly_one_audit_row PASSED [ 88%]
+tests/shipyard/test_photo_governance.py::test_purging_twice_is_a_no_op PASSED [ 91%]
+tests/shipyard/test_photo_governance.py::test_purge_requires_the_confirmation_word PASSED [ 94%]
+tests/shipyard/test_photo_governance.py::test_purge_limit_is_respected_and_clamped PASSED [ 97%]
+tests/shipyard/test_photo_governance.py::test_purge_and_retention_need_a_supervisor PASSED [100%]
+
+============================= 35 passed in 10.21s ==============================

@@ -1,0 +1,124 @@
+# B14 交付后实测（批次 14-F / 照片证据查看 + 出库清单作废）
+
+采集时间：2026-12-09 16:40（Asia/Shanghai）｜分支 `wang`｜基线 `80e1697`｜交付时 HEAD `5a338fe`（含 B13）
+
+## 1. 工作树（本批只有 admin/ 与 docs/evidence/14-F/）
+
+```
+ M admin/src/App.css                          +61（照片网格/占位/元信息样式）
+ M admin/src/i18n/en.json                     +38
+ M admin/src/i18n/zh-CN.json                  +38
+ M admin/src/pages/ShipyardInbound.jsx        +114（照片列 + 照片弹窗）
+ M admin/src/pages/ShipyardOutbound.jsx       +128（作废按钮 + 作废弹窗）
+ M admin/src/test/shipyard-inbound.test.jsx   +116（+5 用例）
+ M admin/src/test/shipyard-outbound.test.jsx  +132（+4 用例）
+?? docs/evidence/14-F/
+```
+
+全部为新增行，`git diff --numstat -- admin/` 删除列均为 0。
+注：`docs/shipyard/backlog.md` 是另一会话的在途改动，本批未提交。
+
+## 2. 管理端测试（docker node:20-alpine，npm test）
+
+```
+ Test Files  38 passed (38)
+      Tests  261 passed (261)
+   Duration  15.15s (transform 35.13s, setup 13.35s, import 47.77s, tests 51.67s, environment 83.93s)
+
+基线 38 文件 / 252 项 → 交付 38 文件 / 261 项（+9 用例）
+  shipyard-inbound.test.jsx   17 → 22
+  shipyard-outbound.test.jsx   5 →  9
+```
+
+新增 9 条用例：
+
+```
+照片（ShipyardInbound，+5）
+  有照片的票货显示数量，点击后按 photo_id 渲染图片
+  照片弹窗展示类型、标签后缀、上传人与上传时间
+  无照片的票货显示无照片且不提供查看按钮
+  图片加载失败后替换为占位文案且不影响其他照片
+  关闭后重新打开照片弹窗，失败占位被清空且图片重新加载
+
+作废（ShipyardOutbound，+4）
+  PARSED 清单对写权限角色显示作废，非 PARSED 与只读角色不显示
+  作废原因为空时不发请求并在弹窗内提示
+  提交作废带原因，成功后关闭弹窗、刷新清单并提示
+  作废冲突显示可读中文，不透传后端原文
+```
+
+注：一次与并发任务重叠的运行中 `forced-change-flow.test.jsx > redirects from / to /change-password`
+超时失败（既有用例，单独复跑即绿，见 `B14-flake.txt`）；随后全量复跑 38/261 全绿。
+
+## 3. 构建产物（docker node:20-alpine，npm run build）
+
+```
+index-DM5EiMoE.js    964060 B   gzip 248.40 kB
+index-C-_3DjPE.css    29654 B   gzip   6.18 kB
+
+基线 JS 957,994 B → 964,060 B（+6,066 B，+0.63%）；CSS 28,789 → 29,654 B（+865 B）
+```
+
+## 4. 语言包（node 叶子计数）
+
+```
+en.json 2061 / zh-CN.json 2061（基线 2033/2033，各 +28）
+  shipyardInbound.photos.*     14 条（column/view/none/count/title/note/loadFailed/
+                                tagSuffix/uploadedBy/uploadedAt + kinds 4 条）
+  shipyardOutbound.void.*      14 条（action/title/note/reason/reasonPlaceholder/
+                                reasonRequired/reasonTooLong/submit/submitting/success
+                                + errors 4 条）
+test/i18n-keys.test.js 全绿（叶子集合相等 / 无空值 / 无重复键）
+```
+
+## 5. 英文残留 grep（任务书验收第 4 条）
+
+```
+$ git grep -nE '>[A-Z][A-Za-z ]{6,}<' -- admin/src/pages/ShipyardInbound.jsx
+→ 无输出，exit=1
+```
+
+（`ShipyardOutbound.jsx` 旧文案为硬编码中文，任务书明确本批不重构，未纳入该 grep。）
+
+## 6. 中英抽查（节选）
+
+```
+shipyardInbound.photos.column
+  EN: Photos
+  ZH: 照片
+shipyardInbound.photos.count
+  EN: {{photos}} photos
+  ZH: {{photos}} 张
+shipyardInbound.photos.kinds.PALLET
+  EN: Pallet
+  ZH: 托盘
+shipyardInbound.photos.loadFailed
+  EN: Image could not be loaded
+  ZH: 图片无法加载
+shipyardOutbound.void.action
+  EN: Void
+  ZH: 作废
+shipyardOutbound.void.errors.stateConflict
+  EN: Only manifests that have not generated outbound orders can be voided. Refresh and try again.
+  ZH: 只有尚未生成出库单的清单可以作废，请刷新后重试。
+shipyardOutbound.void.success
+  EN: Manifest {{manifestNo}} has been voided.
+  ZH: 清单 {{manifestNo}} 已作废。
+```
+
+## 7. 既有断言改动
+
+```
+0 条。7 个文件全部只有新增行（numstat 删除列全 0）。
+shipyard-outbound.test.jsx 顶部新增 vi.mock('../auth.jsx')（可变 mockRole，默认 ADMIN）
+与 beforeEach 复位；既有 5 条用例的 fixture 与断言未改，仍全绿。
+```
+
+## 8. 已知偏差（详见报告第七节）
+
+```
+照片数量显示为「{{photos}} 张」而非裸数字（可读性 + 避免与其它数字歧义）。
+作废成功后先刷新清单再显示成功提示（避免刷新失败的 notice 覆盖成功提示）。
+404 / 403 / 超长原因分支未补用例（代码与文案已实现），列入「未做」。
+B13 中途合并，photos[] 已可用；本批测试仍按任务书用 mock，未做真实照片联调走查。
+```

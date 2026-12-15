@@ -1,0 +1,24 @@
+=== 70 migration 107 applied twice to sentry ===
+sentry_run1_exit=0
+sentry_run2_exit=0
+COMMENT
+COMMENT
+COMMENT
+COMMIT
+--- sentry columns ---
+photo_id|uuid|YES
+recognition_id|uuid|YES
+--- sentry constraints ---
+shipyard_label_mismatches_photo_id_fkey|r
+shipyard_label_mismatches_recognition_id_fkey|a
+--- sentry indexes ---
+ix_shipyard_label_mismatch_ticket|CREATE INDEX ix_shipyard_label_mismatch_ticket ON public.shipyard_label_mismatches USING btree (ticket_id, created_at)
+uq_shipyard_label_mismatch_photo|CREATE UNIQUE INDEX uq_shipyard_label_mismatch_photo ON public.shipyard_label_mismatches USING btree (photo_id) WHERE (photo_id IS NOT NULL)
+=== fresh schema.sql build (empty scratch DB) ===
+schema_exit=0
+COMMENT
+COMMENT
+COMMENT
+photo_id|uuid|YES
+recognition_id|uuid|YES
+scratch_db_dropped_exit=0

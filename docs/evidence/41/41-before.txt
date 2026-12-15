@@ -1,0 +1,46 @@
+{
+  "mode": "before",
+  "ship_no": "H41771BB",
+  "manifest_id": "d5831440-80fe-4c15-bf92-525b9d4765b9",
+  "order_id": "bbfb49d6-9b2c-4903-87bf-dda8885deaeb",
+  "outbound_manifest_id": "99672ff0-a5be-46a7-8933-a3384ea17393",
+  "order_no": "OUT-20261211-084233-7270BD",
+  "ticket_id": "cbb039af-1e6c-40c7-a7fc-c46d62cd3ef1",
+  "task_id": "935defc1-c0e4-4673-9e12-0929927ebcdd",
+  "loading_key": "b41-loading-b0879225-58c3-4b5b-85c0-34e03ca943cc",
+  "loading_confirmation_id": "19db7c96-757e-4b5b-9576-73d2efe3e553",
+  "snapshot_before_unload": {
+    "ticket": {
+      "status": "OUTBOUND",
+      "declared": "4.000",
+      "received": "4.000",
+      "on_hand": "0.000"
+    },
+    "ledger_rows": 2,
+    "tasks": [
+      {
+        "task_no": "OUT-20261211-084233-7270BD-1-SY-20261211-8FD327DCC78C",
+        "status": "OUTBOUND",
+        "fulfilled": "4.000"
+      }
+    ]
+  },
+  "loaded_status": "LOADED",
+  "before": {
+    "http_status": 404,
+    "error": null,
+    "message": null,
+    "order_status_after_call": "LOADED",
+    "confirmations": [
+      {
+        "confirmation_id": "19db7c96-757e-4b5b-9576-73d2efe3e553",
+        "loaded_by": "demo_shipyard_manager",
+        "loaded_at": "2026-12-11 08:42:33.503015+00:00",
+        "idempotency_key": "b41-loading-b0879225-58c3-4b5b-85c0-34e03ca943cc",
+        "voided_at": null,
+        "voided_by": null,
+        "void_reason": null
+      }
+    ]
+  }
+}

@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router-dom';
 import { api } from '../api.js';
 import DataTable from '../components/DataTable.jsx';
@@ -6,12 +7,13 @@ import PageHeader from '../components/PageHeader.jsx';
 import Modal from '../components/Modal.jsx';
 
 const FILTER_OPTIONS = [
-  { label: 'Active', value: 'active' },
-  { label: 'Archived', value: 'archived' },
-  { label: 'All', value: 'all' },
+  { labelKey: 'items.filter.active', value: 'active' },
+  { labelKey: 'items.filter.archived', value: 'archived' },
+  { labelKey: 'common.all', value: 'all' },
 ];
 
 export default function Items() {
+  const { t } = useTranslation();
   const [searchParams] = useSearchParams();
   const [items, setItems] = useState([]);
   const [pagination, setPagination] = useState(null);
@@ -112,7 +114,7 @@ export default function Items() {
       loadItems();
     } else {
       const data = await res?.json();
-      setError(data?.error || 'Failed to save');
+      setError(data?.error || t('items.error.saveFailed'));
     }
   }
 
@@ -132,7 +134,7 @@ export default function Items() {
       loadItems();
     } else {
       const data = await res?.json();
-      setError(data?.error || 'Failed to delete item');
+      setError(data?.error || t('items.error.deleteFailed'));
     }
   }
 
@@ -143,40 +145,40 @@ export default function Items() {
       loadItems();
     } else {
       const data = await res?.json();
-      setError(data?.error || 'Failed to update item');
+      setError(data?.error || t('items.error.updateFailed'));
     }
   }
 
   const columns = [
     { key: 'sku', label: 'SKU', mono: true },
-    { key: 'item_name', label: 'Item Name' },
+    { key: 'item_name', label: t('items.table.colItemName') },
     { key: 'upc', label: 'UPC', mono: true, render: (r) => r.upc || '-' },
     { key: 'mpn', label: 'MPN', mono: true, render: (r) => r.mpn || '-' },
-    { key: 'default_bin_code', label: 'Default Bin', mono: true, render: (r) => r.default_bin_code || '\u2013' },
-    { key: 'category', label: 'Category', render: (r) => r.category || '-' },
-    { key: 'weight_lbs', label: 'Weight', render: (r) => r.weight_lbs ? `${r.weight_lbs} lb` : '-' },
-    { key: 'is_active', label: 'Active', render: (r) => r.is_active ? 'Yes' : 'No' },
+    { key: 'default_bin_code', label: t('items.table.colDefaultBin'), mono: true, render: (r) => r.default_bin_code || '\u2013' },
+    { key: 'category', label: t('items.table.colCategory'), render: (r) => r.category || '-' },
+    { key: 'weight_lbs', label: t('items.table.colWeight'), render: (r) => r.weight_lbs ? `${r.weight_lbs} lb` : '-' },
+    { key: 'is_active', label: t('items.table.colActive'), render: (r) => r.is_active ? t('items.yes') : t('items.no') },
     { key: 'actions', label: '', render: (r) => (
       <div style={{ display: 'flex', gap: 4 }}>
-        <button className="btn btn-sm" onClick={(e) => { e.stopPropagation(); openEdit(r); }} aria-label="Edit" title="Edit">&#9998;</button>
-        <button className="btn btn-sm btn-danger" onClick={(e) => { e.stopPropagation(); deleteItem(r.id || r.item_id); }} aria-label="Delete" title="Delete">&#128465;</button>
+        <button className="btn btn-sm" onClick={(e) => { e.stopPropagation(); openEdit(r); }} aria-label={t('common.edit')} title={t('common.edit')}>&#9998;</button>
+        <button className="btn btn-sm btn-danger" onClick={(e) => { e.stopPropagation(); deleteItem(r.id || r.item_id); }} aria-label={t('common.delete')} title={t('common.delete')}>&#128465;</button>
       </div>
     )},
   ];
 
   const invCols = [
-    { key: 'bin_code', label: 'Bin', mono: true },
-    { key: 'quantity_on_hand', label: 'On Hand' },
-    { key: 'quantity_allocated', label: 'Allocated' },
+    { key: 'bin_code', label: t('items.table.colBin'), mono: true },
+    { key: 'quantity_on_hand', label: t('items.table.colOnHand') },
+    { key: 'quantity_allocated', label: t('items.table.colAllocated') },
   ];
 
   return (
     <div>
-      <PageHeader title="Items">
-        <button className="btn btn-primary" onClick={openCreate}>New Item</button>
+      <PageHeader title={t('items.title')}>
+        <button className="btn btn-primary" onClick={openCreate}>{t('items.newItem')}</button>
       </PageHeader>
       <div className="filter-bar">
-        <input className="form-input" placeholder="Search by SKU, name, UPC, or MPN..." value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} />
+        <input className="form-input" placeholder={t('items.searchPlaceholder')} value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} />
         <select
           className="form-select"
           value={filter}
@@ -184,7 +186,7 @@ export default function Items() {
           style={{ width: 'auto', minWidth: 120 }}
         >
           {FILTER_OPTIONS.map((opt) => (
-            <option key={opt.value} value={opt.value}>{opt.label}</option>
+            <option key={opt.value} value={opt.value}>{t(opt.labelKey)}</option>
           ))}
         </select>
       </div>
@@ -192,29 +194,29 @@ export default function Items() {
 
       {detail && !showModal && (
         <Modal title={detail.item_name || detail.sku} onClose={() => setDetail(null)}
-          footer={<button className="btn" onClick={() => setDetail(null)}>Close</button>}
+          footer={<button className="btn" onClick={() => setDetail(null)}>{t('common.close')}</button>}
         >
           <div className="detail-grid">
             <span className="detail-label">SKU</span><span className="mono">{detail.sku}</span>
             <span className="detail-label">UPC</span><span className="mono">{detail.upc || '-'}</span>
             <span className="detail-label">MPN</span><span className="mono">{detail.mpn || '-'}</span>
-            <span className="detail-label">Category</span><span>{detail.category || '-'}</span>
-            <span className="detail-label">Weight</span><span>{(detail.weight_lbs || detail.weight) ? `${detail.weight_lbs || detail.weight} lb` : '-'}</span>
-            <span className="detail-label">Active</span><span>{detail.is_active ? 'Yes' : 'No'}</span>
+            <span className="detail-label">{t('items.table.colCategory')}</span><span>{detail.category || '-'}</span>
+            <span className="detail-label">{t('items.table.colWeight')}</span><span>{(detail.weight_lbs || detail.weight) ? `${detail.weight_lbs || detail.weight} lb` : '-'}</span>
+            <span className="detail-label">{t('items.table.colActive')}</span><span>{detail.is_active ? t('items.yes') : t('items.no')}</span>
           </div>
           {detail.preferred_bins && detail.preferred_bins.length > 0 && (
             <>
-              <div className="section-title">Preferred Bins</div>
+              <div className="section-title">{t('items.section.preferredBins')}</div>
               <DataTable rowKey="preferred_bin_id" columns={[
-                { key: 'bin_code', label: 'Bin', mono: true },
-                { key: 'zone_name', label: 'Zone' },
-                { key: 'priority', label: 'Priority' },
+                { key: 'bin_code', label: t('items.table.colBin'), mono: true },
+                { key: 'zone_name', label: t('items.table.colZone') },
+                { key: 'priority', label: t('items.table.colPriority') },
               ]} data={detail.preferred_bins} />
             </>
           )}
           {detail.inventory && detail.inventory.length > 0 && (
             <>
-              <div className="section-title">Inventory locations</div>
+              <div className="section-title">{t('items.section.inventoryLocations')}</div>
               <DataTable rowKey="inventory_id" columns={invCols} data={detail.inventory} />
             </>
           )}
@@ -222,19 +224,19 @@ export default function Items() {
       )}
 
       {showModal && (
-        <Modal title={editId ? 'Edit Item' : 'New Item'} onClose={() => setShowModal(false)}
+        <Modal title={editId ? t('items.editItem') : t('items.newItem')} onClose={() => setShowModal(false)}
           footer={
             <div style={{ display: 'flex', justifyContent: 'space-between', width: '100%' }}>
               <div style={{ display: 'flex', gap: 4 }}>
                 {editId && (
                   <button className="btn btn-sm" onClick={() => toggleArchive(form)}>
-                    {form.is_active ? 'Archive' : 'Restore'}
+                    {form.is_active ? t('items.archive') : t('items.restore')}
                   </button>
                 )}
               </div>
               <div style={{ display: 'flex', gap: 4 }}>
-                <button className="btn" onClick={() => setShowModal(false)}>Cancel</button>
-                <button className="btn btn-primary" onClick={save}>Save</button>
+                <button className="btn" onClick={() => setShowModal(false)}>{t('common.cancel')}</button>
+                <button className="btn btn-primary" onClick={save}>{t('common.save')}</button>
               </div>
             </div>
           }
@@ -255,16 +257,16 @@ export default function Items() {
             <input className="form-input" value={form.mpn || ''} onChange={(e) => setForm({ ...form, mpn: e.target.value })} />
           </div>
           <div className="form-group">
-            <label>Item Name</label>
+            <label>{t('items.table.colItemName')}</label>
             <input className="form-input" value={form.item_name || ''} onChange={(e) => setForm({ ...form, item_name: e.target.value })} />
           </div>
           <div className="form-row">
             <div className="form-group">
-              <label>Category</label>
+              <label>{t('items.table.colCategory')}</label>
               <input className="form-input" value={form.category || ''} onChange={(e) => setForm({ ...form, category: e.target.value })} />
             </div>
             <div className="form-group">
-              <label>Weight (lb)</label>
+              <label>{t('items.form.weightLb')}</label>
               <input className="form-input" type="number" step="0.01" value={form.weight_lbs ?? form.weight ?? ''} onChange={(e) => setForm({ ...form, weight_lbs: e.target.value, weight: e.target.value })} />
             </div>
           </div>
@@ -272,16 +274,16 @@ export default function Items() {
       )}
 
       {showDeleteConfirm && (
-        <Modal title="Delete Item" onClose={() => setShowDeleteConfirm(null)}
+        <Modal title={t('items.delete.title')} onClose={() => setShowDeleteConfirm(null)}
           footer={
             <>
-              <button className="btn" onClick={() => setShowDeleteConfirm(null)}>Cancel</button>
-              <button className="btn btn-danger" onClick={confirmDeleteItem}>Delete</button>
+              <button className="btn" onClick={() => setShowDeleteConfirm(null)}>{t('common.cancel')}</button>
+              <button className="btn btn-danger" onClick={confirmDeleteItem}>{t('common.delete')}</button>
             </>
           }
         >
-          <p style={{ fontSize: 14, marginBottom: 8 }}>Are you sure? This action cannot be undone.</p>
-          <p style={{ fontSize: 13, color: 'var(--text-secondary)' }}>The item and all associated data will be permanently deleted.</p>
+          <p style={{ fontSize: 14, marginBottom: 8 }}>{t('items.delete.confirmBody')}</p>
+          <p style={{ fontSize: 13, color: 'var(--text-secondary)' }}>{t('items.delete.confirmDetail')}</p>
         </Modal>
       )}
     </div>

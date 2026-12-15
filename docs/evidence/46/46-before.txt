@@ -1,0 +1,52 @@
+
+### no-parent create (old process) status=201
+{
+  "manifest": {
+    "created_at": "2026-12-11T10:35:16.084995+00:00",
+    "created_by": "demo_shipyard_manager",
+    "factory_shipment_no": "CX-B46EV-B46EV-B-PLAIN",
+    "manifest_id": "0eb591cd-e404-46c8-b24b-a99412cc2054",
+    "manifest_no": "B46EV-B46EV-B-PLAIN",
+    "metadata": {
+      "source": "MANUAL"
+    },
+    "source_file_name": "manual-B46EV-B46EV-B-PLAIN.json",
+    "source_file_sha256": "96a47cbb3eeda1cbbaf0ca01999c3b40e76bfc6ef81018ed7f68ea35439ab4e2",
+    "source_template_version": "manual-v1",
+    "status": "PARSED",
+    "updated_at": "2026-12-11T10:35:16.084995+00:00",
+    "warehouse_id": 1
+  },
+  "order": null
+}
+top-level keys: ['lines', 'manifest', 'order', 'validation']
+
+plain manifest change key present: False
+plain manifest keys: ['created_at', 'created_by', 'factory_shipment_no', 'manifest_id', 'manifest_no', 'metadata', 'source_file_name', 'source_file_sha256', 'source_template_version', 'status', 'updated_at', 'warehouse_id']
+
+### detail (old process) status=200
+{
+  "manifest": {
+    "created_at": "2026-12-11T10:35:16.123303+00:00",
+    "created_by": "demo_shipyard_manager",
+    "factory_shipment_no": "CX-B46EV-B46EV-B-PLAIN2",
+    "manifest_id": "269e01b1-d5c2-40b8-b5fb-5db4976dd1cd",
+    "manifest_no": "B46EV-B46EV-B-PLAIN2",
+    "metadata": {
+      "source": "MANUAL"
+    },
+    "source_file_name": "manual-B46EV-B46EV-B-PLAIN2.json",
+    "source_file_sha256": "debcbb94b821ff169b9732784842b021d474253cb27e8ba7eee6eb0f97443893",
+    "source_template_version": "manual-v1",
+    "status": "PARSED",
+    "updated_at": "2026-12-11T10:35:16.123303+00:00",
+    "warehouse_id": 1
+  }
+}
+top-level keys: ['lines', 'manifest', 'order', 'validation']
+
+### list item keys (old process) status=200
+["created_at", "created_by", "factory_shipment_no", "line_count", "manifest_id", "manifest_no", "outbound_order_id", "outbound_order_no", "outbound_order_status", "source_file_name", "status", "total_quantity"]
+
+### change order create (old process) status=422
+{"details": [{"loc": ["parent_manifest_id"], "msg": "Extra inputs are not permitted", "type": "extra_forbidden"}, {"loc": ["change_reason"], "msg": "Extra inputs are not permitted", "type": "extra_forbidden"}], "error": "validation_error"}

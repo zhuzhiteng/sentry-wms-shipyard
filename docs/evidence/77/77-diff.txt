@@ -1,0 +1,252 @@
+diff --git a/admin/src/components/Sidebar.jsx b/admin/src/components/Sidebar.jsx
+index c22046d..f547434 100644
+--- a/admin/src/components/Sidebar.jsx
++++ b/admin/src/components/Sidebar.jsx
+@@ -6,11 +6,12 @@ import { useAuth } from '../auth.jsx';
+ import { useWarehouse } from '../warehouse.jsx';
+ 
+ // Each NAV item carries a page_key matching api/constants.py
+-// ALL_PAGE_KEYS. Sidebar filters by the user's allowed_pages so a
+-// USER without the grant never sees the link (and the backend
+-// rejects direct URL hits via @require_admin_or_page_permission).
+-// Dashboard intentionally has no page_key: it is reachable by any
+-// authenticated user so the badges below populate.
++// ALL_PAGE_KEYS. Sidebar filters non-ADMIN users by the user's
++// allowed_pages so a USER without the grant never sees the link (and
++// the backend rejects direct URL hits via
++// @require_admin_or_page_permission). Dashboard has pageKey
++// 'dashboard' and is filtered like any other entry; ADMIN bypasses
++// page-key filtering.
+ const NAV = [
+   {
+     labelKey: 'nav.group.floor',
+@@ -165,12 +166,25 @@ export default function Sidebar() {
+     });
+   }, [location.pathname, warehouseId]);
+ 
++  const isAdmin = user?.role === 'ADMIN';
++  const allowedPages = Array.isArray(user?.allowed_pages)
++    ? user.allowed_pages
++    : [];
++  const canSeePage = (item) => {
++    if (isAdmin) return true;
++    if (item.pageKey) return allowedPages.includes(item.pageKey);
++    if (Array.isArray(item.pageKeys)) {
++      return item.pageKeys.some((pageKey) => allowedPages.includes(pageKey));
++    }
++    return true;
++  };
++
+   const navGroups = NAV.map((group) => ({
+     ...group,
+     items: group.items.filter((item) => {
+       if (item.to === '/pos-activity' && !posActivityEnabled) return false;
+       if (item.roles && !item.roles.includes(user?.role)) return false;
+-      return true;
++      return canSeePage(item);
+     }),
+   })).filter((group) => group.items.length > 0);
+ 
+diff --git a/admin/src/test/i18n.test.jsx b/admin/src/test/i18n.test.jsx
+index 34e7bb7..00a8349 100644
+--- a/admin/src/test/i18n.test.jsx
++++ b/admin/src/test/i18n.test.jsx
+@@ -13,9 +13,15 @@ import { MemoryRouter, Routes, Route } from 'react-router-dom';
+ 
+ // The shell fires background GETs (auth/me, warehouses, dashboard,
+ // system-info). None of them is the target here; stub them all as ok.
++// /auth/me must look like a signed-in ADMIN so the sidebar renders its
++// page-key-gated links; every other endpoint can still return {}.
+ vi.mock('../api.js', () => ({
+   api: {
+-    get: vi.fn(() => Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({}) })),
++    get: vi.fn((url) => Promise.resolve({
++      ok: true,
++      status: 200,
++      json: () => Promise.resolve(url === '/auth/me' ? { role: 'ADMIN' } : {}),
++    })),
+     post: vi.fn(() => Promise.resolve({ ok: true, json: () => Promise.resolve({}) })),
+     put: vi.fn(() => Promise.resolve({ ok: true, json: () => Promise.resolve({}) })),
+     delete: vi.fn(() => Promise.resolve({ ok: true, json: () => Promise.resolve({}) })),
+
+=== NEW FILE: admin/src/test/sidebar-permissions.test.jsx (untracked) ===
+
+import { render, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+vi.mock('../api.js', () => ({
+  api: { get: vi.fn() },
+}));
+
+const warehouseState = vi.hoisted(() => ({ warehouseId: 1 }));
+
+vi.mock('../warehouse.jsx', () => ({
+  useWarehouse: () => ({ warehouseId: warehouseState.warehouseId }),
+}));
+
+const authState = vi.hoisted(() => ({ user: { role: 'ADMIN' } }));
+
+vi.mock('../auth.jsx', () => ({
+  useAuth: () => ({ user: authState.user }),
+}));
+
+import { api } from '../api.js';
+import Sidebar from '../components/Sidebar.jsx';
+
+const TARGET_LINKS = [
+  '船厂库存看板',
+  '船厂报表',
+  '船厂正式出库',
+  '船厂入库导入',
+  '到货验收单',
+  '入库动态',
+  '船厂后台设置',
+  '审计日志',
+  '基础数据',
+];
+
+function renderSidebar(user) {
+  authState.user = user;
+  return render(
+    <MemoryRouter>
+      <Sidebar />
+    </MemoryRouter>,
+  );
+}
+
+async function waitForSidebar() {
+  await screen.findByRole('navigation');
+}
+
+function expectVisible(names) {
+  for (const name of names) {
+    expect(screen.getByRole('link', { name, exact: true })).toBeInTheDocument();
+  }
+}
+
+function expectHidden(names) {
+  for (const name of names) {
+    expect(screen.queryByRole('link', { name, exact: true })).toBeNull();
+  }
+}
+
+beforeEach(() => {
+  authState.user = { role: 'ADMIN' };
+  warehouseState.warehouseId = 1;
+  api.get.mockReset();
+  api.get.mockImplementation(() =>
+    Promise.resolve({
+      ok: false,
+      status: 403,
+      json: () => Promise.resolve({}),
+    }),
+  );
+});
+
+describe('侧栏页面权限过滤', () => {
+  it('ADMIN 未提供 allowed_pages 时仍可见全部目标链接', async () => {
+    renderSidebar({ role: 'ADMIN' });
+    await waitForSidebar();
+
+    expectVisible(['仪表盘', ...TARGET_LINKS]);
+  });
+
+  it('manager 六键：8 项可见、无基础数据', async () => {
+    renderSidebar({
+      role: 'SHIPYARD_MANAGER',
+      allowed_pages: [
+        'dashboard',
+        'inventory',
+        'inbound',
+        'shipyard-outbound',
+        'shipyard-settings',
+        'audit-log',
+      ],
+    });
+    await waitForSidebar();
+
+    expectVisible(['仪表盘', ...TARGET_LINKS.filter((name) => name !== '基础数据')]);
+    expectHidden(['基础数据']);
+  });
+
+  it('receiver 两键：只可见入库动态', async () => {
+    renderSidebar({
+      role: 'RECEIVER',
+      allowed_pages: ['dashboard', 'inbound'],
+    });
+    await waitForSidebar();
+
+    expectVisible(['仪表盘', '入库动态']);
+    expectHidden(TARGET_LINKS.filter((name) => name !== '入库动态'));
+  });
+
+  it('outbound 三键：只可见库存看板与正式出库', async () => {
+    renderSidebar({
+      role: 'OUTBOUND',
+      allowed_pages: ['dashboard', 'inventory', 'shipyard-outbound'],
+    });
+    await waitForSidebar();
+
+    expectVisible(['仪表盘', '船厂库存看板', '船厂正式出库']);
+    expectHidden(
+      TARGET_LINKS.filter(
+        (name) => name !== '船厂库存看板' && name !== '船厂正式出库',
+      ),
+    );
+  });
+
+  it('viewer 五键：可见看板/出库/入库动态/审计，其余目标链接不可见', async () => {
+    renderSidebar({
+      role: 'VIEWER',
+      allowed_pages: [
+        'dashboard',
+        'inventory',
+        'inbound',
+        'shipyard-outbound',
+        'audit-log',
+      ],
+    });
+    await waitForSidebar();
+
+    expectVisible(['仪表盘', '船厂库存看板', '船厂正式出库', '入库动态', '审计日志']);
+    expectHidden([
+      '船厂报表',
+      '船厂入库导入',
+      '到货验收单',
+      '船厂后台设置',
+      '基础数据',
+    ]);
+  });
+
+  it('pageKeys 按任一可见：只有 bins 时基础数据可见且无仪表盘', async () => {
+    renderSidebar({ role: 'USER', allowed_pages: ['bins'] });
+    await waitForSidebar();
+
+    expectVisible(['基础数据']);
+    expectHidden(['仪表盘', '船厂库存看板', '船厂正式出库', '入库动态']);
+  });
+
+  it('roles 限制仍生效：USER 有页面键也看不到仅主管入口', async () => {
+    renderSidebar({
+      role: 'USER',
+      allowed_pages: [
+        'dashboard',
+        'inventory',
+        'inbound',
+        'shipyard-outbound',
+        'shipyard-settings',
+        'audit-log',
+        'warehouses',
+        'bins',
+        'zones',
+        'preferred-bins',
+      ],
+    });
+    await waitForSidebar();
+
+    expectVisible(['仪表盘', '船厂库存看板', '船厂正式出库', '入库动态', '基础数据']);
+    expectHidden(['船厂报表', '船厂入库导入', '到货验收单']);
+  });
+});
+

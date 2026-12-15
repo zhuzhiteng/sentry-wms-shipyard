@@ -1,0 +1,13 @@
+=== scope: paths changed vs baseline 6df8f44 ===
+admin/src/i18n/en.json
+admin/src/i18n/zh-CN.json
+admin/src/pages/ShipyardInbound.jsx
+admin/src/test/shipyard-inbound.test.jsx
+=== paths outside admin/ ===
+=== migrations / lockfiles / api / miniprogram / StatusTag.jsx ===
+=== diffstat ===
+ admin/src/i18n/en.json                   |  9 +++++
+ admin/src/i18n/zh-CN.json                |  9 +++++
+ admin/src/pages/ShipyardInbound.jsx      | 10 ++++--
+ admin/src/test/shipyard-inbound.test.jsx | 61 +++++++++++++++++++++++++++++++-
+ 4 files changed, 85 insertions(+), 4 deletions(-)

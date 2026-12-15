@@ -1,0 +1,18 @@
+
+> admin@1.37.0 test
+> vitest run --exclude "e2e/**" src/test/login-hydration.test.jsx src/test/login-role.test.jsx src/test/auth-flow.test.jsx
+
+
+ RUN  v4.1.12 C:/Users/wang/IdeaProjects/sentry-wms-shipyard/admin
+
+ ✓ src/test/login-role.test.jsx (1 test) 351ms
+     ✓ lets a SHIPYARD_MANAGER login and does not show the admin-only error  347ms
+ ✓ src/test/login-hydration.test.jsx (2 tests) 421ms
+     ✓ 登录响应缺少 allowed_pages 时调用 /auth/me 补全，并渲染主管侧栏入口  393ms
+ ✓ src/test/auth-flow.test.jsx (11 tests) 265ms
+
+ Test Files  3 passed (3)
+      Tests  14 passed (14)
+   Start at  17:55:05
+   Duration  5.63s (transform 2.05s, setup 1.33s, import 3.87s, tests 1.04s, environment 4.40s)
+

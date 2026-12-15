@@ -1,0 +1,21 @@
+B43 验收复核（计划会话独立复跑，2026-12-11）
+============================================
+
+一、范围
+git diff e5aa078..e55a501：`api/routes/shipyard/inbound.py`、`api/services/shipyard/ticket_move_service.py`
+（抽出共用查询）、新测试 `test_receiving_bins.py`；无迁移、无前端、无新依赖。
+
+二、门禁
+后端全量：3258 passed, 59 skipped, 11 warnings in 378.95 s（基线 3250/59，+8，与报告一致）。
+
+三、Live 复核（重启 API 后）
+[OK] RECEIVER `GET /shipyard/inbound/receiving-bins?warehouse_id=1` → 200，16 个库位，
+     全部 `is_active: true`，按 zone/bin 排序，字段与 `/inventory/bins` 同形。
+[OK] RECEIVER 跨仓（warehouse_id=2）→ 403 `Access denied for this warehouse`
+[OK] RECEIVER 缺 warehouse_id → 400 `invalid_warehouse_id`
+[OK] **反证**：RECEIVER 调 `/shipyard/inventory/bins` 仍是 **403 `Permission denied`（page_key: inventory）**
+     —— 权限没有被放宽。
+[OK] MANAGER 调 receiving-bins → 200。
+
+四、结论
+数字与报告一致；收货员能拿库位、管理员接口权限未变，40（小程序拆票界面）的前置条件已满足。

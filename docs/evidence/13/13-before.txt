@@ -1,0 +1,5 @@
+=== before B13: GET /api/shipyard/inbound/manifests/4f894640-2d6c-47a9-987e-c82bf8bcba12 ===
+status=200
+ticket keys: assigned_bin_id, declared_quantity, inbound_line_id, location_path_snapshot, on_hand_quantity, pallet_count, received_quantity, short_quantity, shortage_status, status, stock_lot_number, ticket_id, ticket_no
+tickets[0]: {"assigned_bin_id":1,"declared_quantity":"12.000","inbound_line_id":"74a5b59a-82fc-4ea6-b7a8-c92489ec31f5","location_path_snapshot":"RCV / RECV-01","on_hand_quantity":"5.000","pallet_count":2,"received_quantity":"5.000","short_quantity":"7.000","shortage_status":"PENDING_REPORT","status":"PARTIAL","stock_lot_number":"ebb14741-f0dd-450f-8def-0cb405c96e7f","ticket_id":"ebf40d7a-011b-4abc-8367-31bcb21eb7e7","ticket_no":"SY-20261209-4E33A37AA897"}
+has_photos_property=False

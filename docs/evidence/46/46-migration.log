@@ -1,0 +1,38 @@
+SET
+SET
+BEGIN
+CREATE TABLE
+CREATE INDEX
+CREATE INDEX
+COMMIT
+sentry exit=0
+SET
+SET
+BEGIN
+CREATE TABLE
+CREATE INDEX
+CREATE INDEX
+COMMIT
+sentry_test exit=0
+SET
+SET
+BEGIN
+CREATE TABLE
+psql:/db/migrations/100_shipyard_outbound_manifest_changes.sql:37: NOTICE:  relation "shipyard_outbound_manifest_changes" already exists, skipping
+psql:/db/migrations/100_shipyard_outbound_manifest_changes.sql:40: NOTICE:  relation "ix_shipyard_outbound_manifest_change_parent" already exists, skipping
+CREATE INDEX
+CREATE INDEX
+psql:/db/migrations/100_shipyard_outbound_manifest_changes.sql:43: NOTICE:  relation "ix_shipyard_outbound_manifest_change_warehouse" already exists, skipping
+COMMIT
+sentry-again exit=0
+SET
+SET
+BEGIN
+psql:/db/migrations/100_shipyard_outbound_manifest_changes.sql:37: NOTICE:  relation "shipyard_outbound_manifest_changes" already exists, skipping
+CREATE TABLE
+psql:/db/migrations/100_shipyard_outbound_manifest_changes.sql:40: NOTICE:  relation "ix_shipyard_outbound_manifest_change_parent" already exists, skipping
+CREATE INDEX
+CREATE INDEX
+psql:/db/migrations/100_shipyard_outbound_manifest_changes.sql:43: NOTICE:  relation "ix_shipyard_outbound_manifest_change_warehouse" already exists, skipping
+COMMIT
+sentry_test-again exit=0

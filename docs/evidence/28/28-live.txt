@@ -1,0 +1,251 @@
+ticket SY-20261209-4E33A37AA897 = PARTIAL / 5.000 / bin 1
+zone of bin 1 = 1
+
+== create count -> 201
+{
+  "lines": [
+    {
+      "bin_id": 1,
+      "counted_quantity": null,
+      "expected_quantity": "5.000",
+      "line_id": "2c1b05f4-e3c4-4176-883e-ce8c5277d790",
+      "location_path": "RCV / RECV-01",
+      "note": null,
+      "ticket_id": "ebf40d7a-011b-4abc-8367-31bcb21eb7e7",
+      "ticket_no": "SY-20261209-4E33A37AA897",
+      "variance_quantity": null
+    }
+  ],
+  "session": {
+    "count_id": "c4565867-0660-43a8-80dc-163dd707b537",
+    "created_at": "2026-12-10T06:39:23.694659+00:00",
+    "created_by": "demo_shipyard_manager",
+    "line_count": 1,
+    "note": "LIVE-B28-dbd0037a",
+    "resolved_at": null,
+    "resolved_by": null,
+    "status": "DRAFT",
+    "submitted_at": null,
+    "submitted_by": null,
+    "variance_count": 0,
+    "warehouse_id": 1,
+    "zone_code": "RCV",
+    "zone_id": 1,
+    "zone_name": "Receiving Area"
+  }
+}
+count c4565867-0660-43a8-80dc-163dd707b537 captured 2c1b05f4-e3c4-4176-883e-ce8c5277d790 expected 5.000
+
+== create count on empty zone -> 201
+{
+  "lines": [],
+  "session": {
+    "count_id": "08909932-0874-4b03-8eed-733b6a7300dc",
+    "created_at": "2026-12-10T06:39:23.724719+00:00",
+    "created_by": "demo_shipyard_manager",
+    "line_count": 0,
+    "note": "LIVE-B28-dbd0037a",
+    "resolved_at": null,
+    "resolved_by": null,
+    "status": "DRAFT",
+    "submitted_at": null,
+    "submitted_by": null,
+    "variance_count": 0,
+    "warehouse_id": 1,
+    "zone_code": "QC",
+    "zone_id": 6,
+    "zone_name": "Quality Control"
+  }
+}
+
+== record counted quantity -> 200
+{
+  "lines": [
+    {
+      "bin_id": 1,
+      "counted_quantity": "3.500",
+      "expected_quantity": "5.000",
+      "line_id": "2c1b05f4-e3c4-4176-883e-ce8c5277d790",
+      "location_path": "RCV / RECV-01",
+      "note": "实盘 3.5",
+      "ticket_id": "ebf40d7a-011b-4abc-8367-31bcb21eb7e7",
+      "ticket_no": "SY-20261209-4E33A37AA897",
+      "variance_quantity": null
+    }
+  ],
+  "session": {
+    "count_id": "c4565867-0660-43a8-80dc-163dd707b537",
+    "created_at": "2026-12-10T06:39:23.694659+00:00",
+    "created_by": "demo_shipyard_manager",
+    "line_count": 1,
+    "note": "LIVE-B28-dbd0037a",
+    "resolved_at": null,
+    "resolved_by": null,
+    "status": "DRAFT",
+    "submitted_at": null,
+    "submitted_by": null,
+    "variance_count": 0,
+    "warehouse_id": 1,
+    "zone_code": "RCV",
+    "zone_id": 1,
+    "zone_name": "Receiving Area"
+  }
+}
+
+== submit -> 200
+{
+  "lines": [
+    {
+      "bin_id": 1,
+      "counted_quantity": "3.500",
+      "expected_quantity": "5.000",
+      "line_id": "2c1b05f4-e3c4-4176-883e-ce8c5277d790",
+      "location_path": "RCV / RECV-01",
+      "note": "实盘 3.5",
+      "ticket_id": "ebf40d7a-011b-4abc-8367-31bcb21eb7e7",
+      "ticket_no": "SY-20261209-4E33A37AA897",
+      "variance_quantity": null
+    }
+  ],
+  "session": {
+    "count_id": "c4565867-0660-43a8-80dc-163dd707b537",
+    "created_at": "2026-12-10T06:39:23.694659+00:00",
+    "created_by": "demo_shipyard_manager",
+    "line_count": 1,
+    "note": "LIVE-B28-dbd0037a",
+    "resolved_at": null,
+    "resolved_by": null,
+    "status": "SUBMITTED",
+    "submitted_at": "2026-12-10T06:39:23.765468+00:00",
+    "submitted_by": "demo_shipyard_manager",
+    "variance_count": 0,
+    "warehouse_id": 1,
+    "zone_code": "RCV",
+    "zone_id": 1,
+    "zone_name": "Receiving Area"
+  }
+}
+
+== record after submit -> 409
+{
+  "count_id": "c4565867-0660-43a8-80dc-163dd707b537",
+  "error": "count_not_editable",
+  "message": "盘点单不在草稿状态，不能录入实盘数",
+  "status": "SUBMITTED"
+}
+
+== approve -> 200
+{
+  "applied": [
+    {
+      "line_id": "2c1b05f4-e3c4-4176-883e-ce8c5277d790",
+      "on_hand_quantity": "3.500",
+      "ticket_no": "SY-20261209-4E33A37AA897",
+      "variance": "-1.500"
+    }
+  ],
+  "session": {
+    "count_id": "c4565867-0660-43a8-80dc-163dd707b537",
+    "created_at": "2026-12-10T06:39:23.694659+00:00",
+    "created_by": "demo_shipyard_manager",
+    "line_count": 1,
+    "note": "LIVE-B28-dbd0037a",
+    "resolved_at": "2026-12-10T06:39:23.800077+00:00",
+    "resolved_by": "demo_shipyard_manager",
+    "status": "APPROVED",
+    "submitted_at": "2026-12-10T06:39:23.765468+00:00",
+    "submitted_by": "demo_shipyard_manager",
+    "variance_count": 1,
+    "warehouse_id": 1,
+    "zone_code": "RCV",
+    "zone_id": 1,
+    "zone_name": "Receiving Area"
+  },
+  "skipped": 0
+}
+
+== approve again -> 409
+{
+  "count_id": "c4565867-0660-43a8-80dc-163dd707b537",
+  "error": "count_state_conflict",
+  "message": "只有已提交的盘点单可以确认调整",
+  "status": "APPROVED"
+}
+
+== list APPROVED -> 200
+{
+  "items": [
+    {
+      "count_id": "c4565867-0660-43a8-80dc-163dd707b537",
+      "created_at": "2026-12-10T06:39:23.694659+00:00",
+      "created_by": "demo_shipyard_manager",
+      "line_count": 1,
+      "note": "LIVE-B28-dbd0037a",
+      "resolved_at": "2026-12-10T06:39:23.800077+00:00",
+      "resolved_by": "demo_shipyard_manager",
+      "status": "APPROVED",
+      "submitted_at": "2026-12-10T06:39:23.765468+00:00",
+      "submitted_by": "demo_shipyard_manager",
+      "variance_count": 1,
+      "warehouse_id": 1,
+      "zone_code": "RCV",
+      "zone_id": 1,
+      "zone_name": "Receiving Area"
+    }
+  ],
+  "total": 1
+}
+
+== list invalid status -> 400
+{
+  "error": "invalid_status"
+}
+
+== detail -> 200
+{
+  "lines": [
+    {
+      "bin_id": 1,
+      "counted_quantity": "3.500",
+      "expected_quantity": "5.000",
+      "line_id": "2c1b05f4-e3c4-4176-883e-ce8c5277d790",
+      "location_path": "RCV / RECV-01",
+      "note": "实盘 3.5",
+      "ticket_id": "ebf40d7a-011b-4abc-8367-31bcb21eb7e7",
+      "ticket_no": "SY-20261209-4E33A37AA897",
+      "variance_quantity": "-1.500"
+    }
+  ],
+  "session": {
+    "count_id": "c4565867-0660-43a8-80dc-163dd707b537",
+    "created_at": "2026-12-10T06:39:23.694659+00:00",
+    "created_by": "demo_shipyard_manager",
+    "line_count": 1,
+    "note": "LIVE-B28-dbd0037a",
+    "resolved_at": "2026-12-10T06:39:23.800077+00:00",
+    "resolved_by": "demo_shipyard_manager",
+    "status": "APPROVED",
+    "submitted_at": "2026-12-10T06:39:23.765468+00:00",
+    "submitted_by": "demo_shipyard_manager",
+    "variance_count": 1,
+    "warehouse_id": 1,
+    "zone_code": "RCV",
+    "zone_id": 1,
+    "zone_name": "Receiving Area"
+  }
+}
+
+== create as OUTBOUND role -> 403
+{
+  "error": "role_forbidden",
+  "required_roles": [
+    "SHIPYARD_MANAGER"
+  ]
+}
+
+== ledger after approve
+ADJUSTMENT|-1.500|3.500|demo_shipyard_manager
+ticket after approve = PARTIAL|3.500
+
+== after cleanup
+0|0|0|PARTIAL/5.000

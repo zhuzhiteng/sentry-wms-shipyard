@@ -1,0 +1,4 @@
+=== B09 SQL concat gate: git grep -n 'f"SELECT|+ request\.args' -- api/services/shipyard api/routes/shipyard ===
+matches:
+
+git_grep_exit=1 (1 = no match)

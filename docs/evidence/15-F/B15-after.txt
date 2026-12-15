@@ -1,0 +1,61 @@
+# B15 交付实测（批次 15-F / 出库任务票货照片查看）
+
+采集时间：2026-12-09 17:20（Asia/Shanghai）｜分支 `wang`｜基线 `db07ef6`
+命令均在本机 docker `node:20-alpine` 中执行（宿主直接 `npm test` 会因 localStorage 环境误报）。
+
+## 1. 结论（分轴）
+
+```
+管理端测试   38 文件 / 267 项通过（基线 38 / 261，+6；本批预计 ≥265）
+语言包       en 2069 leaf / zh-CN 2069 leaf（基线 2061，+8，集合差集 0）
+构建产物     JS 966,106 B（基线 964,060，+2,046 = +0.21%；gzip 248.67 kB）
+             CSS 29,654 B（与基线相同，本批零新增样式）
+英文残留     git grep -nE '>[A-Z][A-Za-z ]{6,}<' ShipyardOutbound.jsx → 0 命中（exit 1）
+既有断言     0 处改动（测试文件 +220/-0；页面唯一删除行是空态 colSpan 7→8）
+```
+
+## 2. 改动文件（`git diff --numstat -- admin/`）
+
+```
+10	0	admin/src/i18n/en.json
+10	0	admin/src/i18n/zh-CN.json
+90	1	admin/src/pages/ShipyardOutbound.jsx
+220	0	admin/src/test/shipyard-outbound.test.jsx
+```
+
+- 页面：任务表新增「照片」列（有照片显示 `照片 N`，无照片显示「无照片」），照片弹窗复用
+  B14 的 `.shipyard-photo-*` 样式与 `Modal`；`encodeURIComponent(photo_id)` 拼 URL；
+  失败占位按 photo_id 记录，关闭与每次打开（含切任务）都清空。
+- 语言包：新增 `shipyardOutbound.photos.*` 8 个键（column / view / none / title / note /
+  loadFailed / batchNo / photoAt），en/zh 同键；英文 `view` 用 `Photos: {{photos}}` 规避单复数。
+- 测试：`shipyard-outbound.test.jsx` 9 → 15 项（+6）。
+
+## 3. 复现方式
+
+```powershell
+# 测试（38 文件 / 267 项）
+docker run --rm -v "${PWD}\admin:/app" -v "sentry-admin-node-modules:/app/node_modules" `
+  -w /app -e CI=1 node:20-alpine sh -c "npm test"
+
+# 构建（JS 966,106 B / CSS 29,654 B）
+docker run --rm -v "${PWD}\admin:/app" -v "sentry-admin-node-modules:/app/node_modules" `
+  -w /app -e CI=1 node:20-alpine sh -c "npm run build"
+Get-ChildItem admin\dist\assets | ForEach-Object { "{0} {1} B" -f $_.Name, $_.Length }
+
+# 英文残留
+git grep -nE '>[A-Z][A-Za-z ]{6,}<' -- admin/src/pages/ShipyardOutbound.jsx   # exit 1
+```
+
+## 4. 新增用例（6 条，全绿）
+
+1. 有照片托盘的任务显示照片数量按钮，弹窗按托盘渲染图片
+2. 无照片任务显示无照片且不显示照片入口
+3. 单张图片加载失败时显示占位且不影响其它照片
+4. 关闭照片弹窗后重新打开会重置失败占位
+5. 混合托盘中只有带照片的托盘计入照片数量
+6. 切换到另一个任务的照片弹窗会清空失败占位
+
+## 5. 说明
+
+- 本次三次 docker 全量测试（实施后、评审修复后两次）均为 38 文件全绿，未出现既有的并发 flake。
+- 未做真实浏览器目视与真实照片联调（见开发报告「未做与限制」）。

@@ -1,0 +1,134 @@
+{
+  "mode": "after",
+  "order_no": "OUT-20261211-084233-7270BD",
+  "unload": {
+    "http_status": 200,
+    "keys": [
+      "order",
+      "unload"
+    ],
+    "order_status": "OUTBOUND",
+    "loading": null,
+    "unload": {
+      "confirmation_id": "19db7c96-757e-4b5b-9576-73d2efe3e553",
+      "voided_at": "2026-12-11T08:42:51.506406+00:00"
+    }
+  },
+  "order_after_unload": {
+    "order_no": "OUT-20261211-084233-7270BD",
+    "status": "OUTBOUND",
+    "updated_at": "2026-12-11 08:42:51.506406+00:00"
+  },
+  "confirmations_after_unload": [
+    {
+      "confirmation_id": "19db7c96-757e-4b5b-9576-73d2efe3e553",
+      "loaded_by": "demo_shipyard_manager",
+      "loaded_at": "2026-12-11 08:42:33.503015+00:00",
+      "idempotency_key": "b41-loading-b0879225-58c3-4b5b-85c0-34e03ca943cc",
+      "voided_at": "2026-12-11 08:42:51.506406+00:00",
+      "voided_by": "demo_shipyard_manager",
+      "void_reason": "车走错了，需要卸货"
+    }
+  ],
+  "audit": [
+    {
+      "action_type": "SHIPYARD_OUTBOUND_UNLOADED",
+      "entity_type": "shipyard_outbound_order",
+      "warehouse_id": 1,
+      "user_id": "demo_shipyard_manager",
+      "details": {
+        "reason": "车走错了，需要卸货",
+        "loaded_at": "2026-12-11T08:42:33.503015+00:00",
+        "loaded_by": "demo_shipyard_manager",
+        "voided_at": "2026-12-11T08:42:51.506406+00:00",
+        "previous_status": "LOADED",
+        "outbound_order_id": "bbfb49d6-9b2c-4903-87bf-dda8885deaeb",
+        "outbound_order_no": "OUT-20261211-084233-7270BD",
+        "loading_confirmation_id": "19db7c96-757e-4b5b-9576-73d2efe3e553"
+      }
+    }
+  ],
+  "unload_again": {
+    "http_status": 409,
+    "error": "outbound_order_not_loaded",
+    "status": "OUTBOUND",
+    "message": "该出库单没有可撤销的装车确认"
+  },
+  "unload_blank_reason": {
+    "http_status": 400,
+    "error": "validation_error",
+    "details": [
+      {
+        "loc": [
+          "reason"
+        ],
+        "msg": "Value error, must not be blank",
+        "type": "value_error"
+      }
+    ]
+  },
+  "reload_same_key": {
+    "http_status": 200,
+    "order_status": "LOADED",
+    "loading_confirmation_id": "a5f0f9d4-60ce-4c66-ad68-a776eedb44c7",
+    "task_count": 1,
+    "line_count": 1
+  },
+  "confirmations_after_reload": [
+    {
+      "confirmation_id": "19db7c96-757e-4b5b-9576-73d2efe3e553",
+      "loaded_by": "demo_shipyard_manager",
+      "loaded_at": "2026-12-11 08:42:33.503015+00:00",
+      "idempotency_key": "b41-loading-b0879225-58c3-4b5b-85c0-34e03ca943cc",
+      "voided_at": "2026-12-11 08:42:51.506406+00:00",
+      "voided_by": "demo_shipyard_manager",
+      "void_reason": "车走错了，需要卸货"
+    },
+    {
+      "confirmation_id": "a5f0f9d4-60ce-4c66-ad68-a776eedb44c7",
+      "loaded_by": "demo_shipyard_manager",
+      "loaded_at": "2026-12-11 08:42:51.596399+00:00",
+      "idempotency_key": "b41-loading-b0879225-58c3-4b5b-85c0-34e03ca943cc",
+      "voided_at": null,
+      "voided_by": null,
+      "void_reason": null
+    }
+  ],
+  "order_after_reload": {
+    "order_no": "OUT-20261211-084233-7270BD",
+    "status": "LOADED",
+    "updated_at": "2026-12-11 08:42:51.596399+00:00"
+  },
+  "snapshot_before_unload": {
+    "ticket": {
+      "status": "OUTBOUND",
+      "declared": "4.000",
+      "received": "4.000",
+      "on_hand": "0.000"
+    },
+    "ledger_rows": 2,
+    "tasks": [
+      {
+        "task_no": "OUT-20261211-084233-7270BD-1-SY-20261211-8FD327DCC78C",
+        "status": "OUTBOUND",
+        "fulfilled": "4.000"
+      }
+    ]
+  },
+  "snapshot_after_reload": {
+    "ticket": {
+      "status": "OUTBOUND",
+      "declared": "4.000",
+      "received": "4.000",
+      "on_hand": "0.000"
+    },
+    "ledger_rows": 2,
+    "tasks": [
+      {
+        "task_no": "OUT-20261211-084233-7270BD-1-SY-20261211-8FD327DCC78C",
+        "status": "OUTBOUND",
+        "fulfilled": "4.000"
+      }
+    ]
+  }
+}

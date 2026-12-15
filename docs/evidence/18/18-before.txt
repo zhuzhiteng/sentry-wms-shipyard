@@ -1,0 +1,24 @@
+# B18 前基线：验收单人工修正接口
+生成时间(UTC): 2026-12-09T10:19:55Z
+
+$ git rev-parse --short HEAD
+4713802
+$ git log -1 --format=%s
+docs(backlog): B-01 前端完成，修正接口在工（B17/B18/B19）
+$ git show HEAD:api/routes/shipyard/acceptance.py | Select-String "patch|revise|REVIS"
+(无匹配，exit=1) —— HEAD 上不存在 PATCH 修正端点
+$ git show HEAD:api/constants.py | Select-String "ACCEPTANCE_SHEET_REVISED"
+(无匹配，exit=1) —— 修正动作常量尚不存在
+$ git show HEAD:api/schemas/shipyard.py | Select-String "AcceptanceSheetRevisionRequest"
+(无匹配，exit=1) —— 修正请求模型尚不存在
+$ git ls-tree -r --name-only HEAD db/migrations | Select-Object -Last 3
+db/migrations/090_shipyard_expected_arrival.sql
+db/migrations/091_shipyard_acceptance_sheets.sql
+db/migrations/README.md
+$ git diff --stat HEAD -- db/
+(空) —— db/ 零改动（本批零迁移）
+$ docker ps --format "{{.Names}}" | Select-String sentry
+sentry-admin
+sentry-api
+sentry-db
+sentry-redis

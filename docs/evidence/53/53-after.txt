@@ -1,0 +1,237 @@
+No /app/BUILD_VERSION found. Skipping version check. Expected in development, may indicate stale image in production.
+ProxyFix inactive: not trusting proxy headers (TRUST_PROXY not set)
+
+==============================================================================
+0. 前置：出库单已装车（LOADED），票货 OUTBOUND、库存 0
+==============================================================================
+
+GET order detail -> HTTP 200
+{
+  "order_status": "LOADED",
+  "returns": [],
+  "line_returned": false,
+  "task_returned": false
+}
+{'ledger': [('RECEIPT', '09289550-141c-459f-91b1-384f549fb2b5', Decimal('4.000'), Decimal('4.000'), 1, 'RCV / RECV-01'),
+            ('OUTBOUND',
+             'a0440373-07c8-4355-a653-6f8f3054af2a',
+             Decimal('-4.000'),
+             Decimal('0.000'),
+             1,
+             'RCV / RECV-01')],
+ 'loading': [('3a84bd20-3928-42b6-a9d6-44fedf574240', None, 'admin')],
+ 'order': [('LOADED', datetime.datetime(2026, 12, 12, 6, 35, 35, 875656, tzinfo=datetime.timezone.utc))],
+ 'pallets': [('OUTBOUND', 2)],
+ 'return_audit': [(0,)],
+ 'returns': [],
+ 'tasks': [('2f0817f1-a0e4-4779-a80f-b77b659dd8a7',
+            'OUTBOUND',
+            datetime.datetime(2026, 12, 12, 6, 35, 35, 830313, tzinfo=datetime.timezone.utc))],
+ 'ticket': [('OUTBOUND',
+             Decimal('0.000'),
+             Decimal('4.000'),
+             datetime.datetime(2026, 12, 12, 6, 35, 35, 830313, tzinfo=datetime.timezone.utc))]}
+
+==============================================================================
+1. 退回成功：POST /api/shipyard/outbound/orders/<id>/returns
+==============================================================================
+
+HTTP 200
+{
+  "return": {
+    "created_at": "2026-12-12T06:35:35.919556+00:00",
+    "outbound_order_id": "2cf29f5e-4571-4b0d-98c0-34007e930183",
+    "quantity": "4.000",
+    "reason": "装错船，退回仓库",
+    "return_id": "6f4b22f7-312d-462b-bf8d-bd42806b461f",
+    "returned_by": "admin",
+    "ticket_id": "b10cf678-79ad-4612-8241-a1100eb8a656",
+    "ticket_no": "SY-20261212-34F0B20BACF4",
+    "warehouse_id": 1
+  },
+  "ticket": {
+    "on_hand_quantity": "4.000",
+    "status": "IN_STOCK",
+    "ticket_id": "b10cf678-79ad-4612-8241-a1100eb8a656",
+    "ticket_no": "SY-20261212-34F0B20BACF4"
+  }
+}
+
+==============================================================================
+2. 退回后的票货行、流水行与审计原文
+==============================================================================
+
+ticket:
+[('SY-20261212-34F0B20BACF4', 'IN_STOCK', Decimal('4.000'), Decimal('4.000'))]
+ledger (ORDER BY ledger_id):
+[('RECEIPT', '09289550-141c-459f-91b1-384f549fb2b5', Decimal('4.000'), Decimal('4.000'), 1, 'RCV / RECV-01', 'admin'),
+ ('OUTBOUND', 'a0440373-07c8-4355-a653-6f8f3054af2a', Decimal('-4.000'), Decimal('0.000'), 1, 'RCV / RECV-01', 'admin'),
+ ('RETURN', '6f4b22f7-312d-462b-bf8d-bd42806b461f', Decimal('4.000'), Decimal('4.000'), 1, 'RCV / RECV-01', 'admin')]
+return row:
+[('6f4b22f7-312d-462b-bf8d-bd42806b461f', 1, Decimal('4.000'), '装错船，退回仓库', 'evid-return-0001', 'admin')]
+audit row:
+[('SHIPYARD_TICKET_RETURNED',
+  'shipyard_cargo_ticket',
+  'admin',
+  'WX-B53-EVID',
+  1,
+  {'balance_after': '4.000',
+   'ledger_source_id': '6f4b22f7-312d-462b-bf8d-bd42806b461f',
+   'outbound_order_id': '2cf29f5e-4571-4b0d-98c0-34007e930183',
+   'outbound_order_no': 'OUT-20261212-063535-ABC478',
+   'previous_ticket_status': 'OUTBOUND',
+   'quantity': '4.000',
+   'reason': '装错船，退回仓库',
+   'return_id': '6f4b22f7-312d-462b-bf8d-bd42806b461f',
+   'ticket_id': 'b10cf678-79ad-4612-8241-a1100eb8a656',
+   'ticket_no': 'SY-20261212-34F0B20BACF4',
+   'ticket_status': 'IN_STOCK'})]
+
+==============================================================================
+3. 反证：出库单、装车确认、任务、托盘状态前后逐字段不变
+==============================================================================
+
+order unchanged: True
+loading unchanged: True
+tasks unchanged: True
+pallets unchanged: True
+protected statuses all unchanged: True
+ticket (the only row that should change):
+  before: [('OUTBOUND', Decimal('0.000'), Decimal('4.000'), datetime.datetime(2026, 12, 12, 6, 35, 35, 830313, tzinfo=datetime.timezone.utc))]
+  after:  [('IN_STOCK', Decimal('4.000'), Decimal('4.000'), datetime.datetime(2026, 12, 12, 6, 35, 35, 919556, tzinfo=datetime.timezone.utc))]
+returns before: []  after: [('6f4b22f7-312d-462b-bf8d-bd42806b461f', Decimal('4.000'), '装错船，退回仓库', 'admin')]
+return audit before/after: [(0,)] [(1,)]
+
+==============================================================================
+4. 订单详情新增 returns[] 与 returned 标记
+==============================================================================
+
+HTTP 200
+{
+  "returns": [
+    {
+      "created_at": "2026-12-12T06:35:35.919556+00:00",
+      "quantity": "4.000",
+      "reason": "装错船，退回仓库",
+      "return_id": "6f4b22f7-312d-462b-bf8d-bd42806b461f",
+      "returned_by": "admin",
+      "ticket_id": "b10cf678-79ad-4612-8241-a1100eb8a656",
+      "ticket_no": "SY-20261212-34F0B20BACF4"
+    }
+  ],
+  "line_returned": true,
+  "task_returned": true,
+  "summary": {
+    "line_count": 1,
+    "outbound_task_count": 1,
+    "pending_task_count": 0,
+    "shortage_line_count": 0,
+    "task_count": 1,
+    "total_allocated_quantity": "4.000",
+    "total_fulfilled_quantity": "4.000",
+    "total_required_quantity": "4.000"
+  }
+}
+
+==============================================================================
+5. 幂等重放：同一 idempotency_key 再提交
+==============================================================================
+
+HTTP 200
+{
+  "return": {
+    "created_at": "2026-12-12T06:35:35.919556+00:00",
+    "outbound_order_id": "2cf29f5e-4571-4b0d-98c0-34007e930183",
+    "quantity": "4.000",
+    "reason": "装错船，退回仓库",
+    "return_id": "6f4b22f7-312d-462b-bf8d-bd42806b461f",
+    "returned_by": "admin",
+    "ticket_id": "b10cf678-79ad-4612-8241-a1100eb8a656",
+    "ticket_no": "SY-20261212-34F0B20BACF4",
+    "warehouse_id": 1
+  },
+  "ticket": {
+    "on_hand_quantity": "4.000",
+    "status": "IN_STOCK",
+    "ticket_id": "b10cf678-79ad-4612-8241-a1100eb8a656",
+    "ticket_no": "SY-20261212-34F0B20BACF4"
+  }
+}
+same return_id: True
+return rows: [(1,)]
+RETURN ledger rows: [(1,)]
+
+==============================================================================
+6. 重复退回：同一票同一单，换一个 key
+==============================================================================
+
+HTTP 409
+{
+  "error": "outbound_return_exists",
+  "message": "该票货已经退回入库，不能重复退回",
+  "outbound_order_id": "2cf29f5e-4571-4b0d-98c0-34007e930183",
+  "return_id": "6f4b22f7-312d-462b-bf8d-bd42806b461f",
+  "ticket_id": "b10cf678-79ad-4612-8241-a1100eb8a656"
+}
+
+==============================================================================
+7. 非 LOADED 拒绝：新出库单（OUTBOUND，未装车）直接退回
+==============================================================================
+
+HTTP 409
+{
+  "error": "outbound_order_state_conflict",
+  "message": "只有已装车的出库单可以退回入库",
+  "outbound_order_id": "a6daccc5-8a42-4d5c-9f8e-f86e16ea74f5",
+  "outbound_order_no": "OUT-20261212-063536-C090DE",
+  "status": "OUTBOUND"
+}
+second order status: [('OUTBOUND',)]
+
+==============================================================================
+8. 撤装车后重放仍返回原记录（幂等先于 LOADED 判定）
+==============================================================================
+
+unload -> HTTP 200
+order status: OUTBOUND
+HTTP 200
+{
+  "return": {
+    "created_at": "2026-12-12T06:35:35.919556+00:00",
+    "outbound_order_id": "2cf29f5e-4571-4b0d-98c0-34007e930183",
+    "quantity": "4.000",
+    "reason": "装错船，退回仓库",
+    "return_id": "6f4b22f7-312d-462b-bf8d-bd42806b461f",
+    "returned_by": "admin",
+    "ticket_id": "b10cf678-79ad-4612-8241-a1100eb8a656",
+    "ticket_no": "SY-20261212-34F0B20BACF4",
+    "warehouse_id": 1
+  },
+  "ticket": {
+    "on_hand_quantity": "4.000",
+    "status": "IN_STOCK",
+    "ticket_id": "b10cf678-79ad-4612-8241-a1100eb8a656",
+    "ticket_no": "SY-20261212-34F0B20BACF4"
+  }
+}
+still the original return_id: True
+
+==============================================================================
+9. 校验：reason 空白 -> 400
+==============================================================================
+
+HTTP 400
+{
+  "details": [
+    {
+      "loc": [
+        "reason"
+      ],
+      "msg": "Value error, must not be blank",
+      "type": "value_error"
+    }
+  ],
+  "error": "validation_error"
+}
+
+evidence done; sentry_test re-seeded

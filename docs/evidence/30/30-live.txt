@@ -1,0 +1,37 @@
+[PASS] 登录演示主管
+[PASS] 1. 项目绑定
+[PASS] 2. 区域映射
+[PASS] 3. 上传入库清单
+[PASS] 4. 确认清单
+[PASS]    清单声明量
+       {"ticket_no": "SY-20261210-C0210D4F7AB0", "declared": "10.000"}
+[PASS] 5. 验收单修正保存
+[PASS] 6. 列表返回
+[PASS]    验收单建档（物料行 1）
+       {"closed_at": null, "closed_by": null, "created_at": "2026-12-10T08:15:20.573742+00:00", "created_by": "demo_shipyard_manager", "exception_id": "3022efb8-ac5e-401a-a5c7-15d21e1a0e3e", "manifest_id": "e9ddcc30-73f7-492e-9692-b5b46ca8deb8", "manifest_no": "IN-B30-71E6D4BF", "material_line_count": 1, "note": null, "resolution": null, "status": "OPEN", "ticket_line_count": 0, "variance_count": 1, "warehouse_id": 1}
+[PASS] 7. 收货确认（实收 4/10）
+       "PARTIAL"
+[PASS] 8. 详情读取
+[PASS]    三段数量与 totals
+       {"totals": {"accepted": "7.000", "planned": "10.000", "received": "4.000", "rejected": "1.000", "short_delivery": "6.000"}, "material_lines": 1, "ticket_lines": 1, "variance_count": 2}
+[PASS]    票货行回填
+       [{"accepted_quantity": null, "delivery_note_no": "DN-71E6D4BF", "inbound_line_id": "f0e013bd-19ea-4ede-99dc-4e41b2f1d705", "item_spec": "S-71E6D4BF", "line_id": "7840589b-40c1-4ed7-8b53-d73aece4b649", "line_kind": "TICKET", "material_code": "MAT-L3071E6D4BF", "planned_quantity": "10.000", "received_quantity": "4.000", "rejected_quantity": null, "rejected_reason": null, "shortage_status": "PENDING_REPORT", "ticket_id": "18d67a3f-c25d-4f53-ba52-57d539c546ee"}]
+[PASS] 9. 反证：差异单不写库存流水（只有 1 条 RECEIPT）
+       {"before": 2, "after": 3}
+[PASS]    票货数量只由收货决定
+       {"received": "4.000", "on_hand": "4.000"}
+[PASS] 10. 关闭差异单
+       "2026-12-10T08:15:20.661378+00:00"
+[PASS] 11. 不可重开 → 409
+       {"error": "receipt_exception_state_conflict", "exception_id": "3022efb8-ac5e-401a-a5c7-15d21e1a0e3e", "message": "差异单已关闭", "status": "CLOSED"}
+[PASS] 12. 回填幂等（第二次 created 0）
+       {"first": {"created": 0, "scanned": 8}, "second": {"created": 0, "scanned": 8}}
+[PASS] 13. 非法状态 → 400
+       {"error": "invalid_status"}
+[PASS] 14. 跨仓（非本仓用户）→ 403
+       {"error": "Access denied for this warehouse"}
+[PASS] 15. 跨仓（管理员换仓查询）→ 404
+       {"error": "receipt_exception_not_found", "message": "差异单不存在"}
+
+LIVE-B30 数据：manifest_no=IN-B30-71E6D4BF exception_id=3022efb8-ac5e-401a-a5c7-15d21e1a0e3e
+ticket_no=SY-20261210-C0210D4F7AB0 sheet_id=14bc08e8-e9e5-495a-aab8-0845db437336

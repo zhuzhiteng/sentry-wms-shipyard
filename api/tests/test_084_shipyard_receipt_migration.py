@@ -152,17 +152,28 @@ def test_receipt_idempotency_and_ticket_quantity_constraints():
 
         storage_bin_id, _manifest_id, _line_id, ticket_id = _ticket_fixture(conn)
         cur = conn.cursor()
+        # 094 relaxed the upper bound: a cycle count surplus (D-15) may leave
+        # more stock on hand than was ever received, so on_hand > received is
+        # legal now. The non-negative floor is still enforced.
+        cur.execute(
+            """
+            UPDATE shipyard_cargo_tickets
+               SET received_quantity = 1,
+                   on_hand_quantity = 2
+             WHERE ticket_id = %s
+            """,
+            (ticket_id,),
+        )
         try:
             cur.execute(
                 """
                 UPDATE shipyard_cargo_tickets
-                   SET received_quantity = 1,
-                       on_hand_quantity = 2
+                   SET on_hand_quantity = -1
                  WHERE ticket_id = %s
                 """,
                 (ticket_id,),
             )
-            assert False, "on-hand quantity cannot exceed received quantity"
+            assert False, "on-hand quantity cannot be negative"
         except psycopg2.errors.CheckViolation:
             conn.rollback()
     finally:

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Outlet } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import TopBar from './TopBar.jsx';
 import Sidebar from './Sidebar.jsx';
 import Modal from './Modal.jsx';
@@ -8,6 +9,7 @@ import { useAuth } from '../auth.jsx';
 const PERM_POPUP_COOLDOWN_MS = 5000;
 
 export default function Layout() {
+  const { t } = useTranslation();
   const { user } = useAuth();
   // Page permissions (mig 061): catch global permission-denied events from
   // api.js and surface a "Permissions Error" modal. Lives on Layout so
@@ -54,24 +56,24 @@ export default function Layout() {
       </main>
       {permError && (
         <Modal
-          title="Permissions Error"
+          title={t('layout.permTitle')}
           onClose={dismissPermError}
           footer={
             <button className="btn btn-primary" onClick={dismissPermError}>
-              OK
+              {t('layout.ok')}
             </button>
           }
         >
           <p style={{ fontSize: 14, marginBottom: 12 }}>
-            You do not have permission to access this resource.
+            {t('layout.permBody')}
           </p>
           {permError.page_key && (
             <p style={{ fontSize: 12, color: 'var(--text-secondary)', marginBottom: 12 }}>
-              Page: <span className="mono">{permError.page_key}</span>
+              {t('layout.permPage')} <span className="mono">{permError.page_key}</span>
             </p>
           )}
           <p style={{ fontSize: 13 }}>
-            Contact an administrator if you need access.
+            {t('layout.permContact')}
           </p>
         </Modal>
       )}

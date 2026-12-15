@@ -1,0 +1,1207 @@
+diff --git a/admin/src/i18n/en.json b/admin/src/i18n/en.json
+index 5b3042a..3999ac2 100644
+--- a/admin/src/i18n/en.json
++++ b/admin/src/i18n/en.json
+@@ -2574,10 +2574,32 @@
+       "resolution": {
+         "REPLENISHED": "Replenished",
+         "ACCEPTED": "Accepted",
++        "QUARANTINED": "Quarantined",
+         "RETURNED": "Returned",
+         "ADJUSTED": "Adjusted",
+         "none": "Not resolved"
+       },
++      "lineEdit": {
++        "action": "Edit",
++        "title": "Edit quality verdict · {{deliveryNoteNo}}",
++        "accepted": "Accepted quantity",
++        "rejected": "Rejected quantity",
++        "reason": "Rejection reason",
++        "reasonPlaceholder": "Enter the rejection reason (optional)",
++        "hint": "This only records the numbers: accepted + rejected cannot exceed the planned quantity. To quarantine the rejected stock, use the inventory screen.",
++        "submit": "Save",
++        "submitting": "Saving…",
++        "success": "Quality verdict updated.",
++        "errors": {
++          "invalidQuantity": "Quantity is not valid → enter a non-negative number with at most three decimals.",
++          "overPlanned": "Accepted + rejected exceeds the planned quantity {{planned}} → adjust and save again.",
++          "noChange": "Nothing changed → edit one field before saving.",
++          "closed": "This receipt exception is closed → refresh to check its status.",
++          "notFound": "That line does not belong to this exception → refresh and try again.",
++          "forbidden": "Your account may not edit quality verdicts → ask an administrator for access.",
++          "generic": "Saving failed → try again."
++        }
++      },
+       "detail": {
+         "title": "Receipt Exception {{manifestNo}}",
+         "materialLines": "Material Lines",
+@@ -3388,6 +3410,39 @@
+         "generic": "The action failed → try again."
+       }
+     },
++    "quarantine": {
++      "column": "Quarantine",
++      "pass": "Pass to stock",
++      "reject": "Reject",
++      "passTitle": "Quarantine · pass to stock {{ticketNo}}",
++      "rejectTitle": "Quarantine · reject {{ticketNo}}",
++      "note": "The decision writes a stock ledger row with this reason and cannot be undone.",
++      "reasonIn": "Quarantine reason:",
++      "bin": "Target bin",
++      "binPlaceholder": "Choose the target bin",
++      "reason": "Decision reason",
++      "reasonPlaceholder": "Enter the reason for this decision",
++      "noBins": "This warehouse has no normal bin available → configure a non-quarantine bin in zones and bins first.",
++      "submitPass": "Confirm return to stock",
++      "submitReject": "Confirm rejection",
++      "submitting": "Submitting…",
++      "success": {
++        "pass": "The stock is back in normal stock.",
++        "reject": "The ticket was rejected back to the factory."
++      },
++      "errors": {
++        "reasonRequired": "A decision reason is required → fill it in before submitting.",
++        "reasonTooLong": "The reason cannot exceed 500 characters → shorten it and try again.",
++        "binRequired": "Choose the target bin → select one before submitting.",
++        "binInvalid": "That bin is not in a normal area → choose another bin.",
++        "binNotFound": "The target bin does not exist → refresh and choose again.",
++        "stateConflict": "The ticket status does not allow this decision → refresh to check it.",
++        "notFound": "The ticket does not exist → refresh and try again.",
++        "forbidden": "Your account may not decide quarantined stock → ask an administrator for access.",
++        "generic": "The decision failed → try again.",
++        "binsLoad": "Loading bins failed → try again."
++      }
++    },
+     "statusOptions": {
+       "EXPECTED": "EXPECTED",
+       "PARTIAL": "PARTIAL",
+@@ -3395,7 +3450,8 @@
+       "ALLOCATED": "ALLOCATED",
+       "OUTBOUND": "OUTBOUND",
+       "CANCELLED": "CANCELLED",
+-      "EXCEPTION": "EXCEPTION"
++      "EXCEPTION": "EXCEPTION",
++      "QUARANTINED": "QUARANTINED"
+     },
+     "errors": {
+       "generic": "Could not load shipyard inventory → try again.",
+diff --git a/admin/src/i18n/zh-CN.json b/admin/src/i18n/zh-CN.json
+index c522410..0f022eb 100644
+--- a/admin/src/i18n/zh-CN.json
++++ b/admin/src/i18n/zh-CN.json
+@@ -2574,10 +2574,32 @@
+       "resolution": {
+         "REPLENISHED": "已补货",
+         "ACCEPTED": "已接受",
++        "QUARANTINED": "已隔离待检",
+         "RETURNED": "已退回",
+         "ADJUSTED": "已调整",
+         "none": "未处理"
+       },
++      "lineEdit": {
++        "action": "修改",
++        "title": "修改质量判定 · {{deliveryNoteNo}}",
++        "accepted": "合格数量",
++        "rejected": "不合格数量",
++        "reason": "不合格原因",
++        "reasonPlaceholder": "填写不合格原因（可选）",
++        "hint": "这里只改数量与原因（记账）：合格 + 不合格不能超过计划数量。要把不合格的货隔离，请到库存页处置。",
++        "submit": "保存",
++        "submitting": "保存中…",
++        "success": "质量判定已更新。",
++        "errors": {
++          "invalidQuantity": "数量格式不对 → 填非负数字，最多三位小数。",
++          "overPlanned": "合格数量 + 不合格数量超过计划数量 {{planned}} → 调整后再保存。",
++          "noChange": "没有改动 → 改一项再保存。",
++          "closed": "差异单已关闭 → 刷新后查看状态。",
++          "notFound": "这一行不属于该差异单 → 刷新后重试。",
++          "forbidden": "当前账号没有修改质量判定的权限 → 联系管理员开通权限。",
++          "generic": "保存失败 → 稍后重试。"
++        }
++      },
+       "detail": {
+         "title": "差异单 {{manifestNo}}",
+         "materialLines": "物料行",
+@@ -3388,6 +3410,39 @@
+         "generic": "操作失败 → 稍后重试。"
+       }
+     },
++    "quarantine": {
++      "column": "隔离处置",
++      "pass": "合格回库",
++      "reject": "退厂",
++      "passTitle": "隔离处置 · 合格回库 {{ticketNo}}",
++      "rejectTitle": "隔离处置 · 退厂 {{ticketNo}}",
++      "note": "处置会写库存流水并记录原因，提交后不可撤销。",
++      "reasonIn": "隔离原因：",
++      "bin": "目标库位",
++      "binPlaceholder": "选择目标库位",
++      "reason": "处置原因",
++      "reasonPlaceholder": "填写处置原因",
++      "noBins": "本仓没有可用的普通库位 → 先在区域与库位里配置一个非隔离区库位。",
++      "submitPass": "确认回库",
++      "submitReject": "确认退厂",
++      "submitting": "提交中…",
++      "success": {
++        "pass": "已合格回库。",
++        "reject": "已退厂。"
++      },
++      "errors": {
++        "reasonRequired": "请填写处置原因 → 补全后再提交。",
++        "reasonTooLong": "处置原因不能超过 500 个字符 → 删减后重试。",
++        "binRequired": "请选择目标库位 → 选一个再提交。",
++        "binInvalid": "目标库位不是普通区库位 → 重选库位。",
++        "binNotFound": "目标库位不存在 → 刷新后重选。",
++        "stateConflict": "票货当前状态不能处置 → 刷新后查看状态。",
++        "notFound": "票货不存在 → 刷新后重试。",
++        "forbidden": "当前账号没有隔离处置的权限 → 联系管理员开通权限。",
++        "generic": "处置失败 → 稍后重试。",
++        "binsLoad": "库位读取失败 → 重试。"
++      }
++    },
+     "statusOptions": {
+       "EXPECTED": "EXPECTED",
+       "PARTIAL": "PARTIAL",
+@@ -3395,7 +3450,8 @@
+       "ALLOCATED": "ALLOCATED",
+       "OUTBOUND": "OUTBOUND",
+       "CANCELLED": "CANCELLED",
+-      "EXCEPTION": "EXCEPTION"
++      "EXCEPTION": "EXCEPTION",
++      "QUARANTINED": "隔离待检"
+     },
+     "errors": {
+       "generic": "查询失败 → 稍后重试。",
+diff --git a/admin/src/pages/ShipyardAcceptance.jsx b/admin/src/pages/ShipyardAcceptance.jsx
+index 2caf2f5..94264a8 100644
+--- a/admin/src/pages/ShipyardAcceptance.jsx
++++ b/admin/src/pages/ShipyardAcceptance.jsx
+@@ -19,7 +19,15 @@ const MAX_REVISION_NOTE = 500;
+ const EXCEPTION_PAGE_SIZE = 50;
+ const EXCEPTION_MAX_LIMIT = 200;
+ // Close resolutions are a closed enum; this order is the radio order.
+-const EXCEPTION_RESOLUTIONS = ['REPLENISHED', 'ACCEPTED', 'RETURNED', 'ADJUSTED'];
++// B67 / D-37 adds QUARANTINED (the stock itself was split off on the inventory
++// screen), ordered right after ACCEPTED.
++const EXCEPTION_RESOLUTIONS = [
++  'REPLENISHED',
++  'ACCEPTED',
++  'QUARANTINED',
++  'RETURNED',
++  'ADJUSTED',
++];
+ // Close note limit from the B30 contract, counted in code points.
+ const MAX_EXCEPTION_NOTE = 500;
+ 
+@@ -107,6 +115,24 @@ const EXCEPTION_ERROR_KEY_BY_CODE = {
+   role_forbidden: 'shipyardAcceptance.exception.errors.forbidden',
+ };
+ 
++// B67 / D-37: the quality verdict is a manual entry on an OPEN exception line.
++// The backend accepts non-negative numbers with at most three decimals and, when
++// the line has a planned quantity, `accepted + rejected <= planned`; both rules
++// are also enforced here so a wrong number never leaves the browser.
++const LINE_QUANTITY_PATTERN = /^\d+(\.\d{1,3})?$/;
++
++const EXCEPTION_LINE_ERROR_KEY_BY_CODE = {
++  receipt_exception_line_quantity_invalid:
++    'shipyardAcceptance.exception.lineEdit.errors.overPlanned',
++  receipt_exception_state_conflict: 'shipyardAcceptance.exception.lineEdit.errors.closed',
++  receipt_exception_line_not_found: 'shipyardAcceptance.exception.lineEdit.errors.notFound',
++  role_forbidden: 'shipyardAcceptance.exception.lineEdit.errors.forbidden',
++};
++
++function lineQuantityText(value) {
++  return value === null || value === undefined ? '' : String(value);
++}
++
+ // `short_delivery` is `planned - received`; a negative value means the manifest
+ // was over-delivered and must not be coloured or labelled as a shortfall.
+ function isNegativeQuantity(value) {
+@@ -326,6 +352,14 @@ export default function ShipyardAcceptance() {
+   const [backfillConfirmOpen, setBackfillConfirmOpen] = useState(false);
+   const [backfillBusy, setBackfillBusy] = useState(false);
+ 
++  // B67: manual quality verdict on one OPEN exception material line.
++  const [lineEdit, setLineEdit] = useState(null);
++  const [lineAccepted, setLineAccepted] = useState('');
++  const [lineRejected, setLineRejected] = useState('');
++  const [lineReason, setLineReason] = useState('');
++  const [lineBusy, setLineBusy] = useState(false);
++  const [lineError, setLineError] = useState('');
++
+   // Switching warehouse clears synchronously during render, before the new
+   // warehouse's rows can be shown or clicked.
+   const [dataWarehouseId, setDataWarehouseId] = useState(warehouseId);
+@@ -1069,6 +1103,119 @@ export default function ShipyardAcceptance() {
+     }
+   }
+ 
++  function openLineEdit(line) {
++    setLineEdit(line);
++    setLineAccepted(lineQuantityText(line?.accepted_quantity));
++    setLineRejected(lineQuantityText(line?.rejected_quantity));
++    setLineReason(line?.rejected_reason || '');
++    setLineError('');
++  }
++
++  function dismissLineEdit() {
++    if (lineBusy) return;
++    setLineEdit(null);
++    setLineAccepted('');
++    setLineRejected('');
++    setLineReason('');
++    setLineError('');
++  }
++
++  async function submitLineEdit() {
++    if (!lineEdit || lineBusy || !warehouseId || !exceptionDetailId) return;
++    const warehouseAtStart = warehouseId;
++    const accepted = lineAccepted.trim();
++    const rejected = lineRejected.trim();
++    const reason = lineReason.trim();
++    setLineError('');
++
++    for (const value of [accepted, rejected]) {
++      if (value && !LINE_QUANTITY_PATTERN.test(value)) {
++        setLineError(t('shipyardAcceptance.exception.lineEdit.errors.invalidQuantity'));
++        return;
++      }
++    }
++
++    // `planned_quantity` is null on a material line whose material never matched
++    // the manifest; the backend then skips the sum rule, so the page does too.
++    const planned = lineEdit.planned_quantity;
++    if (planned !== null && planned !== undefined && planned !== '') {
++      const total = (accepted ? Number(accepted) : Number(lineEdit.accepted_quantity) || 0)
++        + (rejected ? Number(rejected) : Number(lineEdit.rejected_quantity) || 0);
++      if (total > Number(planned)) {
++        setLineError(t('shipyardAcceptance.exception.lineEdit.errors.overPlanned', {
++          planned: String(planned),
++        }));
++        return;
++      }
++    }
++
++    // Only the fields the operator actually changed travel; the backend keeps
++    // the stored value of anything omitted.
++    const originalAccepted = lineQuantityText(lineEdit.accepted_quantity);
++    const originalRejected = lineQuantityText(lineEdit.rejected_quantity);
++    const originalReason = lineEdit.rejected_reason || '';
++    const body = {};
++    if (accepted && accepted !== originalAccepted) body.accepted_quantity = Number(accepted);
++    if (rejected && rejected !== originalRejected) body.rejected_quantity = Number(rejected);
++    if (reason !== originalReason) body.rejected_reason = reason;
++
++    if (Object.keys(body).length === 0) {
++      setLineError(t('shipyardAcceptance.exception.lineEdit.errors.noChange'));
++      return;
++    }
++
++    setLineBusy(true);
++    try {
++      const response = await api.patch(
++        '/shipyard/inbound/receipt-exceptions/'
++        + `${encodeURIComponent(exceptionDetailId)}/lines/`
++        + `${encodeURIComponent(lineEdit.line_id)}?warehouse_id=${warehouseId}`,
++        body,
++      );
++      if (warehouseIdRef.current !== warehouseAtStart) return;
++      if (response?.ok) {
++        setLineEdit(null);
++        setLineAccepted('');
++        setLineRejected('');
++        setLineReason('');
++        setExceptionNotice({
++          type: 'success',
++          message: t('shipyardAcceptance.exception.lineEdit.success'),
++        });
++        refreshExceptions();
++        setExceptionDetailNonce((value) => value + 1);
++        return;
++      }
++      let data = null;
++      try {
++        data = await response.json();
++      } catch {
++        data = null;
++      }
++      const key = data?.error ? EXCEPTION_LINE_ERROR_KEY_BY_CODE[data.error] : null;
++      if (key) {
++        setLineError(t(key));
++        return;
++      }
++      if (response?.status === 409) {
++        setLineError(t('shipyardAcceptance.exception.lineEdit.errors.closed'));
++        return;
++      }
++      setLineError(
++        response?.status === 404
++          ? t('shipyardAcceptance.exception.lineEdit.errors.notFound')
++          : response?.status === 403
++            ? t('shipyardAcceptance.exception.lineEdit.errors.forbidden')
++            : t('shipyardAcceptance.exception.lineEdit.errors.generic'),
++      );
++    } catch {
++      if (warehouseIdRef.current !== warehouseAtStart) return;
++      setLineError(t('shipyardAcceptance.exception.lineEdit.errors.generic'));
++    } finally {
++      setLineBusy(false);
++    }
++  }
++
+   async function runBackfill() {
+     if (!warehouseId || backfillBusy) return;
+     const warehouseAtStart = warehouseId;
+@@ -1524,6 +1671,7 @@ export default function ShipyardAcceptance() {
+                         <th>{t('shipyardAcceptance.exception.totals.accepted')}</th>
+                         <th>{t('shipyardAcceptance.exception.totals.rejected')}</th>
+                         <th>{t('shipyardAcceptance.itemColumns.unqualified_reason')}</th>
++                        <th />
+                       </tr>
+                     </thead>
+                     <tbody>
+@@ -1536,6 +1684,17 @@ export default function ShipyardAcceptance() {
+                           <td className="mono">{displayValue(line?.accepted_quantity)}</td>
+                           <td className="mono">{displayValue(line?.rejected_quantity)}</td>
+                           <td>{displayValue(line?.rejected_reason)}</td>
++                          <td>
++                            {exceptionDetail?.status === 'OPEN' && line?.line_id && (
++                              <button
++                                type="button"
++                                className="btn btn-sm"
++                                onClick={() => openLineEdit(line)}
++                              >
++                                {t('shipyardAcceptance.exception.lineEdit.action')}
++                              </button>
++                            )}
++                          </td>
+                         </tr>
+                       ))}
+                     </tbody>
+@@ -1579,6 +1738,84 @@ export default function ShipyardAcceptance() {
+         </Modal>
+       )}
+ 
++      {lineEdit && (
++        <Modal
++          title={t('shipyardAcceptance.exception.lineEdit.title', {
++            deliveryNoteNo: lineEdit.delivery_note_no || '—',
++          })}
++          onClose={dismissLineEdit}
++          footer={(
++            <>
++              <button
++                type="button"
++                className="btn"
++                onClick={dismissLineEdit}
++                disabled={lineBusy}
++              >
++                {t('common.cancel')}
++              </button>
++              <button
++                type="button"
++                className="btn btn-primary"
++                onClick={submitLineEdit}
++                disabled={lineBusy}
++              >
++                {lineBusy
++                  ? t('shipyardAcceptance.exception.lineEdit.submitting')
++                  : t('shipyardAcceptance.exception.lineEdit.submit')}
++              </button>
++            </>
++          )}
++        >
++          <p className="settings-note">
++            {t('shipyardAcceptance.exception.lineEdit.hint')}
++          </p>
++          {lineError && (
++            <div role="alert" className="form-error">
++              {lineError}
++            </div>
++          )}
++          <div className="detail-grid detail-grid-2col">
++            <span className="detail-label">
++              {t('shipyardAcceptance.exception.totals.planned')}
++            </span>
++            <span className="mono">{displayValue(lineEdit.planned_quantity)}</span>
++          </div>
++          <label>
++            <span>{t('shipyardAcceptance.exception.lineEdit.accepted')}</span>
++            <input
++              type="text"
++              className="form-input"
++              inputMode="decimal"
++              aria-label={t('shipyardAcceptance.exception.lineEdit.accepted')}
++              value={lineAccepted}
++              onChange={(event) => setLineAccepted(event.target.value)}
++            />
++          </label>
++          <label>
++            <span>{t('shipyardAcceptance.exception.lineEdit.rejected')}</span>
++            <input
++              type="text"
++              className="form-input"
++              inputMode="decimal"
++              aria-label={t('shipyardAcceptance.exception.lineEdit.rejected')}
++              value={lineRejected}
++              onChange={(event) => setLineRejected(event.target.value)}
++            />
++          </label>
++          <label>
++            <span>{t('shipyardAcceptance.exception.lineEdit.reason')}</span>
++            <textarea
++              className="form-input"
++              aria-label={t('shipyardAcceptance.exception.lineEdit.reason')}
++              placeholder={t('shipyardAcceptance.exception.lineEdit.reasonPlaceholder')}
++              value={lineReason}
++              onChange={(event) => setLineReason(event.target.value)}
++            />
++          </label>
++        </Modal>
++      )}
++
+       {closeTarget && (
+         <Modal
+           title={t('shipyardAcceptance.exception.close.title', {
+diff --git a/admin/src/pages/ShipyardInventory.jsx b/admin/src/pages/ShipyardInventory.jsx
+index 383d26c..3a6dbd3 100644
+--- a/admin/src/pages/ShipyardInventory.jsx
++++ b/admin/src/pages/ShipyardInventory.jsx
+@@ -4,6 +4,7 @@ import { api } from '../api.js';
+ import DataTable from '../components/DataTable.jsx';
+ import Modal from '../components/Modal.jsx';
+ import PageHeader from '../components/PageHeader.jsx';
++import QuarantineReleaseModal from '../components/QuarantineReleaseModal.jsx';
+ import ShipyardCountCreateModal from '../components/ShipyardCountCreateModal.jsx';
+ import ShipyardCountDetailModal from '../components/ShipyardCountDetailModal.jsx';
+ import TicketBatchMoveModal from '../components/TicketBatchMoveModal.jsx';
+@@ -46,8 +47,15 @@ const TICKET_STATUSES = [
+   'OUTBOUND',
+   'CANCELLED',
+   'EXCEPTION',
++  // B67 / D-38: stock split off by the quarantine endpoint and awaiting QC.
++  'QUARANTINED',
+ ];
+ 
++// B67: the two quarantine exits live on the receipt/quality endpoints, whose
++// backend role gate is RECEIPT_WRITE_ROLES (manager + receiver). That is wider
++// than MOVE_ROLES, so it gets its own list instead of reusing `canWrite`.
++const QUARANTINE_ROLES = ['ADMIN', 'SHIPYARD_MANAGER', 'RECEIVER'];
++
+ // Backend error codes from api/routes/shipyard/inventory.py and the shared
+ // auth middleware. Anything unmapped goes through friendlyError(), which never
+ // echoes the raw backend `error` text.
+@@ -86,6 +94,7 @@ export default function ShipyardInventory() {
+   const { warehouseId } = useWarehouse();
+   const auth = useAuth();
+   const canWrite = MOVE_ROLES.includes(auth?.user?.role);
++  const canQuarantine = QUARANTINE_ROLES.includes(auth?.user?.role);
+ 
+   // Request sequence guards. Filters, paging and the warehouse picker can all
+   // change while a request is in flight; an older response must never land on
+@@ -125,6 +134,8 @@ export default function ShipyardInventory() {
+   // list requests to run again after a successful move without changing the
+   // open ticket or the active filters.
+   const [moveOpen, setMoveOpen] = useState(false);
++  // B67: one of the two quarantine exits, opened from a QUARANTINED row.
++  const [quarantineTarget, setQuarantineTarget] = useState(null);
+ 
+   // Batch move (B37). `selectedTicketIds` is kept in tick order on purpose:
+   // the first ticked ticket is the vessel anchor for "same vessel only".
+@@ -468,6 +479,29 @@ export default function ShipyardInventory() {
+     setListNonce((value) => value + 1);
+   }
+ 
++  function openQuarantine(ticket, decision) {
++    if (!ticket?.ticket_id) return;
++    setQuarantineTarget({ ticket, decision });
++  }
++
++  function closeQuarantine() {
++    setQuarantineTarget(null);
++  }
++
++  function handleQuarantineReleased(decision) {
++    setQuarantineTarget(null);
++    setNotice({
++      type: 'success',
++      message: decision === 'REJECT'
++        ? t('shipyardInventory.quarantine.success.reject')
++        : t('shipyardInventory.quarantine.success.pass'),
++    });
++    setListNonce((value) => value + 1);
++    // The ticket can be open in the detail modal behind the release dialog;
++    // reload it so the status (and the move button) match the release.
++    if (detailTicketId) setDetailNonce((value) => value + 1);
++  }
++
+   function openCountCreate() {
+     setCountNotice(null);
+     setCountCreateOpen(true);
+@@ -684,6 +718,35 @@ export default function ShipyardInventory() {
+       mono: true,
+       render: (row) => formatDateTime(row.created_at),
+     },
++    // B67 / D-38: the two quality-control exits, only on quarantined rows.
++    ...(canQuarantine ? [{
++      key: 'quarantine_actions',
++      label: t('shipyardInventory.quarantine.column'),
++      render: (row) => (row.status === 'QUARANTINED' ? (
++        <div style={{ display: 'flex', gap: 4 }}>
++          <button
++            type="button"
++            className="btn btn-sm"
++            onClick={(event) => {
++              event.stopPropagation();
++              openQuarantine(row, 'PASS');
++            }}
++          >
++            {t('shipyardInventory.quarantine.pass')}
++          </button>
++          <button
++            type="button"
++            className="btn btn-sm"
++            onClick={(event) => {
++              event.stopPropagation();
++              openQuarantine(row, 'REJECT');
++            }}
++          >
++            {t('shipyardInventory.quarantine.reject')}
++          </button>
++        </div>
++      ) : null),
++    }] : []),
+   ];
+ 
+   const palletColumns = [
+@@ -1156,6 +1219,16 @@ export default function ShipyardInventory() {
+         />
+       )}
+ 
++      {quarantineTarget && (
++        <QuarantineReleaseModal
++          warehouseId={warehouseId}
++          ticket={quarantineTarget.ticket}
++          decision={quarantineTarget.decision}
++          onClose={closeQuarantine}
++          onReleased={handleQuarantineReleased}
++        />
++      )}
++
+       {batchMoveOpen && batchTickets.length > 0 && (
+         <TicketBatchMoveModal
+           warehouseId={warehouseId}
+diff --git a/admin/src/pages/Zones.jsx b/admin/src/pages/Zones.jsx
+index 3fb6d85..f5f52a5 100644
+--- a/admin/src/pages/Zones.jsx
++++ b/admin/src/pages/Zones.jsx
+@@ -6,7 +6,17 @@ import DataTable from '../components/DataTable.jsx';
+ import PageHeader from '../components/PageHeader.jsx';
+ import Modal from '../components/Modal.jsx';
+ 
+-const ZONE_TYPES = ['RECEIVING', 'STORAGE', 'PICKING', 'STAGING', 'SHIPPING'];
++// B67 / D-38: `QUARANTINE` must be selectable here, otherwise a warehouse has
++// no quarantine zone and the quarantine endpoint answers `quarantine_zone_missing`.
++// Codes are shown verbatim, exactly like the five types above them.
++const ZONE_TYPES = [
++  'RECEIVING',
++  'STORAGE',
++  'PICKING',
++  'STAGING',
++  'SHIPPING',
++  'QUARANTINE',
++];
+ 
+ export default function Zones() {
+   const { t } = useTranslation();
+diff --git a/admin/src/test/shipyard-acceptance.test.jsx b/admin/src/test/shipyard-acceptance.test.jsx
+index 3838b42..5db9b90 100644
+--- a/admin/src/test/shipyard-acceptance.test.jsx
++++ b/admin/src/test/shipyard-acceptance.test.jsx
+@@ -1201,4 +1201,134 @@ describe('ShipyardAcceptance', () => {
+     expect(screen.queryByRole('heading', { name: '差异单 IN-EX-1' })).toBeNull();
+     await waitFor(() => expect(screen.queryByText('IN-EX-1')).toBeNull());
+   });
++
++  // --- B67 manual quality verdict + quarantine resolution --------------------
++
++  function exceptionDetailCalls() {
++    return api.get.mock.calls
++      .map((call) => String(call[0]))
++      .filter((path) => path.startsWith('/shipyard/inbound/receipt-exceptions/e-1?'));
++  }
++
++  async function openExceptionModal(detail = exceptionDetailPayload) {
++    mockApi({ exceptions: [exceptionOpen], exceptionsTotal: 1, exceptionDetail: detail });
++    await renderLoaded();
++    const section = await exceptionSection();
++    fireEvent.click(within(section).getByText('IN-EX-1'));
++    const heading = await screen.findByRole('heading', { name: '差异单 IN-EX-1' });
++    return { modal: heading.closest('.modal'), section };
++  }
++
++  it('待处理差异单的物料行有「修改」入口', async () => {
++    const { modal } = await openExceptionModal();
++    expect(within(modal).getByRole('button', { name: '修改' })).toBeInTheDocument();
++  });
++
++  it('已关闭的差异单不显示「修改」入口', async () => {
++    const closedDetail = {
++      ...exceptionDetailPayload,
++      exception: {
++        ...exceptionDetailPayload.exception,
++        exception_id: 'e-2',
++        manifest_no: 'IN-EX-2',
++        status: 'CLOSED',
++      },
++    };
++    mockApi({
++      exceptions: [exceptionClosed],
++      exceptionsTotal: 1,
++      exceptionDetail: closedDetail,
++    });
++    await renderLoaded();
++    const closedSection = await exceptionSection();
++    fireEvent.click(within(closedSection).getByText('IN-EX-2'));
++    const closedModal = (await screen.findByRole('heading', { name: '差异单 IN-EX-2' }))
++      .closest('.modal');
++    expect(within(closedModal).queryByRole('button', { name: '修改' })).toBeNull();
++  });
++
++  it('合格 + 不合格超过计划数量时本地拦截，不发请求', async () => {
++    const { modal } = await openExceptionModal();
++    fireEvent.click(within(modal).getByRole('button', { name: '修改' }));
++
++    const dialog = (await screen.findByRole('heading', { name: '修改质量判定 · DN-900' }))
++      .closest('.modal');
++    expect(within(dialog).getByLabelText('合格数量')).toHaveValue('7.000');
++    expect(within(dialog).getByLabelText('不合格数量')).toHaveValue('1.000');
++    fireEvent.change(within(dialog).getByLabelText('合格数量'), { target: { value: '9' } });
++    fireEvent.change(within(dialog).getByLabelText('不合格数量'), { target: { value: '2' } });
++    fireEvent.click(within(dialog).getByRole('button', { name: '保存' }));
++
++    expect(await within(dialog).findByText(
++      '合格数量 + 不合格数量超过计划数量 10.000 → 调整后再保存。',
++    )).toBeInTheDocument();
++    expect(api.patch).not.toHaveBeenCalled();
++  });
++
++  it('质量判定只提交改动过的三个键，成功后刷新详情与列表', async () => {
++    const { modal } = await openExceptionModal();
++    fireEvent.click(within(modal).getByRole('button', { name: '修改' }));
++    const dialog = (await screen.findByRole('heading', { name: '修改质量判定 · DN-900' }))
++      .closest('.modal');
++    api.patch.mockResolvedValue(okJson({ exception: exceptionOpen }));
++
++    fireEvent.change(within(dialog).getByLabelText('合格数量'), { target: { value: '6' } });
++    fireEvent.change(within(dialog).getByLabelText('不合格数量'), { target: { value: '2' } });
++    fireEvent.change(within(dialog).getByLabelText('不合格原因'), {
++      target: { value: '边角变形' },
++    });
++    fireEvent.click(within(dialog).getByRole('button', { name: '保存' }));
++
++    await waitFor(() => expect(api.patch).toHaveBeenCalledTimes(1));
++    const [path, body] = api.patch.mock.calls[0];
++    expect(path).toBe(
++      '/shipyard/inbound/receipt-exceptions/e-1/lines/ml-1?warehouse_id=1',
++    );
++    expect(Object.keys(body).sort()).toEqual([
++      'accepted_quantity',
++      'rejected_quantity',
++      'rejected_reason',
++    ]);
++    expect(body).toEqual({
++      accepted_quantity: 6,
++      rejected_quantity: 2,
++      rejected_reason: '边角变形',
++    });
++    expect(await screen.findByText('质量判定已更新。')).toBeInTheDocument();
++    await waitFor(() => expect(exceptionDetailCalls().length).toBeGreaterThan(1));
++  });
++
++  it('409 差异单已关闭用本地文案，不回显后端原文', async () => {
++    const { modal } = await openExceptionModal();
++    fireEvent.click(within(modal).getByRole('button', { name: '修改' }));
++    const dialog = (await screen.findByRole('heading', { name: '修改质量判定 · DN-900' }))
++      .closest('.modal');
++    api.patch.mockResolvedValue(errorJson('receipt_exception_state_conflict', 409, 'closed!'));
++
++    fireEvent.change(within(dialog).getByLabelText('不合格数量'), { target: { value: '2' } });
++    fireEvent.click(within(dialog).getByRole('button', { name: '保存' }));
++
++    expect(await within(dialog).findByText('差异单已关闭 → 刷新后查看状态。'))
++      .toBeInTheDocument();
++    expect(within(dialog).queryByText('closed!')).toBeNull();
++  });
++
++  it('关单处理结果包含「已隔离待检」并排在「已接受」之后', async () => {
++    mockApi({ exceptions: [exceptionOpen], exceptionsTotal: 1 });
++    await renderLoaded();
++    const section = await exceptionSection();
++    fireEvent.click(within(section).getByRole('button', { name: '关闭差异单' }));
++
++    const modal = (await screen.findByRole('heading', { name: '关闭差异单 IN-EX-1' }))
++      .closest('.modal');
++    const radios = within(modal).getAllByRole('radio');
++    expect(radios.map((radio) => radio.value)).toEqual([
++      'REPLENISHED',
++      'ACCEPTED',
++      'QUARANTINED',
++      'RETURNED',
++      'ADJUSTED',
++    ]);
++    expect(within(modal).getByRole('radio', { name: '已隔离待检' })).toBeInTheDocument();
++  });
+ });
+diff --git a/admin/src/test/shipyard-inventory.test.jsx b/admin/src/test/shipyard-inventory.test.jsx
+index 6c9ed2b..a96ebc9 100644
+--- a/admin/src/test/shipyard-inventory.test.jsx
++++ b/admin/src/test/shipyard-inventory.test.jsx
+@@ -1,4 +1,4 @@
+-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
++import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+ import { beforeEach, describe, expect, it, vi } from 'vitest';
+ 
+ vi.mock('../api.js', () => ({
+@@ -1448,4 +1448,120 @@ describe('ShipyardInventory temporary storage', () => {
+       ),
+     ).toBeInTheDocument();
+   });
++
++  // --- B67 quarantine exits (D-38) ------------------------------------------
++
++  const quarantinedTicket = {
++    ...ticketPayload,
++    ticket_id: 't-q',
++    ticket_no: 'TK-Q',
++    status: 'QUARANTINED',
++    quarantine_reason: '外观划伤',
++    quarantined_at: '2026-12-10T08:00:00',
++  };
++
++  async function openQuarantineDialog(decision) {
++    mockApi({ items: [quarantinedTicket, ticketPayload], total: 2 });
++    await renderLoaded();
++    const row = screen.getByText('TK-Q').closest('tr');
++    fireEvent.click(within(row).getByRole('button', {
++      name: decision === 'PASS' ? '合格回库' : '退厂',
++    }));
++    const title = decision === 'PASS'
++      ? '隔离处置 · 合格回库 TK-Q'
++      : '隔离处置 · 退厂 TK-Q';
++    const heading = await screen.findByRole('heading', { name: title });
++    return heading.closest('.modal');
++  }
++
++  it('只有隔离待检的行显示「合格回库」「退厂」，其它行没有', async () => {
++    mockApi({ items: [quarantinedTicket, ticketPayload], total: 2 });
++    await renderLoaded();
++
++    const quarantinedRow = screen.getByText('TK-Q').closest('tr');
++    expect(within(quarantinedRow).getByRole('button', { name: '合格回库' }))
++      .toBeInTheDocument();
++    expect(within(quarantinedRow).getByRole('button', { name: '退厂' })).toBeInTheDocument();
++
++    const normalRow = screen.getByText('TK-001').closest('tr');
++    expect(within(normalRow).queryByRole('button', { name: '合格回库' })).toBeNull();
++    expect(within(normalRow).queryByRole('button', { name: '退厂' })).toBeNull();
++  });
++
++  it('合格回库未选库位不发请求，选了以后 body 带 decision/reason/bin_id 并刷新列表', async () => {
++    const dialog = await openQuarantineDialog('PASS');
++    const listCallsBefore = listPathCalls().length;
++    api.post.mockResolvedValue(okPost({ ticket: { ticket_id: 't-q', status: 'IN_STOCK' } }));
++
++    fireEvent.change(within(dialog).getByLabelText('处置原因'), {
++      target: { value: '质检通过' },
++    });
++    fireEvent.click(within(dialog).getByRole('button', { name: '确认回库' }));
++
++    expect(await within(dialog).findByText('请选择目标库位 → 选一个再提交。'))
++      .toBeInTheDocument();
++    expect(api.post).not.toHaveBeenCalled();
++
++    fireEvent.change(await within(dialog).findByLabelText('目标库位'), {
++      target: { value: '6' },
++    });
++    fireEvent.click(within(dialog).getByRole('button', { name: '确认回库' }));
++
++    await waitFor(() => expect(api.post).toHaveBeenCalledTimes(1));
++    expect(api.post.mock.calls[0]).toEqual([
++      '/shipyard/inbound/tickets/t-q/quarantine/release',
++      { decision: 'PASS', reason: '质检通过', bin_id: 6 },
++    ]);
++    expect(await screen.findByText('已合格回库。')).toBeInTheDocument();
++    await waitFor(() => expect(listPathCalls().length).toBeGreaterThan(listCallsBefore));
++  });
++
++  it('退厂不请求库位，body 只有 decision 与 reason', async () => {
++    const dialog = await openQuarantineDialog('REJECT');
++    api.post.mockResolvedValue(okPost({ ticket: { ticket_id: 't-q', status: 'CANCELLED' } }));
++
++    expect(binsPathCalls()).toHaveLength(0);
++    expect(within(dialog).queryByLabelText('目标库位')).toBeNull();
++    fireEvent.change(within(dialog).getByLabelText('处置原因'), {
++      target: { value: '供应商拉回' },
++    });
++    fireEvent.click(within(dialog).getByRole('button', { name: '确认退厂' }));
++
++    await waitFor(() => expect(api.post).toHaveBeenCalledTimes(1));
++    expect(api.post.mock.calls[0]).toEqual([
++      '/shipyard/inbound/tickets/t-q/quarantine/release',
++      { decision: 'REJECT', reason: '供应商拉回' },
++    ]);
++    expect(await screen.findByText('已退厂。')).toBeInTheDocument();
++  });
++
++  it('409 状态不符与 400 库位非法各用本地文案，不回显后端原文', async () => {
++    const dialog = await openQuarantineDialog('PASS');
++    fireEvent.change(within(dialog).getByLabelText('处置原因'), {
++      target: { value: '质检通过' },
++    });
++    fireEvent.change(await within(dialog).findByLabelText('目标库位'), {
++      target: { value: '6' },
++    });
++
++    api.post.mockResolvedValueOnce(failedPost('quarantine_state_conflict', 409));
++    fireEvent.click(within(dialog).getByRole('button', { name: '确认回库' }));
++    expect(await within(dialog).findByText('票货当前状态不能处置 → 刷新后查看状态。'))
++      .toBeInTheDocument();
++
++    api.post.mockResolvedValueOnce(failedPost('quarantine_release_bin_invalid', 400));
++    fireEvent.click(within(dialog).getByRole('button', { name: '确认回库' }));
++    expect(await within(dialog).findByText('目标库位不是普通区库位 → 重选库位。'))
++      .toBeInTheDocument();
++    expect(within(dialog).queryByText('quarantine_release_bin_invalid')).toBeNull();
++  });
++
++  it('只读角色看不到隔离处置列', async () => {
++    authState.role = 'VIEWER';
++    mockApi({ items: [quarantinedTicket], total: 1 });
++    await renderLoaded();
++
++    expect(screen.queryByRole('button', { name: '合格回库' })).toBeNull();
++    expect(screen.queryByText('隔离处置')).toBeNull();
++  });
+ });
+
+--- 新增文件全文（git diff 不含未跟踪文件，这里补齐） ---
+### admin/src/components/QuarantineReleaseModal.jsx
+import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { api } from '../api.js';
+import Modal from './Modal.jsx';
+
+const REASON_MAX_CODE_POINTS = 500;
+
+// Backend contract for POST /shipyard/inbound/tickets/<id>/quarantine/release
+// (B66 / D-38). The raw backend `error` text is never rendered.
+const ERROR_KEY_BY_CODE = {
+  quarantine_release_bin_invalid: 'shipyardInventory.quarantine.errors.binInvalid',
+  quarantine_release_bin_not_found: 'shipyardInventory.quarantine.errors.binNotFound',
+  quarantine_state_conflict: 'shipyardInventory.quarantine.errors.stateConflict',
+  ticket_not_found: 'shipyardInventory.quarantine.errors.notFound',
+  role_forbidden: 'shipyardInventory.quarantine.errors.forbidden',
+};
+
+/**
+ * One of the two quarantine exits (D-38): `PASS` returns the stock to a normal
+ * bin, `REJECT` sends it back to the factory. `REJECT` needs no bin; `PASS`
+ * refuses to send without one.
+ */
+export default function QuarantineReleaseModal({
+  warehouseId,
+  ticket,
+  decision,
+  onClose,
+  onReleased,
+}) {
+  const { t } = useTranslation();
+  const isPass = decision === 'PASS';
+  const [reason, setReason] = useState('');
+  const [bins, setBins] = useState(isPass ? null : []);
+  const [binsError, setBinsError] = useState('');
+  const [binId, setBinId] = useState('');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (!isPass || !warehouseId) return undefined;
+    let cancelled = false;
+
+    // Deferred one microtask so the effect body never calls setState
+    // synchronously (react-hooks/set-state-in-effect).
+    Promise.resolve().then(() => {
+      if (cancelled) return;
+      api.get(`/shipyard/inventory/bins?warehouse_id=${warehouseId}`)
+        .then(async (response) => {
+          if (cancelled) return;
+          if (!response?.ok) {
+            setBins([]);
+            setBinsError(t('shipyardInventory.quarantine.errors.binsLoad'));
+            return;
+          }
+          const data = await response.json();
+          if (cancelled) return;
+          // D-38: `PASS` must land in a normal area; a quarantine bin is not a
+          // legal destination (the backend answers `quarantine_release_bin_invalid`).
+          const rows = Array.isArray(data?.bins) ? data.bins : [];
+          setBins(rows.filter(
+            (bin) => bin.is_active !== false && bin.zone_type !== 'QUARANTINE',
+          ));
+        })
+        .catch(() => {
+          if (cancelled) return;
+          setBins([]);
+          setBinsError(t('shipyardInventory.quarantine.errors.binsLoad'));
+        });
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isPass, warehouseId, t]);
+
+  async function handleSubmit(event) {
+    event.preventDefault();
+    if (busy) return;
+
+    const trimmed = reason.trim();
+    if (!trimmed) {
+      setError(t('shipyardInventory.quarantine.errors.reasonRequired'));
+      return;
+    }
+    if (Array.from(trimmed).length > REASON_MAX_CODE_POINTS) {
+      setError(t('shipyardInventory.quarantine.errors.reasonTooLong'));
+      return;
+    }
+    if (isPass && !binId) {
+      setError(t('shipyardInventory.quarantine.errors.binRequired'));
+      return;
+    }
+
+    setBusy(true);
+    setError('');
+    const body = { decision, reason: trimmed };
+    if (isPass) body.bin_id = Number(binId);
+    try {
+      const response = await api.post(
+        `/shipyard/inbound/tickets/${encodeURIComponent(ticket.ticket_id)}/quarantine/release`,
+        body,
+      );
+      if (!response?.ok) {
+        let data = null;
+        try {
+          data = await response.json();
+        } catch {
+          data = null;
+        }
+        const key = data?.error ? ERROR_KEY_BY_CODE[data.error] : null;
+        setError(key
+          ? t(key)
+          : response?.status === 403
+            ? t('shipyardInventory.quarantine.errors.forbidden')
+            : response?.status === 409
+              ? t('shipyardInventory.quarantine.errors.stateConflict')
+              : t('shipyardInventory.quarantine.errors.generic'));
+        return;
+      }
+      await response.json();
+      onReleased(decision);
+    } catch {
+      setError(t('shipyardInventory.quarantine.errors.generic'));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const noOptions = isPass && !binsError && bins !== null && bins.length === 0;
+
+  return (
+    <Modal
+      title={isPass
+        ? t('shipyardInventory.quarantine.passTitle', { ticketNo: ticket.ticket_no })
+        : t('shipyardInventory.quarantine.rejectTitle', { ticketNo: ticket.ticket_no })}
+      onClose={busy ? undefined : onClose}
+      footer={(
+        <>
+          <button type="button" className="btn" onClick={onClose} disabled={busy}>
+            {t('common.cancel')}
+          </button>
+          <button
+            type="submit"
+            form="quarantine-release-form"
+            className="btn btn-primary"
+            disabled={busy || (isPass && (bins === null || noOptions || !!binsError))}
+          >
+            {busy
+              ? t('shipyardInventory.quarantine.submitting')
+              : isPass
+                ? t('shipyardInventory.quarantine.submitPass')
+                : t('shipyardInventory.quarantine.submitReject')}
+          </button>
+        </>
+      )}
+    >
+      <form id="quarantine-release-form" onSubmit={handleSubmit}>
+        <p style={{ marginTop: 0 }}>{t('shipyardInventory.quarantine.note')}</p>
+
+        {ticket.quarantine_reason && (
+          <p className="settings-note">
+            {t('shipyardInventory.quarantine.reasonIn')}
+            {' '}
+            {ticket.quarantine_reason}
+          </p>
+        )}
+
+        {error && (
+          <div role="alert" className="form-error">
+            {error}
+          </div>
+        )}
+
+        {isPass && bins === null && !binsError && <div>{t('common.loading')}</div>}
+
+        {isPass && binsError && (
+          <div role="alert" className="form-error">
+            {binsError}
+          </div>
+        )}
+
+        {isPass && noOptions && (
+          <p className="settings-note">{t('shipyardInventory.quarantine.noBins')}</p>
+        )}
+
+        {isPass && bins !== null && bins.length > 0 && (
+          <label>
+            <span>{t('shipyardInventory.quarantine.bin')}</span>
+            <select
+              className="form-input"
+              aria-label={t('shipyardInventory.quarantine.bin')}
+              value={binId}
+              onChange={(event) => setBinId(event.target.value)}
+            >
+              <option value="">{t('shipyardInventory.quarantine.binPlaceholder')}</option>
+              {bins.map((bin) => (
+                <option key={bin.bin_id} value={bin.bin_id}>
+                  {bin.location_path || bin.bin_code}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+
+        <label>
+          <span>{t('shipyardInventory.quarantine.reason')}</span>
+          <textarea
+            className="form-input"
+            aria-label={t('shipyardInventory.quarantine.reason')}
+            placeholder={t('shipyardInventory.quarantine.reasonPlaceholder')}
+            value={reason}
+            onChange={(event) => setReason(event.target.value)}
+          />
+        </label>
+      </form>
+    </Modal>
+  );
+}
+
+### admin/src/test/zones-quarantine-type.test.jsx
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+vi.mock('../api.js', () => ({
+  api: {
+    get: vi.fn(),
+    post: vi.fn(),
+    put: vi.fn(),
+    delete: vi.fn(),
+  },
+}));
+
+vi.mock('../warehouse.jsx', () => ({
+  useWarehouse: () => ({ warehouseId: 1 }),
+}));
+
+import i18n from '../i18n/index.js';
+import { api } from '../api.js';
+import Zones from '../pages/Zones.jsx';
+
+function okJson(data) {
+  return Promise.resolve({
+    ok: true,
+    status: 200,
+    json: () => Promise.resolve(data),
+  });
+}
+
+async function renderLoaded() {
+  render(<Zones />);
+  // The empty-state row means the zones request already settled, so the modal
+  // below opens on a quiet component.
+  await screen.findByText('未找到库区');
+}
+
+async function openCreateModal() {
+  await renderLoaded();
+  fireEvent.click(screen.getByRole('button', { name: '新建库区' }));
+  return screen.getByRole('combobox');
+}
+
+describe('Zones zone types', () => {
+  beforeEach(async () => {
+    vi.clearAllMocks();
+    await i18n.changeLanguage('zh-CN');
+    api.get.mockImplementation((path) => {
+      if (path.startsWith('/admin/zones')) return okJson({ zones: [] });
+      return okJson({});
+    });
+  });
+
+  // B67 / D-38: without QUARANTINE in this list a warehouse cannot be given a
+  // quarantine zone, and the quarantine endpoint answers `quarantine_zone_missing`.
+  it('区域类型下拉可选 QUARANTINE', async () => {
+    const select = await openCreateModal();
+
+    expect(within(select).getByRole('option', { name: 'QUARANTINE' })).toBeInTheDocument();
+    expect(
+      Array.from(select.options).map((option) => option.value),
+    ).toEqual([
+      '',
+      'RECEIVING',
+      'STORAGE',
+      'PICKING',
+      'STAGING',
+      'SHIPPING',
+      'QUARANTINE',
+    ]);
+  });
+
+  it('选中 QUARANTINE 后保存请求带上 zone_type', async () => {
+    const select = await openCreateModal();
+    const dialog = select.closest('.modal');
+    const [codeInput, nameInput] = within(dialog).getAllByRole('textbox');
+    fireEvent.change(codeInput, { target: { value: 'Q1' } });
+    fireEvent.change(nameInput, { target: { value: '隔离区' } });
+    fireEvent.change(select, { target: { value: 'QUARANTINE' } });
+    api.post.mockResolvedValue(okJson({ zone: { zone_id: 1 } }));
+
+    fireEvent.click(screen.getByRole('button', { name: '保存' }));
+
+    await waitFor(() => expect(api.post).toHaveBeenCalledTimes(1));
+    expect(api.post.mock.calls[0][0]).toBe('/admin/zones');
+    expect(api.post.mock.calls[0][1]).toMatchObject({
+      warehouse_id: 1,
+      zone_code: 'Q1',
+      zone_name: '隔离区',
+      zone_type: 'QUARANTINE',
+    });
+
+    // The success path closes the modal and reloads the list; let both settle.
+    await waitFor(() => expect(screen.queryByRole('combobox')).toBeNull());
+    await act(async () => {
+      await Promise.resolve();
+    });
+  });
+});

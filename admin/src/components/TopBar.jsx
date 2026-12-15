@@ -1,8 +1,10 @@
 import { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { useAuth } from '../auth.jsx';
 import { useWarehouse } from '../warehouse.jsx';
 import { api } from '../api.js';
+import { changeLocale, SUPPORTED_LOCALES } from '../i18n/index.js';
 
 const SEARCH_DEBOUNCE_MS = 250;
 
@@ -31,6 +33,7 @@ function resultRoute(r) {
 }
 
 export default function TopBar({ forced = false }) {
+  const { t, i18n } = useTranslation();
   const { user, logout } = useAuth();
   const { warehouses, warehouseId, warehouse, setWarehouseId } = useWarehouse();
   const navigate = useNavigate();
@@ -42,6 +45,7 @@ export default function TopBar({ forced = false }) {
   const [searchLoading, setSearchLoading] = useState(false);
   const [searchHighlight, setSearchHighlight] = useState(-1);
   const [serverVersion, setServerVersion] = useState(null);
+  const [showLangPicker, setShowLangPicker] = useState(false);
   const menuRef = useRef(null);
   const whRef = useRef(null);
   const searchRef = useRef(null);
@@ -210,7 +214,7 @@ export default function TopBar({ forced = false }) {
       {!forced && <div className="topbar-search" ref={searchRef} style={{ position: 'relative' }}>
         <input
           type="text"
-          placeholder="Search items, bins, orders..."
+          placeholder={t('topbar.searchPlaceholder')}
           value={searchQuery}
           onChange={(e) => { setSearchQuery(e.target.value); setSearchOpen(true); }}
           onFocus={() => { if (searchQuery.trim().length >= 2) setSearchOpen(true); }}
@@ -246,6 +250,45 @@ export default function TopBar({ forced = false }) {
           </div>
         )}
       </div>}
+      <div className="topbar-breadcrumb" style={{ position: 'relative' }}>
+        <button
+          type="button"
+          className="topbar-wh-picker"
+          aria-label={t('topbar.language')}
+          aria-haspopup="menu"
+          aria-expanded={showLangPicker}
+          onClick={() => setShowLangPicker((open) => !open)}
+          style={{
+            background: 'transparent',
+            border: 'none',
+            color: 'inherit',
+            font: 'inherit',
+            fontSize: 15,
+          }}
+        >
+          中 / EN
+          <svg width="10" height="10" viewBox="0 0 10 10" style={{ marginLeft: 4, opacity: 0.5 }}>
+            <path d="M2 4 L5 7 L8 4" stroke="currentColor" strokeWidth="1.2" fill="none" strokeLinecap="round"/>
+          </svg>
+        </button>
+        {showLangPicker && (
+          <div className="topbar-wh-dropdown" role="menu" style={{ minWidth: 140 }}>
+            {SUPPORTED_LOCALES.map((lng) => (
+              <div
+                key={lng}
+                role="menuitem"
+                className={`topbar-wh-option${i18n.language === lng ? ' active' : ''}`}
+                onClick={async () => {
+                  await changeLocale(lng);
+                  setShowLangPicker(false);
+                }}
+              >
+                <span className="topbar-wh-name">{t(`language.${lng}`)}</span>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
       <div className="topbar-user" ref={menuRef} style={{ position: 'relative' }}>
         <div className="topbar-avatar" onClick={() => setShowMenu(!showMenu)} title={user?.full_name || user?.username}>
           {initials}

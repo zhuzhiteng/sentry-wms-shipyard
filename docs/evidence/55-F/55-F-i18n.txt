@@ -1,0 +1,54 @@
+# B55 语言包计数与新增文案（中英对称校验）
+# 命令：node -e 展开 zh-CN.json / en.json 叶子 key，取集合差
+
+zh 2742 en 2742 zhOnly 0 enOnly 0
+基线 2,713 → 本批 2,742（+29：16 个正文/弹窗 key + 5 个表头 + 8 个错误 key），中英集合差 0。
+
+=== 新增正文文案（zh-CN / en）===
+action           zh: 退回入库
+                 en: Return to stock
+title            zh: 退回入库
+                 en: Return to stock
+note             zh: 退回只把这一票货放回库存，出库单与装车记录保持不变。
+                 en: Returning puts this one ticket back into stock; the outbound order and its loading record stay as they are.
+noTickets        zh: 该单没有可退回的票货 → 刷新后查看单据状态。
+                 en: No ticket on this order can be returned → refresh to check the order status.
+reasonRequired   zh: 请填写退回原因 → 补全后再提交。
+                 en: A return reason is required → fill it in before submitting.
+reasonTooLong    zh: 退回原因不能超过 500 个字符 → 删减后重试。
+                 en: The return reason cannot exceed 500 characters → shorten it and try again.
+ticketRequired   zh: 请选择要退回的票货 → 选择后再提交。
+                 en: Choose the ticket to return → select one before submitting.
+submit           zh: 确认退回
+                 en: Confirm return
+submitting       zh: 退回中…
+                 en: Returning…
+success          zh: 票货已退回入库。
+                 en: The ticket is back in stock.
+returned         zh: 已退回
+                 en: Returned
+recordsTitle     zh: 退回记录
+                 en: Returns
+
+=== 8 个错误文案（zh / en）===
+notLoaded        zh: 该单据当前不是已装车 → 刷新后查看单据状态。
+                 en: This order is not loaded right now → refresh to check its status.
+alreadyReturned  zh: 该票货已经退回入库 → 刷新后查看单据状态。
+                 en: This ticket is already back in stock → refresh to check the order status.
+ticketState      zh: 该票货当前状态不允许退回 → 刷新后查看票货状态。
+                 en: The ticket status does not allow a return → refresh to check the ticket.
+orderNotFound    zh: 出库单不存在 → 刷新后重试。
+                 en: The outbound order does not exist → refresh and try again.
+ticketNotFound   zh: 该票货不属于这张出库单 → 刷新后重新选择。
+                 en: This ticket does not belong to the order → refresh and choose again.
+forbidden        zh: 当前账号没有退回入库的权限 → 联系管理员开通权限。
+                 en: Your account may not return to stock → ask an administrator for access.
+invalid          zh: 提交内容不符合要求 → 检查票货与原因后重试。
+                 en: The request was rejected → check the ticket and reason, then try again.
+generic          zh: 退回入库失败 → 稍后重试。
+                 en: Returning to stock failed → try again.
+
+=== 文案纪律自检 ===
+- 全部新增文案均在 shipyardOutbound.return.*，术语守卫（禁用词/旧叫法）通过；
+- 无一句承诺「退回后可重新出库」（D-33 允许，但按钮只陈述事实）；
+- 8 条错误文案全部带 '→'，满足 shipyard-terminology.test.jsx:77。

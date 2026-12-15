@@ -1,0 +1,1873 @@
+B39 代码差异（改前 HEAD = 1465d3b）
+
+git diff --stat -- api db:
+ api/constants.py                              |   1 +
+ api/schemas/shipyard.py                       |  19 +
+ api/services/shipyard/errors.py               |   5 +
+ api/services/shipyard/manifest_service.py     |  10 +-
+ api/services/shipyard/receipt_service.py      | 107 +++-
+ api/services/shipyard/report_service.py       |  17 +-
+ api/services/shipyard/ticket_split_service.py | 484 ++++++++++++++++
+ api/tests/shipyard/test_ticket_split.py       | 758 ++++++++++++++++++++++++++
+ api/tests/test_097_ticket_split_migration.py  | 145 +++++
+ db/migrations/097_shipyard_ticket_splits.sql  |  64 +++
+ db/schema.sql                                 |  31 +-
+ 11 files changed, 1606 insertions(+), 35 deletions(-)
+
+diff --git a/api/constants.py b/api/constants.py
+index d63febc..7265901 100644
+--- a/api/constants.py
++++ b/api/constants.py
+@@ -424,6 +424,7 @@ ACTION_SHIPYARD_INBOUND_MANIFEST_PARSED = "SHIPYARD_INBOUND_MANIFEST_PARSED"
+ ACTION_SHIPYARD_INBOUND_MANIFEST_CONFIRMED = "SHIPYARD_INBOUND_MANIFEST_CONFIRMED"
+ ACTION_SHIPYARD_INBOUND_MANIFEST_VOIDED = "SHIPYARD_INBOUND_MANIFEST_VOIDED"
+ ACTION_SHIPYARD_TICKET_RECEIVED = "SHIPYARD_TICKET_RECEIVED"
++ACTION_SHIPYARD_TICKET_SPLIT = "SHIPYARD_TICKET_SPLIT"
+ ACTION_SHIPYARD_SHORTAGE_UPDATED = "SHIPYARD_SHORTAGE_UPDATED"
+ ACTION_SHIPYARD_OUTBOUND_MANIFEST_PARSED = "SHIPYARD_OUTBOUND_MANIFEST_PARSED"
+ ACTION_SHIPYARD_OUTBOUND_MANIFEST_MANUAL = "SHIPYARD_OUTBOUND_MANIFEST_MANUAL"
+diff --git a/api/schemas/shipyard.py b/api/schemas/shipyard.py
+index 49e23c1..8ce9efa 100644
+--- a/api/schemas/shipyard.py
++++ b/api/schemas/shipyard.py
+@@ -158,6 +158,24 @@ class ReceiptPalletRequest(BaseModel):
+         return _strip_required_text(value)
+ 
+ 
++class ReceiptSplitRequest(BaseModel):
++    """One group of pallets that does not fit the source ticket's bin (D-25)."""
++
++    bin_id: int = Field(..., gt=0)
++    tag_suffixes: list[str] = Field(..., min_length=1, max_length=100)
++    reason: str = Field(..., min_length=1, max_length=500)
++
++    @field_validator("tag_suffixes")
++    @classmethod
++    def strip_tag_suffixes(cls, value: list[str]) -> list[str]:
++        return [_strip_required_text(item) for item in value]
++
++    @field_validator("reason")
++    @classmethod
++    def strip_split_reason(cls, value: str) -> str:
++        return _strip_required_text(value)
++
++
+ class ReceiveTicketRequest(BaseModel):
+     idempotency_key: str = Field(..., min_length=8, max_length=128)
+     received_quantity: Decimal = Field(
+@@ -169,6 +187,7 @@ class ReceiveTicketRequest(BaseModel):
+     difference_reason: str | None = Field(None, max_length=500)
+     client_device_id: str | None = Field(None, max_length=128)
+     pallets: list[ReceiptPalletRequest] = Field(..., min_length=1, max_length=100)
++    splits: list[ReceiptSplitRequest] | None = Field(None, max_length=5)
+     group_photo_id: UUID | None = None
+     area_photo_id: UUID | None = None
+     difference_photo_id: UUID | None = None
+diff --git a/api/services/shipyard/errors.py b/api/services/shipyard/errors.py
+index 12363be..ea282ea 100644
+--- a/api/services/shipyard/errors.py
++++ b/api/services/shipyard/errors.py
+@@ -73,6 +73,11 @@ class TicketStateError(ShipyardStateError):
+     code = "ticket_state_conflict"
+ 
+ 
++class TicketSplitEmptySourceError(ShipyardServiceError):
++    code = "ticket_split_would_empty_source"
++    status_code = 422
++
++
+ class PalletValidationError(ShipyardServiceError):
+     code = "pallet_validation_failed"
+     status_code = 422
+diff --git a/api/services/shipyard/manifest_service.py b/api/services/shipyard/manifest_service.py
+index 9c2b0b9..868b1b1 100644
+--- a/api/services/shipyard/manifest_service.py
++++ b/api/services/shipyard/manifest_service.py
+@@ -336,7 +336,7 @@ def get_manifest_payload(db, manifest_id: str) -> dict[str, Any]:
+                    t.declared_quantity, t.received_quantity,
+                    t.on_hand_quantity, t.assigned_bin_id,
+                    t.location_path_snapshot, t.stock_lot_number, t.status
+-                   , t.shortage_status,
++                   , t.shortage_status, t.part_index, t.split_from_ticket_id,
+                    (
+                        SELECT COUNT(*)
+                          FROM shipyard_pallet_units p
+@@ -346,7 +346,7 @@ def get_manifest_payload(db, manifest_id: str) -> dict[str, Any]:
+               JOIN shipyard_inbound_lines l
+                 ON l.line_id = t.inbound_line_id
+              WHERE l.manifest_id = :manifest_id
+-             ORDER BY t.created_at, t.ticket_no
++             ORDER BY t.created_at, t.part_index, t.ticket_no
+             """
+         ),
+         {"manifest_id": manifest_id},
+@@ -367,6 +367,12 @@ def get_manifest_payload(db, manifest_id: str) -> dict[str, Any]:
+             "stock_lot_number": ticket.stock_lot_number,
+             "status": ticket.status,
+             "shortage_status": ticket.shortage_status,
++            "part_index": ticket.part_index,
++            "split_from_ticket_id": (
++                str(ticket.split_from_ticket_id)
++                if ticket.split_from_ticket_id
++                else None
++            ),
+             "pallet_count": ticket.pallet_count,
+         }
+         for ticket in tickets
+diff --git a/api/services/shipyard/receipt_service.py b/api/services/shipyard/receipt_service.py
+index c55dde1..0526a1a 100644
+--- a/api/services/shipyard/receipt_service.py
++++ b/api/services/shipyard/receipt_service.py
+@@ -60,6 +60,11 @@ from services.shipyard.label_recognition_service import (
+     save_label_recognition,
+ )
+ from services.shipyard.manifest_service import get_manifest_payload
++from services.shipyard.ticket_split_service import (
++    apply_ticket_splits,
++    plan_ticket_splits,
++    splits_for_receipt,
++)
+ from utils.uploads import MAX_UPLOAD_BYTES
+ 
+ ALLOWED_PHOTO_KINDS = {
+@@ -115,7 +120,7 @@ def _ticket_context(db, ticket_id: str, *, for_update: bool = False):
+     # a bound parameter and never reaches this string.
+     lock_clause = "FOR UPDATE OF t" if for_update else ""
+     query = f"""
+-        SELECT t.ticket_id, t.ticket_no, t.inbound_line_id,
++        SELECT t.ticket_id, t.ticket_no, t.inbound_line_id, t.item_id,
+                t.declared_quantity, t.received_quantity,
+                t.on_hand_quantity, t.expected_pallet_count,
+                t.assigned_bin_id, t.location_path_snapshot,
+@@ -123,6 +128,7 @@ def _ticket_context(db, ticket_id: str, *, for_update: bool = False):
+                t.shortage_note,
+                l.line_id, l.source_row_no, l.ship_no,
+                l.engineering_no, l.production_drawing_no,
++               l.declared_quantity AS line_declared_quantity,
+                l.drawing_name, l.manufacturer_name, l.material_code, l.item_name,
+                l.item_spec, l.unit, l.project_binding_id,
+                m.manifest_id, m.manifest_no, m.warehouse_id,
+@@ -816,6 +822,29 @@ def _shortage_status_after_receipt(
+     return SHIPYARD_SHORTAGE_PENDING_REPORT
+ 
+ 
++def _line_status(db, line_id: str) -> str:
++    """Line status aggregated over every ticket of the line (D-25 splits)."""
++
++    totals = db.execute(
++        text(
++            """
++            SELECT COALESCE(SUM(t.declared_quantity), 0) AS declared_quantity,
++                   COALESCE(SUM(t.received_quantity), 0) AS received_quantity
++              FROM shipyard_cargo_tickets t
++             WHERE t.inbound_line_id = :line_id
++            """
++        ),
++        {"line_id": line_id},
++    ).fetchone()
++    declared = Decimal(totals.declared_quantity)
++    received = Decimal(totals.received_quantity)
++    if declared > 0 and received >= declared:
++        return SHIPYARD_LINE_RECEIVED
++    if received > 0:
++        return SHIPYARD_LINE_PARTIAL
++    return SHIPYARD_LINE_PENDING
++
++
+ def _refresh_manifest_status(db, manifest_id: str) -> str:
+     rows = db.execute(
+         text(
+@@ -1105,6 +1134,7 @@ def _receipt_summary(db, receipt_id: str) -> dict[str, Any]:
+             }
+             for photo in evidence
+         ],
++        "splits": splits_for_receipt(db, receipt),
+         "manifest": {
+             "manifest_id": str(receipt.manifest_id),
+             "status": manifest_payload["manifest"]["status"],
+@@ -1309,6 +1339,18 @@ def confirm_ticket_receipt(
+         effective_scans,
+         received_by,
+     )
++    split_groups = plan_ticket_splits(
++        db,
++        context=context,
++        splits=validated.splits,
++        suffixes=suffixes,
++        received_quantity=validated.received_quantity,
++    )
++    split_received = sum(
++        (group["received"] for group in split_groups), Decimal(0)
++    )
++    receipt_quantity = validated.received_quantity - split_received
++    receipt_balance_after = new_on_hand - split_received
+ 
+     receipt = db.execute(
+         text(
+@@ -1332,8 +1374,8 @@ def confirm_ticket_receipt(
+             "ticket_id": ticket_id,
+             "idempotency_key": validated.idempotency_key,
+             "previous_received_quantity": context.received_quantity,
+-            "received_quantity": validated.received_quantity,
+-            "balance_after": new_on_hand,
++            "received_quantity": receipt_quantity,
++            "balance_after": receipt_balance_after,
+             "resulting_ticket_status": ticket_status,
+             "bin_id": context.assigned_bin_id,
+             "location_path_snapshot": context.location_path_snapshot,
+@@ -1373,13 +1415,18 @@ def confirm_ticket_receipt(
+             "shortage_status": shortage_status,
+         },
+     )
+-    line_status = (
+-        SHIPYARD_LINE_RECEIVED
+-        if new_received >= context.declared_quantity
+-        else SHIPYARD_LINE_PARTIAL
+-        if new_received > 0
+-        else SHIPYARD_LINE_PENDING
++    applied_splits = apply_ticket_splits(
++        db,
++        context=context,
++        groups=split_groups,
++        pallet_ids_by_suffix=dict(zip(suffixes, pallet_ids)),
++        received_by=received_by,
++        source_declared=context.declared_quantity,
++        source_received=new_received,
++        source_on_hand=new_on_hand,
++        device_id=validated.client_device_id,
+     )
++    line_status = _line_status(db, context.line_id)
+     db.execute(
+         text(
+             """
+@@ -1408,14 +1455,36 @@ def confirm_ticket_receipt(
+             "ticket_id": ticket_id,
+             "source_type": SHIPYARD_LEDGER_RECEIPT,
+             "source_id": receipt_id,
+-            "quantity_delta": validated.received_quantity,
+-            "balance_after": new_on_hand,
++            "quantity_delta": receipt_quantity,
++            "balance_after": receipt_balance_after,
+             "warehouse_id": context.warehouse_id,
+             "bin_id": context.assigned_bin_id,
+             "location_path_snapshot": context.location_path_snapshot,
+             "actor": received_by,
+         },
+     )
++    receipt_details = {
++        "ticket_id": ticket_id,
++        "ticket_no": context.ticket_no,
++        "manifest_id": str(context.manifest_id),
++        "receipt_id": str(receipt_id),
++        "received_quantity": _decimal_text(validated.received_quantity),
++        "cumulative_received_quantity": _decimal_text(new_received),
++        "short_quantity": _decimal_text(
++            max(context.declared_quantity - new_received, Decimal(0))
++        ),
++        "tag_suffixes": suffixes,
++        "ticket_status": ticket_status,
++        "manifest_status": manifest_status,
++        "location_path_snapshot": context.location_path_snapshot,
++    }
++    if applied_splits:
++        # D-25: this receipt was split; the source kept only part of it.
++        receipt_details["booked_quantity"] = _decimal_text(receipt_quantity)
++        receipt_details["split_quantity"] = _decimal_text(split_received)
++        receipt_details["split_ticket_ids"] = [
++            split["new_ticket_id"] for split in applied_splits
++        ]
+     write_audit_log(
+         db,
+         action_type=ACTION_SHIPYARD_TICKET_RECEIVED,
+@@ -1424,21 +1493,7 @@ def confirm_ticket_receipt(
+         user_id=received_by,
+         warehouse_id=context.warehouse_id,
+         device_id=validated.client_device_id,
+-        details={
+-            "ticket_id": ticket_id,
+-            "ticket_no": context.ticket_no,
+-            "manifest_id": str(context.manifest_id),
+-            "receipt_id": str(receipt_id),
+-            "received_quantity": _decimal_text(validated.received_quantity),
+-            "cumulative_received_quantity": _decimal_text(new_received),
+-            "short_quantity": _decimal_text(
+-                max(context.declared_quantity - new_received, Decimal(0))
+-            ),
+-            "tag_suffixes": suffixes,
+-            "ticket_status": ticket_status,
+-            "manifest_status": manifest_status,
+-            "location_path_snapshot": context.location_path_snapshot,
+-        },
++        details=receipt_details,
+     )
+     db.commit()
+     return _receipt_summary(db, str(receipt_id))
+diff --git a/api/services/shipyard/report_service.py b/api/services/shipyard/report_service.py
+index 7037d45..0a9b96a 100644
+--- a/api/services/shipyard/report_service.py
++++ b/api/services/shipyard/report_service.py
+@@ -7,6 +7,8 @@ untouched. No money columns exist on purpose (D-22).
+ 
+ Calibers worth remembering:
+ - "待收货" is a ticket in ``EXPECTED``/``PARTIAL`` with ``received < declared``.
++- "未到货" rows are aggregated per inbound line (B39): one line may own several
++  tickets after a split, and the row must not repeat or double count them.
+ - "缺件" is a shortage state that is still open: ``PENDING_REPORT``, ``REPORTED``,
+   ``IN_TRANSIT`` or ``PARTIAL_REPLENISHMENT`` (``NONE``/``REPLENISHED`` closed).
+ - "按船号库存" only lists ships that still hold stock (``on_hand_quantity > 0``);
+@@ -140,8 +142,7 @@ def undelivered_report(
+     """
+     filters = f"""
+         {_TICKET_SCOPE}
+-          AND t.status IN ({_in_clause(PENDING_TICKET_STATUSES)})
+-          AND t.received_quantity < t.declared_quantity
++          AND t.status <> 'CANCELLED'
+     """
+     totals = db.execute(
+         text(
+@@ -166,12 +167,16 @@ def undelivered_report(
+     rows = db.execute(
+         text(
+             f"""
+-            SELECT m.manifest_no, l.delivery_note_no, l.manufacturer_name,
+-                   l.ship_no, l.engineering_no, l.material_code,
+-                   l.item_name, l.unit, t.declared_quantity,
+-                   t.received_quantity, {pending} AS pending_quantity,
++            SELECT l.source_row_no, m.manifest_no, l.delivery_note_no,
++                   l.manufacturer_name, l.ship_no, l.engineering_no,
++                   l.material_code, l.item_name, l.unit,
++                   SUM(t.declared_quantity) AS declared_quantity,
++                   SUM(t.received_quantity) AS received_quantity,
++                   SUM({pending}) AS pending_quantity,
+                    m.expected_arrival_date, {overdue} AS overdue_days
+             {filters}
++             GROUP BY l.line_id, m.manifest_id
++            HAVING SUM(t.declared_quantity - t.received_quantity) > 0
+              ORDER BY overdue_days DESC NULLS LAST,
+                       m.expected_arrival_date NULLS LAST,
+                       m.manifest_no, l.ship_no, l.source_row_no
+diff --git a/api/services/shipyard/ticket_split_service.py b/api/services/shipyard/ticket_split_service.py
+new file mode 100644
+index 0000000..2f53abe
+--- /dev/null
++++ b/api/services/shipyard/ticket_split_service.py
+@@ -0,0 +1,484 @@
++"""Ticket splits (D-25): one inbound line may own several cargo tickets.
++
++When a receipt does not fit the source ticket's bin, the pallets that go
++elsewhere become a *new* ticket on the same inbound line, with its own bin,
++new ticket number, new stock lot and ``part_index``. The source ticket keeps
++only what stays behind, so that
++
++    SUM(declared_quantity) over the line's tickets == the line's plan
++
++holds before and after every split. ``shipyard_ticket_splits`` records the
++source ticket, the new ticket, the moved quantity, the pallet count, the
++source balance after the split, the reason and the operator.
++
++Quantity rule (task book item 4): a pallet's planned share is the line plan
++divided by the ticket's pallet count, evenly; the last pallet takes the
++rounding remainder so the shares add up to the plan exactly. A split pallet
++is treated as fully received, so the moved quantity is both its declared and
++its received quantity; the source keeps the rest of this receipt.
++
++The split itself writes no stock ledger row (D-25 / task book item 8): the
++receipt books the stock, the split only moves it between tickets.
++"""
++
++from __future__ import annotations
++
++import uuid
++from datetime import UTC, datetime
++from decimal import ROUND_DOWN, Decimal
++from typing import Any
++
++from sqlalchemy import text
++
++from constants import (
++    ACTION_SHIPYARD_TICKET_SPLIT,
++    SHIPYARD_SHORTAGE_NONE,
++    SHIPYARD_TICKET_IN_STOCK,
++    SHIPYARD_TICKET_PARTIAL,
++)
++from services.audit_service import write_audit_log
++from services.shipyard.errors import (
++    BinInactiveError,
++    PalletValidationError,
++    ShipyardValidationError,
++    TicketSplitEmptySourceError,
++)
++
++_QUANTUM = Decimal("0.001")
++
++_BIN_SELECT = """
++SELECT b.bin_id, b.bin_code, b.warehouse_id,
++       COALESCE(b.is_active, TRUE) AS is_active,
++       z.zone_id, z.zone_code, z.zone_name
++  FROM bins b
++  JOIN zones z ON z.zone_id = b.zone_id
++ WHERE b.bin_id = ANY(CAST(:bin_ids AS int[]))
++"""
++
++
++def _decimal_text(value: Any) -> str:
++    if value is None:
++        return "0.000"
++    return f"{Decimal(str(value)):.3f}"
++
++
++def _iso(value) -> str | None:
++    return value.isoformat() if value is not None else None
++
++
++def _location_path(zone_code: Any, bin_code: Any) -> str:
++    parts = [str(value).strip() for value in (zone_code, bin_code) if value]
++    return " / ".join(dict.fromkeys(parts))
++
++
++def _suffix_index(suffix: str) -> int:
++    _, _, tail = suffix.partition("-")
++    return int(tail)
++
++
++def _pallet_shares(total: Decimal, pallet_count: int) -> list[Decimal]:
++    """Split a plan evenly, the last pallet absorbing the rounding remainder."""
++
++    base = (total / Decimal(pallet_count)).quantize(_QUANTUM, rounding=ROUND_DOWN)
++    if base <= 0:
++        raise PalletValidationError(
++            "票货计划量不足以按托盘均分，不能拆票",
++            {
++                "declared_quantity": _decimal_text(total),
++                "pallet_count": pallet_count,
++            },
++        )
++    shares = [base] * pallet_count
++    shares[-1] = total - base * (pallet_count - 1)
++    return shares
++
++
++def _observed_pallet_count(db, context, suffixes) -> int:
++    """Pallet count of the line: declared count first, observed suffixes else."""
++
++    rows = db.execute(
++        text(
++            """
++            SELECT p.tag_suffix
++              FROM shipyard_pallet_units p
++              JOIN shipyard_cargo_tickets t ON t.ticket_id = p.ticket_id
++             WHERE t.inbound_line_id = :line_id
++               AND p.tag_suffix IS NOT NULL
++            """
++        ),
++        {"line_id": str(context.line_id)},
++    ).scalars().all()
++    observed = [suffix for suffix in rows if suffix]
++    observed.extend(suffix for suffix in suffixes if suffix)
++    highest = max((_suffix_index(suffix) for suffix in observed), default=1)
++    declared = context.expected_pallet_count or 0
++    return max(int(declared), highest, 1)
++
++
++def plan_ticket_splits(
++    db,
++    *,
++    context,
++    splits,
++    suffixes,
++    received_quantity: Decimal,
++) -> list[dict[str, Any]]:
++    """Validate ``splits`` and compute what each group takes off the ticket.
++
++    Runs before anything is written, so a bad request changes nothing.
++    """
++
++    if not splits:
++        return []
++
++    submitted = [suffix for suffix in suffixes if suffix]
++    seen: dict[str, str] = {}
++    groups: list[dict[str, Any]] = []
++    for index, request in enumerate(splits):
++        group_suffixes: list[str] = []
++        for raw in request.tag_suffixes:
++            suffix = (raw or "").strip()
++            if suffix not in submitted:
++                raise PalletValidationError(
++                    "拆票托盘必须是本次提交的托盘",
++                    {"bin_id": request.bin_id, "tag_suffix": suffix},
++                )
++            if suffix in seen:
++                raise PalletValidationError(
++                    "同一托盘不能同时拆到两个库位",
++                    {
++                        "tag_suffix": suffix,
++                        "first_bin_id": seen[suffix],
++                        "second_bin_id": request.bin_id,
++                    },
++                )
++            seen[suffix] = request.bin_id
++            group_suffixes.append(suffix)
++        groups.append(
++            {
++                "index": index,
++                "bin_id": request.bin_id,
++                "suffixes": group_suffixes,
++                "reason": request.reason,
++            }
++        )
++
++    bins = {
++        row.bin_id: row
++        for row in db.execute(
++            text(_BIN_SELECT),
++            {"bin_ids": [group["bin_id"] for group in groups]},
++        ).fetchall()
++    }
++    for group in groups:
++        row = bins.get(group["bin_id"])
++        if row is None or row.warehouse_id != context.warehouse_id:
++            raise ShipyardValidationError(
++                "拆票目标库位不存在或不属于当前仓库",
++                {
++                    "bin_id": group["bin_id"],
++                    "warehouse_id": context.warehouse_id,
++                },
++            )
++        if not row.is_active:
++            raise BinInactiveError(
++                "拆票目标库位已停用",
++                {"bin_id": row.bin_id, "bin_code": row.bin_code},
++            )
++        group["bin_code"] = row.bin_code
++        group["location_path"] = _location_path(row.zone_code, row.bin_code)
++
++    pallet_count = _observed_pallet_count(db, context, suffixes)
++    shares = _pallet_shares(Decimal(context.line_declared_quantity), pallet_count)
++    for group in groups:
++        group["declared"] = sum(
++            (shares[_suffix_index(suffix) - 1] for suffix in group["suffixes"]),
++            Decimal(0),
++        )
++        group["received"] = group["declared"]
++        group["pallet_count"] = len(group["suffixes"])
++
++    split_declared = sum((group["declared"] for group in groups), Decimal(0))
++    split_received = sum((group["received"] for group in groups), Decimal(0))
++    remaining_declared = Decimal(context.declared_quantity) - split_declared
++    if remaining_declared <= 0:
++        raise TicketSplitEmptySourceError(
++            "拆票后原票计划量必须大于 0，不允许把原票拆空",
++            {
++                "ticket_id": str(context.ticket_id),
++                "reason": "DECLARED",
++                "declared_quantity": _decimal_text(context.declared_quantity),
++                "split_quantity": _decimal_text(split_declared),
++            },
++        )
++    remaining_received = Decimal(received_quantity) - split_received
++    if remaining_received <= 0:
++        raise TicketSplitEmptySourceError(
++            "本次实收全部被拆走，原票必须保留本次收货数量",
++            {
++                "ticket_id": str(context.ticket_id),
++                "reason": "RECEIVED",
++                "received_quantity": _decimal_text(received_quantity),
++                "split_quantity": _decimal_text(split_received),
++            },
++        )
++    return groups
++
++
++def apply_ticket_splits(
++    db,
++    *,
++    context,
++    groups,
++    pallet_ids_by_suffix: dict[str, Any],
++    received_by: str,
++    source_declared: Decimal,
++    source_received: Decimal,
++    source_on_hand: Decimal,
++    device_id: str | None = None,
++) -> list[dict[str, Any]]:
++    """Create the split tickets, move their pallets and shrink the source.
++
++    ``source_*`` are the source ticket's quantities *after* this receipt has
++    been booked; every group takes its share off them.
++    """
++
++    if not groups:
++        return []
++
++    # Serialise the part_index allocation of one inbound line.
++    db.execute(
++        text("SELECT pg_advisory_xact_lock(hashtextextended(:key, 0))"),
++        {"key": f"ticket-split:{context.line_id}"},
++    )
++    next_part = db.execute(
++        text(
++            """
++            SELECT COALESCE(MAX(part_index), 0) + 1
++              FROM shipyard_cargo_tickets
++             WHERE inbound_line_id = :line_id
++            """
++        ),
++        {"line_id": str(context.line_id)},
++    ).scalar_one()
++
++    declared = Decimal(source_declared)
++    received = Decimal(source_received)
++    on_hand = Decimal(source_on_hand)
++    applied: list[dict[str, Any]] = []
++    for offset, group in enumerate(groups):
++        quantity = group["received"]
++        declared -= group["declared"]
++        received -= quantity
++        on_hand -= quantity
++        if declared <= 0:
++            raise TicketSplitEmptySourceError(
++                "拆票后原票计划量必须大于 0，不允许把原票拆空",
++                {"ticket_id": str(context.ticket_id), "reason": "DECLARED"},
++            )
++        suffix = uuid.uuid4().hex[:12].upper()
++        ticket_no = f"SY-{datetime.now(UTC):%Y%m%d}-{suffix}"
++        status = (
++            SHIPYARD_TICKET_IN_STOCK
++            if quantity >= group["declared"]
++            else SHIPYARD_TICKET_PARTIAL
++        )
++        new_ticket = db.execute(
++            text(
++                """
++                INSERT INTO shipyard_cargo_tickets
++                    (ticket_no, inbound_line_id, item_id,
++                     declared_quantity, received_quantity, on_hand_quantity,
++                     expected_pallet_count, assigned_bin_id,
++                     location_path_snapshot,
++                     stock_lot_number, status, shortage_status,
++                     part_index, split_from_ticket_id, created_by)
++                VALUES
++                    (:ticket_no, :inbound_line_id, :item_id,
++                     :declared_quantity, :received_quantity, :on_hand_quantity,
++                     :expected_pallet_count, :assigned_bin_id,
++                     :location_path_snapshot,
++                     :stock_lot_number, :status, :shortage_status,
++                     :part_index, :split_from_ticket_id, :created_by)
++                RETURNING ticket_id, ticket_no, part_index
++                """
++            ),
++            {
++                "ticket_no": ticket_no,
++                "inbound_line_id": str(context.inbound_line_id),
++                "item_id": getattr(context, "item_id", None),
++                "declared_quantity": group["declared"],
++                "received_quantity": quantity,
++                "on_hand_quantity": quantity,
++                "expected_pallet_count": group["pallet_count"],
++                "assigned_bin_id": group["bin_id"],
++                "location_path_snapshot": group["location_path"],
++                "stock_lot_number": str(uuid.uuid4()),
++                "status": status,
++                "shortage_status": SHIPYARD_SHORTAGE_NONE,
++                "part_index": next_part + offset,
++                "split_from_ticket_id": str(context.ticket_id),
++                "created_by": received_by,
++            },
++        ).fetchone()
++        pallet_ids = [
++            pallet_ids_by_suffix[suffix] for suffix in group["suffixes"]
++        ]
++        db.execute(
++            text(
++                """
++                UPDATE shipyard_pallet_units
++                   SET ticket_id = :ticket_id, updated_at = NOW()
++                 WHERE pallet_id = ANY(CAST(:pallet_ids AS uuid[]))
++                """
++            ),
++            {
++                "ticket_id": str(new_ticket.ticket_id),
++                "pallet_ids": [str(pallet_id) for pallet_id in pallet_ids],
++            },
++        )
++        split = db.execute(
++            text(
++                """
++                INSERT INTO shipyard_ticket_splits
++                    (warehouse_id, source_ticket_id, new_ticket_id,
++                     quantity, pallet_count, source_balance_after,
++                     reason, split_by)
++                VALUES
++                    (:warehouse_id, :source_ticket_id, :new_ticket_id,
++                     :quantity, :pallet_count, :source_balance_after,
++                     :reason, :split_by)
++                RETURNING split_id, split_at
++                """
++            ),
++            {
++                "warehouse_id": context.warehouse_id,
++                "source_ticket_id": str(context.ticket_id),
++                "new_ticket_id": str(new_ticket.ticket_id),
++                "quantity": group["declared"],
++                "pallet_count": group["pallet_count"],
++                "source_balance_after": declared,
++                "reason": group["reason"],
++                "split_by": received_by,
++            },
++        ).fetchone()
++        write_audit_log(
++            db,
++            action_type=ACTION_SHIPYARD_TICKET_SPLIT,
++            entity_type="shipyard_cargo_ticket",
++            entity_id=0,
++            user_id=received_by,
++            warehouse_id=context.warehouse_id,
++            device_id=device_id,
++            details={
++                "split_id": str(split.split_id),
++                "source_ticket_id": str(context.ticket_id),
++                "source_ticket_no": context.ticket_no,
++                "new_ticket_id": str(new_ticket.ticket_id),
++                "new_ticket_no": new_ticket.ticket_no,
++                "manifest_id": str(context.manifest_id),
++                "quantity": _decimal_text(group["declared"]),
++                "pallet_count": group["pallet_count"],
++                "tag_suffixes": group["suffixes"],
++                "bin_id": group["bin_id"],
++                "location_path_snapshot": group["location_path"],
++                "source_balance_after": _decimal_text(declared),
++                "reason": group["reason"],
++            },
++        )
++        applied.append(
++            {
++                "split_id": str(split.split_id),
++                "source_ticket_id": str(context.ticket_id),
++                "source_ticket_no": context.ticket_no,
++                "new_ticket_id": str(new_ticket.ticket_id),
++                "new_ticket_no": new_ticket.ticket_no,
++                "part_index": new_ticket.part_index,
++                "quantity": _decimal_text(group["declared"]),
++                "pallet_count": group["pallet_count"],
++                "tag_suffixes": list(group["suffixes"]),
++                "bin_id": group["bin_id"],
++                "bin_code": group["bin_code"],
++                "location_path_snapshot": group["location_path"],
++                "source_balance_after": _decimal_text(declared),
++                "reason": group["reason"],
++                "split_by": received_by,
++                "split_at": _iso(split.split_at),
++            }
++        )
++
++    db.execute(
++        text(
++            """
++            UPDATE shipyard_cargo_tickets
++               SET declared_quantity = :declared_quantity,
++                   received_quantity = :received_quantity,
++                   on_hand_quantity = :on_hand_quantity,
++                   expected_pallet_count = CASE
++                       WHEN expected_pallet_count IS NULL THEN NULL
++                       ELSE GREATEST(expected_pallet_count - :moved_pallets, 1)
++                   END,
++                   updated_at = NOW()
++             WHERE ticket_id = :ticket_id
++            """
++        ),
++        {
++            "ticket_id": str(context.ticket_id),
++            "declared_quantity": declared,
++            "received_quantity": received,
++            "on_hand_quantity": on_hand,
++            "moved_pallets": sum(
++                group["pallet_count"] for group in groups
++            ),
++        },
++    )
++    return applied
++
++
++def splits_for_receipt(db, receipt) -> list[dict[str, Any]]:
++    """Split records written in the same transaction as ``receipt``.
++
++    ``split_at`` and ``received_at`` both default to NOW(), which PostgreSQL
++    freezes per transaction, so the two timestamps identify one receipt even
++    when the source ticket is split again later.
++    """
++
++    rows = db.execute(
++        text(
++            """
++            SELECT s.split_id, s.source_ticket_id, s.new_ticket_id,
++                   s.quantity, s.pallet_count, s.source_balance_after,
++                   s.reason, s.split_by, s.split_at,
++                   t.ticket_no AS new_ticket_no, t.part_index,
++                   b.bin_code, t.location_path_snapshot
++              FROM shipyard_ticket_splits s
++              JOIN shipyard_cargo_tickets t ON t.ticket_id = s.new_ticket_id
++              JOIN bins b ON b.bin_id = t.assigned_bin_id
++             WHERE s.source_ticket_id = :ticket_id
++               AND s.split_at = :split_at
++             ORDER BY s.split_at, t.part_index
++            """
++        ),
++        {
++            "ticket_id": str(receipt.ticket_id),
++            "split_at": receipt.received_at,
++        },
++    ).fetchall()
++    return [
++        {
++            "split_id": str(row.split_id),
++            "source_ticket_id": str(row.source_ticket_id),
++            "new_ticket_id": str(row.new_ticket_id),
++            "new_ticket_no": row.new_ticket_no,
++            "part_index": row.part_index,
++            "quantity": _decimal_text(row.quantity),
++            "pallet_count": int(row.pallet_count),
++            "source_balance_after": _decimal_text(row.source_balance_after),
++            "bin_code": row.bin_code,
++            "location_path_snapshot": row.location_path_snapshot,
++            "reason": row.reason,
++            "split_by": row.split_by,
++            "split_at": _iso(row.split_at),
++        }
++        for row in rows
++    ]
+diff --git a/api/tests/shipyard/test_ticket_split.py b/api/tests/shipyard/test_ticket_split.py
+new file mode 100644
+index 0000000..5e4f675
+--- /dev/null
++++ b/api/tests/shipyard/test_ticket_split.py
+@@ -0,0 +1,758 @@
++"""B39: receiving-time ticket splits (D-25).
++
++One inbound line may own several cargo tickets. A receipt that does not fit
++the source bin splits the pallets that go elsewhere into a new ticket with its
++own bin, and the source keeps only the rest. The line's plan is preserved:
++the tickets' declared quantities always add up to the line's.
++
++Red-first: before 097 the receipt endpoint had no ``splits`` field at all and
++``shipyard_cargo_tickets`` allowed exactly one ticket per line.
++"""
++
++import uuid
++from io import BytesIO
++from types import SimpleNamespace
++
++from db_test_context import get_raw_connection
++
++from constants import SHIPYARD_BINDING_MATCHED
++from models import database as _db
++from shipyard.helpers import (
++    PNG_BYTES,
++    confirm_manifest,
++    create_binding,
++    create_zone_mapping,
++    single_line_manifest_bytes,
++    upload_manifest,
++)
++from services.shipyard import receipt_service
++from services.shipyard.label_ocr import LabelOcrResult
++from services.shipyard.outbound_manifest_service import _allocate_line_tasks
++
++MANUFACTURER = "测试船舶配件有限公司"
++MATERIAL_CODE = "MAT-SPLIT"
++ITEM_NAME = "船用支架"
++ITEM_SPEC = "S-SPLIT"
++
++
++def _sql(query, params=()):
++    connection = get_raw_connection()
++    cursor = connection.cursor()
++    cursor.execute(query, params)
++    rows = cursor.fetchall() if cursor.description else None
++    cursor.close()
++    return rows
++
++
++def _sql_one(query, params=()):
++    rows = _sql(query, params)
++    return rows[0] if rows else None
++
++
++def _confirmed_ticket(
++    client,
++    headers,
++    ship_no,
++    *,
++    quantity=4,
++    pallet_count=2,
++    material_code=MATERIAL_CODE,
++    item_name=ITEM_NAME,
++    item_spec=ITEM_SPEC,
++):
++    create_binding(client, headers, ship_no, drawing="D-001")
++    create_zone_mapping(client, headers, ship_no)
++    preview = upload_manifest(
++        client,
++        headers,
++        single_line_manifest_bytes(
++            ship_no,
++            quantity=quantity,
++            drawing="D-001",
++            material_code=material_code,
++            item_name=item_name,
++            item_spec=item_spec,
++        ),
++        manifest_no=f"IN-SPLIT-{uuid.uuid4().hex[:10]}",
++    )
++    assert preview.status_code == 201, preview.get_json()
++    manifest_id = preview.get_json()["manifest"]["manifest_id"]
++    confirmed = confirm_manifest(client, headers, manifest_id)
++    ticket = confirmed["tickets"][0]
++    # Payload names the tests below read directly.
++    ticket["ship_no"] = ship_no
++    ticket["bin_id"] = ticket["assigned_bin_id"]
++    _sql(
++        "UPDATE shipyard_cargo_tickets SET expected_pallet_count = %s "
++        " WHERE ticket_id = %s",
++        (pallet_count, ticket["ticket_id"]),
++    )
++    return manifest_id, ticket
++
++
++def _labels(ship_no, suffixes, *, quantity):
++    return [
++        LabelOcrResult(
++            provider="baidu",
++            raw_text="",
++            raw_lines=[],
++            fields={
++                "ship_no": ship_no,
++                "engineering_no": ship_no,
++                "production_drawing_no": "D-001",
++                "material_code": MATERIAL_CODE,
++                "item_name": ITEM_NAME,
++                "item_spec": ITEM_SPEC,
++                "batch_no": f"{ship_no}-BATCH-1",
++                "tag_suffix": suffix,
++                "label_quantity": str(quantity),
++            },
++            confidence=0.98,
++        )
++        for suffix in suffixes
++    ]
++
++
++def _recognize(client, headers, ticket_id, monkeypatch, labels):
++    monkeypatch.setattr(
++        receipt_service,
++        "recognize_label_image",
++        lambda _content: labels.pop(0),
++    )
++    evidence = []
++    for index in range(len(labels)):
++        response = client.post(
++            f"/api/shipyard/inbound/tickets/{ticket_id}/label-recognition",
++            data={"file": (BytesIO(PNG_BYTES), f"label-{index}.png")},
++            content_type="multipart/form-data",
++            headers=headers,
++        )
++        assert response.status_code == 201, response.get_json()
++        data = response.get_json()
++        evidence.append(
++            {
++                "tag_suffix": data["recognized"]["tag_suffix"],
++                "label_recognition_id": data["recognition"]["recognition_id"],
++                "photo_id": data["photo"]["photo_id"],
++            }
++        )
++    return evidence
++
++
++def _receipt(client, headers, ticket_id, *, quantity, evidence, key, splits=None):
++    body = {
++        "idempotency_key": key,
++        "received_quantity": quantity,
++        "client_device_id": "WX-TEST",
++        "pallets": evidence,
++    }
++    if splits is not None:
++        body["splits"] = splits
++    return client.post(
++        f"/api/shipyard/inbound/tickets/{ticket_id}/receipts",
++        json=body,
++        headers=headers,
++    )
++
++
++def _free_bin(*, exclude_zone_id=None, exclude_bin_id=None):
++    rows = _sql(
++        """
++        SELECT b.bin_id, b.bin_code, b.zone_id, z.zone_code
++          FROM bins b
++          JOIN zones z ON z.zone_id = b.zone_id
++         WHERE b.warehouse_id = 1
++           AND COALESCE(b.is_active, TRUE)
++           AND (%s IS NULL OR z.zone_id <> %s)
++           AND (%s IS NULL OR b.bin_id <> %s)
++         ORDER BY b.bin_id
++        """,
++        (exclude_zone_id, exclude_zone_id, exclude_bin_id, exclude_bin_id),
++    )
++    assert rows, "seed data must carry at least two bins"
++    return rows[0]
++
++
++def _zone_of_bin(bin_id):
++    return _sql_one("SELECT zone_id FROM bins WHERE bin_id = %s", (bin_id,))[0]
++
++
++def _split(bin_id, suffixes, reason="目标区域放不下"):
++    return {
++        "bin_id": bin_id,
++        "tag_suffixes": list(suffixes),
++        "reason": reason,
++    }
++
++
++def _tickets_of_line(inbound_line_id):
++    return _sql(
++        """
++        SELECT ticket_id, ticket_no, part_index, split_from_ticket_id,
++               declared_quantity, received_quantity, on_hand_quantity,
++               assigned_bin_id, expected_pallet_count, status, shortage_status,
++               stock_lot_number
++          FROM shipyard_cargo_tickets
++         WHERE inbound_line_id = %s
++         ORDER BY part_index
++        """,
++        (inbound_line_id,),
++    )
++
++
++def _ticket_row(ticket_id):
++    return _sql_one(
++        """
++        SELECT declared_quantity, received_quantity, on_hand_quantity,
++               assigned_bin_id, expected_pallet_count, status
++          FROM shipyard_cargo_tickets
++         WHERE ticket_id = %s
++        """,
++        (ticket_id,),
++    )
++
++
++def _split_receipt(client, headers, monkeypatch, *, quantity=4, pallet_count=2):
++    """Ticket with ``quantity`` over ``pallet_count`` pallets, first receipt split."""
++
++    ship_no = f"H{uuid.uuid4().hex[:8].upper()}"
++    manifest_id, ticket = _confirmed_ticket(
++        client,
++        headers,
++        ship_no,
++        quantity=quantity,
++        pallet_count=pallet_count,
++    )
++    suffixes = [f"1-{index}" for index in range(1, pallet_count + 1)]
++    evidence = _recognize(
++        client,
++        headers,
++        ticket["ticket_id"],
++        monkeypatch,
++        _labels(ship_no, suffixes, quantity=quantity),
++    )
++    return manifest_id, ticket, suffixes, evidence
++
++
++def test_split_one_group_creates_ticket_record_and_audit(client, auth_headers, monkeypatch):
++    manifest_id, ticket, suffixes, evidence = _split_receipt(
++        client, auth_headers, monkeypatch
++    )
++    target = _free_bin(exclude_bin_id=ticket["bin_id"])
++    key = f"receipt-split-{uuid.uuid4()}"
++    response = _receipt(
++        client,
++        auth_headers,
++        ticket["ticket_id"],
++        quantity=4,
++        evidence=evidence,
++        key=key,
++        splits=[_split(target[0], ["1-2"], "B 区放不下")],
++    )
++    assert response.status_code == 200, response.get_json()
++    data = response.get_json()
++
++    assert data["receipt"]["received_quantity"] == "2.000"
++    assert data["receipt"]["balance_after"] == "2.000"
++    assert data["ticket"]["declared_quantity"] == "2.000"
++    assert data["ticket"]["status"] == "IN_STOCK"
++    assert data["ticket"]["on_hand_quantity"] == "2.000"
++    assert len(data["splits"]) == 1
++    split = data["splits"][0]
++    assert split["quantity"] == "2.000"
++    assert split["pallet_count"] == 1
++    assert split["source_balance_after"] == "2.000"
++    assert split["bin_code"] == target[1]
++    assert split["part_index"] == 2
++    assert split["reason"] == "B 区放不下"
++
++    source = _ticket_row(ticket["ticket_id"])
++    assert source[0] == 2 and source[1] == 2 and source[2] == 2
++    assert source[4] == 1  # expected_pallet_count follows the moved pallet
++    new = _sql_one(
++        """
++        SELECT declared_quantity, received_quantity, on_hand_quantity,
++               assigned_bin_id, status, stock_lot_number,
++               split_from_ticket_id, expected_pallet_count, part_index, item_id
++          FROM shipyard_cargo_tickets
++         WHERE ticket_id = %s
++        """,
++        (split["new_ticket_id"],),
++    )
++    assert new[0] == 2 and new[1] == 2 and new[2] == 2
++    assert new[3] == target[0]
++    assert new[4] == "IN_STOCK"
++    assert str(new[6]) == ticket["ticket_id"]
++    assert new[7] == 1 and new[8] == 2
++
++    pallets = dict(
++        _sql(
++            "SELECT tag_suffix, ticket_id FROM shipyard_pallet_units "
++            " WHERE ticket_id IN (%s, %s) ORDER BY tag_suffix",
++            (ticket["ticket_id"], split["new_ticket_id"]),
++        )
++    )
++    assert {suffix: str(ticket_id) for suffix, ticket_id in pallets.items()} == {
++        "1-1": ticket["ticket_id"],
++        "1-2": split["new_ticket_id"],
++    }
++
++    stored = _sql_one(
++        """
++        SELECT quantity, pallet_count, source_balance_after, reason, split_by
++          FROM shipyard_ticket_splits WHERE split_id = %s
++        """,
++        (split["split_id"],),
++    )
++    assert stored[0] == 2 and stored[1] == 1 and stored[2] == 2
++    assert stored[3] == "B 区放不下"
++
++    audit = _sql(
++        """
++        SELECT details FROM audit_log
++         WHERE action_type = 'SHIPYARD_TICKET_SPLIT'
++           AND details->>'split_id' = %s
++        """,
++        (split["split_id"],),
++    )
++    assert len(audit) == 1
++    assert audit[0][0]["quantity"] == "2.000"
++    assert audit[0][0]["tag_suffixes"] == ["1-2"]
++
++    ledger = _sql(
++        "SELECT quantity_delta, balance_after FROM shipyard_stock_ledger "
++        " WHERE source_type = 'RECEIPT' AND source_id = %s",
++        (data["receipt"]["receipt_id"],),
++    )
++    assert [tuple(row) for row in ledger] == [(2, 2)]
++
++    line = _sql_one(
++        "SELECT status FROM shipyard_inbound_lines WHERE line_id = "
++        "(SELECT inbound_line_id FROM shipyard_cargo_tickets WHERE ticket_id = %s)",
++        (ticket["ticket_id"],),
++    )
++    assert line[0] == "RECEIVED"
++    manifest = _sql_one(
++        "SELECT status FROM shipyard_inbound_manifests WHERE manifest_id = %s",
++        (manifest_id,),
++    )
++    assert manifest[0] == "CLOSED"
++
++
++def test_split_two_groups_keeps_line_total_and_increments_part_index(
++    client, auth_headers, monkeypatch
++):
++    manifest_id, ticket, suffixes, evidence = _split_receipt(
++        client, auth_headers, monkeypatch, quantity=6, pallet_count=3
++    )
++    first = _free_bin(exclude_bin_id=ticket["bin_id"])
++    second = _free_bin(exclude_bin_id=first[0])
++    response = _receipt(
++        client,
++        auth_headers,
++        ticket["ticket_id"],
++        quantity=6,
++        evidence=evidence,
++        key=f"receipt-split2-{uuid.uuid4()}",
++        splits=[
++            _split(first[0], ["1-2"]),
++            _split(second[0], ["1-3"]),
++        ],
++    )
++    assert response.status_code == 200, response.get_json()
++    data = response.get_json()
++    assert [item["quantity"] for item in data["splits"]] == ["2.000", "2.000"]
++    assert [item["part_index"] for item in data["splits"]] == [2, 3]
++    assert data["ticket"]["declared_quantity"] == "2.000"
++
++    line_id = _sql_one(
++        "SELECT line_id FROM shipyard_inbound_lines WHERE manifest_id = %s",
++        (manifest_id,),
++    )[0]
++    tickets = _tickets_of_line(line_id)
++    assert [row[2] for row in tickets] == [1, 2, 3]
++    assert sum(row[4] for row in tickets) == 6
++    assert sum(row[5] for row in tickets) == 6
++    assert {row[7] for row in tickets} == {
++        ticket["bin_id"],
++        first[0],
++        second[0],
++    }
++    assert len({row[11] for row in tickets}) == 3  # one stock lot per ticket
++
++
++def test_split_last_pallet_takes_the_rounding_remainder(
++    client, auth_headers, monkeypatch
++):
++    manifest_id, ticket, suffixes, evidence = _split_receipt(
++        client, auth_headers, monkeypatch, quantity=5, pallet_count=3
++    )
++    target = _free_bin(exclude_bin_id=ticket["bin_id"])
++    response = _receipt(
++        client,
++        auth_headers,
++        ticket["ticket_id"],
++        quantity=5,
++        evidence=evidence,
++        key=f"receipt-split-round-{uuid.uuid4()}",
++        splits=[_split(target[0], ["1-3"])],
++    )
++    assert response.status_code == 200, response.get_json()
++    data = response.get_json()
++    # 5 / 3 -> 1.666 + 1.666 + 1.668, the remainder belongs to the last pallet.
++    assert data["splits"][0]["quantity"] == "1.668"
++    assert data["splits"][0]["source_balance_after"] == "3.332"
++    line_id = _sql_one(
++        "SELECT line_id FROM shipyard_inbound_lines WHERE manifest_id = %s",
++        (manifest_id,),
++    )[0]
++    assert sum(row[4] for row in _tickets_of_line(line_id)) == 5
++
++
++def test_split_rejects_emptying_the_source_declared_quantity(
++    client, auth_headers, monkeypatch
++):
++    _manifest_id, ticket, _suffixes, evidence = _split_receipt(
++        client, auth_headers, monkeypatch
++    )
++    target = _free_bin(exclude_bin_id=ticket["bin_id"])
++    response = _receipt(
++        client,
++        auth_headers,
++        ticket["ticket_id"],
++        quantity=4,
++        evidence=evidence,
++        key=f"receipt-split-empty-{uuid.uuid4()}",
++        splits=[_split(target[0], ["1-1", "1-2"])],
++    )
++    assert response.status_code == 422, response.get_json()
++    body = response.get_json()
++    assert body["error"] == "ticket_split_would_empty_source"
++    assert body["reason"] == "DECLARED"
++    assert _sql_one(
++        "SELECT COUNT(*) FROM shipyard_cargo_tickets WHERE inbound_line_id = "
++        "(SELECT inbound_line_id FROM shipyard_cargo_tickets WHERE ticket_id = %s)",
++        (ticket["ticket_id"],),
++    )[0] == 1
++    assert _sql_one(
++        "SELECT COUNT(*) FROM shipyard_ticket_splits WHERE source_ticket_id = %s",
++        (ticket["ticket_id"],),
++    )[0] == 0
++    assert _sql_one(
++        "SELECT COUNT(*) FROM shipyard_pallet_units WHERE ticket_id = %s",
++        (ticket["ticket_id"],),
++    )[0] == 0
++
++
++def test_split_rejects_emptying_this_receipt(client, auth_headers, monkeypatch):
++    _manifest_id, ticket, _suffixes, evidence = _split_receipt(
++        client, auth_headers, monkeypatch
++    )
++    target = _free_bin(exclude_bin_id=ticket["bin_id"])
++    # Received 2 of 4 and the only submitted pallet carries the whole 2.
++    response = _receipt(
++        client,
++        auth_headers,
++        ticket["ticket_id"],
++        quantity=2,
++        evidence=evidence[:1],
++        key=f"receipt-split-empty-received-{uuid.uuid4()}",
++        splits=[_split(target[0], ["1-1"])],
++    )
++    assert response.status_code == 422, response.get_json()
++    body = response.get_json()
++    assert body["error"] == "ticket_split_would_empty_source"
++    assert body["reason"] == "RECEIVED"
++    assert _sql_one(
++        "SELECT received_quantity FROM shipyard_cargo_tickets WHERE ticket_id = %s",
++        (ticket["ticket_id"],),
++    )[0] == 0
++
++
++def test_split_rejects_foreign_and_inactive_bins(client, auth_headers, monkeypatch):
++    _manifest_id, ticket, _suffixes, evidence = _split_receipt(
++        client, auth_headers, monkeypatch
++    )
++    code = f"W{uuid.uuid4().hex[:8].upper()}"
++    warehouse_id = _sql_one(
++        "INSERT INTO warehouses (warehouse_code, warehouse_name) "
++        " VALUES (%s, %s) RETURNING warehouse_id",
++        (code, code),
++    )[0]
++    zone_id = _sql_one(
++        "INSERT INTO zones (warehouse_id, zone_code, zone_name, zone_type) "
++        " VALUES (%s, %s, %s, 'Storage') RETURNING zone_id",
++        (warehouse_id, code, code),
++    )[0]
++    foreign_bin = _sql_one(
++        """
++        INSERT INTO bins
++            (zone_id, warehouse_id, bin_code, bin_barcode, external_id)
++        VALUES (%s, %s, %s, %s, gen_random_uuid())
++        RETURNING bin_id
++        """,
++        (zone_id, warehouse_id, f"{code}-B1", f"{code}-BAR1"),
++    )[0]
++    foreign = _receipt(
++        client,
++        auth_headers,
++        ticket["ticket_id"],
++        quantity=4,
++        evidence=evidence,
++        key=f"receipt-split-foreign-{uuid.uuid4()}",
++        splits=[_split(foreign_bin, ["1-2"])],
++    )
++    assert foreign.status_code == 400, foreign.get_json()
++    assert foreign.get_json()["error"] == "shipyard_validation_error"
++
++    inactive_bin = _free_bin(exclude_bin_id=ticket["bin_id"])[0]
++    _sql("UPDATE bins SET is_active = FALSE WHERE bin_id = %s", (inactive_bin,))
++    inactive = _receipt(
++        client,
++        auth_headers,
++        ticket["ticket_id"],
++        quantity=4,
++        evidence=evidence,
++        key=f"receipt-split-inactive-{uuid.uuid4()}",
++        splits=[_split(inactive_bin, ["1-2"])],
++    )
++    assert inactive.status_code == 409, inactive.get_json()
++    assert inactive.get_json()["error"] == "bin_inactive"
++
++
++def test_split_rejects_unknown_and_duplicated_suffixes(client, auth_headers, monkeypatch):
++    _manifest_id, ticket, _suffixes, evidence = _split_receipt(
++        client, auth_headers, monkeypatch
++    )
++    target = _free_bin(exclude_bin_id=ticket["bin_id"])
++    other = _free_bin(exclude_bin_id=target[0])
++
++    unknown = _receipt(
++        client,
++        auth_headers,
++        ticket["ticket_id"],
++        quantity=4,
++        evidence=evidence,
++        key=f"receipt-split-unknown-{uuid.uuid4()}",
++        splits=[_split(target[0], ["9-9"])],
++    )
++    assert unknown.status_code == 422, unknown.get_json()
++    assert unknown.get_json()["error"] == "pallet_validation_failed"
++
++    doubled = _receipt(
++        client,
++        auth_headers,
++        ticket["ticket_id"],
++        quantity=4,
++        evidence=evidence,
++        key=f"receipt-split-double-{uuid.uuid4()}",
++        splits=[_split(target[0], ["1-2"]), _split(other[0], ["1-2"])],
++    )
++    assert doubled.status_code == 422, doubled.get_json()
++    assert doubled.get_json()["tag_suffix"] == "1-2"
++
++    repeated = _receipt(
++        client,
++        auth_headers,
++        ticket["ticket_id"],
++        quantity=4,
++        evidence=evidence,
++        key=f"receipt-split-repeat-{uuid.uuid4()}",
++        splits=[_split(target[0], ["1-2", "1-2"])],
++    )
++    assert repeated.status_code == 422, repeated.get_json()
++
++
++def test_split_receipt_replay_creates_no_second_ticket(client, auth_headers, monkeypatch):
++    manifest_id, ticket, _suffixes, evidence = _split_receipt(
++        client, auth_headers, monkeypatch
++    )
++    target = _free_bin(exclude_bin_id=ticket["bin_id"])
++    key = f"receipt-split-replay-{uuid.uuid4()}"
++    splits = [_split(target[0], ["1-2"])]
++    first = _receipt(
++        client,
++        auth_headers,
++        ticket["ticket_id"],
++        quantity=4,
++        evidence=evidence,
++        key=key,
++        splits=splits,
++    )
++    assert first.status_code == 200, first.get_json()
++    again = _receipt(
++        client,
++        auth_headers,
++        ticket["ticket_id"],
++        quantity=4,
++        evidence=evidence,
++        key=key,
++        splits=splits,
++    )
++    assert again.status_code == 200, again.get_json()
++    assert (
++        again.get_json()["receipt"]["receipt_id"]
++        == first.get_json()["receipt"]["receipt_id"]
++    )
++    assert len(again.get_json()["splits"]) == 1
++    line_id = _sql_one(
++        "SELECT line_id FROM shipyard_inbound_lines WHERE manifest_id = %s",
++        (manifest_id,),
++    )[0]
++    assert len(_tickets_of_line(line_id)) == 2
++
++
++def test_manifest_detail_lists_every_ticket_of_the_line(client, auth_headers, monkeypatch):
++    manifest_id, ticket, _suffixes, evidence = _split_receipt(
++        client, auth_headers, monkeypatch
++    )
++    target = _free_bin(exclude_bin_id=ticket["bin_id"])
++    response = _receipt(
++        client,
++        auth_headers,
++        ticket["ticket_id"],
++        quantity=4,
++        evidence=evidence,
++        key=f"receipt-split-detail-{uuid.uuid4()}",
++        splits=[_split(target[0], ["1-2"])],
++    )
++    assert response.status_code == 200, response.get_json()
++    detail = client.get(
++        f"/api/shipyard/inbound/manifests/{manifest_id}",
++        headers=auth_headers,
++    )
++    assert detail.status_code == 200, detail.get_json()
++    tickets = detail.get_json()["tickets"]
++    assert [item["part_index"] for item in tickets] == [1, 2]
++    assert {item["inbound_line_id"] for item in tickets} == {ticket["inbound_line_id"]}
++    assert tickets[1]["split_from_ticket_id"] == ticket["ticket_id"]
++    assert tickets[0]["split_from_ticket_id"] is None
++    assert tickets[0]["declared_quantity"] == "2.000"
++    assert tickets[1]["declared_quantity"] == "2.000"
++
++
++def test_undelivered_report_does_not_double_after_split(client, auth_headers, monkeypatch):
++    manifest_id, ticket, _suffixes, evidence = _split_receipt(
++        client, auth_headers, monkeypatch
++    )
++    manifest_no = _sql_one(
++        "SELECT manifest_no FROM shipyard_inbound_manifests WHERE manifest_id = %s",
++        (manifest_id,),
++    )[0]
++
++    def rows():
++        response = client.get(
++            "/api/shipyard/reports/undelivered?warehouse_id=1&limit=200",
++            headers=auth_headers,
++        )
++        assert response.status_code == 200, response.get_json()
++        return [
++            item
++            for item in response.get_json()["items"]
++            if item["manifest_no"] == manifest_no
++        ]
++
++    before = rows()
++    assert len(before) == 1
++    assert before[0]["declared_quantity"] == "4.000"
++    assert before[0]["pending_quantity"] == "4.000"
++
++    target = _free_bin(exclude_bin_id=ticket["bin_id"])
++    response = _receipt(
++        client,
++        auth_headers,
++        ticket["ticket_id"],
++        quantity=3,
++        evidence=evidence,
++        key=f"receipt-split-report-{uuid.uuid4()}",
++        splits=[_split(target[0], ["1-2"])],
++    )
++    assert response.status_code == 200, response.get_json()
++    after = rows()
++    assert len(after) == 1
++    assert after[0]["declared_quantity"] == "4.000"
++    assert after[0]["received_quantity"] == "3.000"
++    assert after[0]["pending_quantity"] == "1.000"
++
++
++def test_count_session_snapshots_one_line_per_ticket(client, auth_headers, monkeypatch):
++    _manifest_id, ticket, _suffixes, evidence = _split_receipt(
++        client, auth_headers, monkeypatch
++    )
++    source_zone = _zone_of_bin(ticket["bin_id"])
++    target = _free_bin(exclude_zone_id=source_zone)
++    response = _receipt(
++        client,
++        auth_headers,
++        ticket["ticket_id"],
++        quantity=4,
++        evidence=evidence,
++        key=f"receipt-split-count-{uuid.uuid4()}",
++        splits=[_split(target[0], ["1-2"])],
++    )
++    assert response.status_code == 200, response.get_json()
++    new_ticket_id = response.get_json()["splits"][0]["new_ticket_id"]
++
++    created = client.post(
++        "/api/shipyard/inventory/counts",
++        json={"warehouse_id": 1, "zone_id": source_zone, "note": "拆票盘点"},
++        headers=auth_headers,
++    )
++    assert created.status_code == 201, created.get_json()
++    lines = created.get_json()["lines"]
++    assert [line["ticket_id"] for line in lines] == [ticket["ticket_id"]]
++    assert lines[0]["expected_quantity"] == "2.000"
++    assert new_ticket_id not in {line["ticket_id"] for line in lines}
++
++
++def test_outbound_allocation_takes_both_tickets_of_one_line(
++    client, auth_headers, monkeypatch
++):
++    _manifest_id, ticket, _suffixes, evidence = _split_receipt(
++        client, auth_headers, monkeypatch
++    )
++    target = _free_bin(exclude_bin_id=ticket["bin_id"])
++    response = _receipt(
++        client,
++        auth_headers,
++        ticket["ticket_id"],
++        quantity=4,
++        evidence=evidence,
++        key=f"receipt-split-outbound-{uuid.uuid4()}",
++        splits=[_split(target[0], ["1-2"])],
++    )
++    assert response.status_code == 200, response.get_json()
++    new_ticket_id = response.get_json()["splits"][0]["new_ticket_id"]
++
++    line = SimpleNamespace(
++        demand_quantity=4,
++        material_code=MATERIAL_CODE,
++        item_name=ITEM_NAME,
++        item_spec=ITEM_SPEC,
++        ship_no=ticket["ship_no"],
++        engineering_no=ticket["ship_no"],
++        production_drawing_no="D-001",
++        manufacturer_name=MANUFACTURER,
++        expected_pallet_count=None,
++        expected_tag_suffixes=None,
++    )
++    binding = {
++        "status": SHIPYARD_BINDING_MATCHED,
++        "manufacturer_name": MANUFACTURER,
++        "message": "",
++    }
++    session = _db.SessionLocal()
++    try:
++        allocation = _allocate_line_tasks(
++            session,
++            warehouse_id=1,
++            line=line,
++            binding=binding,
++            used_ticket_ids=set(),
++        )
++    finally:
++        session.close()
++    task_ticket_ids = {task["ticket_id"] for task in allocation["tasks"]}
++    assert task_ticket_ids == {ticket["ticket_id"], new_ticket_id}
++    assert allocation["allocated_quantity"] == 4
++    assert allocation["shortage_quantity"] == 0
+diff --git a/api/tests/test_097_ticket_split_migration.py b/api/tests/test_097_ticket_split_migration.py
+new file mode 100644
+index 0000000..8904a18
+--- /dev/null
++++ b/api/tests/test_097_ticket_split_migration.py
+@@ -0,0 +1,145 @@
++"""Migration 097 allows several cargo tickets per inbound line (B39 / D-25)."""
++
++import os
++from pathlib import Path
++
++import psycopg2
++
++MIGRATION_PATH = (
++    Path(__file__).resolve().parents[2]
++    / "db"
++    / "migrations"
++    / "097_shipyard_ticket_splits.sql"
++)
++SCHEMA_PATH = Path(__file__).resolve().parents[2] / "db" / "schema.sql"
++
++SPLIT_COLUMNS = {
++    "split_id": ("uuid", "NO"),
++    "warehouse_id": ("integer", "NO"),
++    "source_ticket_id": ("uuid", "NO"),
++    "new_ticket_id": ("uuid", "NO"),
++    "quantity": ("numeric", "NO"),
++    "pallet_count": ("integer", "NO"),
++    "source_balance_after": ("numeric", "NO"),
++    "reason": ("character varying", "NO"),
++    "split_by": ("character varying", "NO"),
++    "split_at": ("timestamp with time zone", "NO"),
++}
++
++
++def _apply_migration(connection):
++    connection.cursor().execute(MIGRATION_PATH.read_text(encoding="utf-8"))
++
++
++def test_ticket_split_schema_is_created_and_idempotent():
++    connection = psycopg2.connect(os.environ["DATABASE_URL"])
++    connection.autocommit = True
++    try:
++        # Both runs must succeed: re-applying the migration is a no-op.
++        _apply_migration(connection)
++        _apply_migration(connection)
++
++        cursor = connection.cursor()
++        cursor.execute(
++            """
++            SELECT column_name, data_type, is_nullable
++              FROM information_schema.columns
++             WHERE table_schema = 'public'
++               AND table_name = 'shipyard_ticket_splits'
++            """
++        )
++        assert {
++            row[0]: (row[1], row[2]) for row in cursor.fetchall()
++        } == SPLIT_COLUMNS
++
++        cursor.execute(
++            """
++            SELECT column_name, data_type, is_nullable, column_default
++              FROM information_schema.columns
++             WHERE table_schema = 'public'
++               AND table_name = 'shipyard_cargo_tickets'
++               AND column_name IN ('part_index', 'split_from_ticket_id')
++            """
++        )
++        ticket_columns = {row[0]: row[1:] for row in cursor.fetchall()}
++        assert ticket_columns["part_index"][:2] == ("integer", "NO")
++        assert "1" in ticket_columns["part_index"][2]
++        assert ticket_columns["split_from_ticket_id"][:2] == ("uuid", "YES")
++
++        # The old one-ticket-per-line constraint must be gone, the new one in.
++        cursor.execute(
++            """
++            SELECT conname, pg_get_constraintdef(oid)
++              FROM pg_constraint
++             WHERE conrelid = 'shipyard_cargo_tickets'::regclass
++            """
++        )
++        constraints = dict(cursor.fetchall())
++        assert "uq_shipyard_cargo_ticket_line" not in constraints
++        assert "UNIQUE (inbound_line_id, part_index)" in (
++            constraints["uq_shipyard_cargo_ticket_line_part"]
++        )
++
++        cursor.execute(
++            """
++            SELECT conname, pg_get_constraintdef(oid)
++              FROM pg_constraint
++             WHERE conrelid = 'shipyard_ticket_splits'::regclass
++            """
++        )
++        split_constraints = dict(cursor.fetchall())
++        assert "UNIQUE (new_ticket_id)" in (
++            split_constraints["uq_shipyard_ticket_split_new"]
++        )
++        assert "quantity > (0)::numeric" in (
++            split_constraints["shipyard_ticket_split_quantity"]
++        )
++        assert "pallet_count > 0" in (
++            split_constraints["shipyard_ticket_split_pallets"]
++        )
++        assert "source_balance_after > (0)::numeric" in (
++            split_constraints["shipyard_ticket_split_balance"]
++        )
++        sources = {
++            name
++            for name, definition in split_constraints.items()
++            if "REFERENCES shipyard_cargo_tickets(ticket_id)" in definition
++        }
++        assert sources == {
++            "shipyard_ticket_splits_source_ticket_id_fkey",
++            "shipyard_ticket_splits_new_ticket_id_fkey",
++        }
++
++        cursor.execute(
++            """
++            SELECT indexname, indexdef
++              FROM pg_indexes
++             WHERE schemaname = 'public'
++               AND indexname IN (
++                   'ix_shipyard_ticket_split_source',
++                   'ix_shipyard_ticket_split_warehouse'
++               )
++            """
++        )
++        index_defs = dict(cursor.fetchall())
++        assert "(source_ticket_id, split_at)" in (
++            index_defs["ix_shipyard_ticket_split_source"]
++        )
++        assert "(warehouse_id, split_at)" in (
++            index_defs["ix_shipyard_ticket_split_warehouse"]
++        )
++    finally:
++        connection.close()
++
++
++def test_schema_sql_mirrors_migration_097():
++    schema = SCHEMA_PATH.read_text(encoding="utf-8")
++    assert "CREATE TABLE IF NOT EXISTS shipyard_ticket_splits" in schema
++    assert "part_index              INT NOT NULL DEFAULT 1" in schema
++    assert "split_from_ticket_id    UUID" in schema
++    assert "CONSTRAINT uq_shipyard_cargo_ticket_line_part" in schema
++    assert "CONSTRAINT uq_shipyard_cargo_ticket_line UNIQUE (inbound_line_id)" not in (
++        schema
++    )
++    assert "ix_shipyard_ticket_split_source" in schema
++    assert "ix_shipyard_ticket_split_warehouse" in schema
+diff --git a/db/migrations/097_shipyard_ticket_splits.sql b/db/migrations/097_shipyard_ticket_splits.sql
+new file mode 100644
+index 0000000..7881950
+--- /dev/null
++++ b/db/migrations/097_shipyard_ticket_splits.sql
+@@ -0,0 +1,64 @@
++-- 097: ticket splits (D-25). One inbound line may now own several cargo
++-- tickets: when the assigned bin cannot hold every pallet of a receipt, the
++-- extra pallets become a new ticket with its own bin and a split record, and
++-- the source ticket keeps only what stays behind.
++--
++-- The old "one ticket per inbound line" unique constraint is replaced by
++-- (inbound_line_id, part_index); part_index starts at 1 for the original
++-- ticket and increases per split.
++--
++-- Re-running this migration must be safe (IF NOT EXISTS / constraint probes).
++
++SET lock_timeout = '5s';
++SET statement_timeout = '120s';
++
++BEGIN;
++
++ALTER TABLE shipyard_cargo_tickets
++    DROP CONSTRAINT IF EXISTS uq_shipyard_cargo_ticket_line;
++
++ALTER TABLE shipyard_cargo_tickets
++    ADD COLUMN IF NOT EXISTS part_index INT NOT NULL DEFAULT 1,
++    ADD COLUMN IF NOT EXISTS split_from_ticket_id UUID
++        REFERENCES shipyard_cargo_tickets(ticket_id);
++
++DO $$
++BEGIN
++    IF NOT EXISTS (
++        SELECT 1
++          FROM pg_constraint
++         WHERE conname = 'uq_shipyard_cargo_ticket_line_part'
++           AND conrelid = 'shipyard_cargo_tickets'::regclass
++    ) THEN
++        ALTER TABLE shipyard_cargo_tickets
++            ADD CONSTRAINT uq_shipyard_cargo_ticket_line_part
++            UNIQUE (inbound_line_id, part_index);
++    END IF;
++END $$;
++
++CREATE TABLE IF NOT EXISTS shipyard_ticket_splits (
++    split_id             UUID PRIMARY KEY DEFAULT gen_random_uuid(),
++    warehouse_id         INT NOT NULL REFERENCES warehouses(warehouse_id),
++    source_ticket_id     UUID NOT NULL
++                             REFERENCES shipyard_cargo_tickets(ticket_id),
++    new_ticket_id        UUID NOT NULL
++                             REFERENCES shipyard_cargo_tickets(ticket_id),
++    quantity             NUMERIC(18,3) NOT NULL,
++    pallet_count         INT NOT NULL,
++    source_balance_after NUMERIC(18,3) NOT NULL,
++    reason               VARCHAR(500) NOT NULL,
++    split_by             VARCHAR(100) NOT NULL,
++    split_at             TIMESTAMPTZ NOT NULL DEFAULT NOW(),
++    CONSTRAINT uq_shipyard_ticket_split_new UNIQUE (new_ticket_id),
++    CONSTRAINT shipyard_ticket_split_quantity CHECK (quantity > 0),
++    CONSTRAINT shipyard_ticket_split_pallets CHECK (pallet_count > 0),
++    CONSTRAINT shipyard_ticket_split_balance CHECK (source_balance_after > 0)
++);
++
++CREATE INDEX IF NOT EXISTS ix_shipyard_ticket_split_source
++    ON shipyard_ticket_splits (source_ticket_id, split_at);
++
++CREATE INDEX IF NOT EXISTS ix_shipyard_ticket_split_warehouse
++    ON shipyard_ticket_splits (warehouse_id, split_at);
++
++COMMIT;
+diff --git a/db/schema.sql b/db/schema.sql
+index 3ca02c9..65aa6bf 100644
+--- a/db/schema.sql
++++ b/db/schema.sql
+@@ -2355,8 +2355,12 @@ CREATE TABLE IF NOT EXISTS shipyard_cargo_tickets (
+     created_by              VARCHAR(100) NOT NULL,
+     created_at              TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+     updated_at              TIMESTAMPTZ NOT NULL DEFAULT NOW(),
++    part_index              INT NOT NULL DEFAULT 1,
++    split_from_ticket_id    UUID
++                                REFERENCES shipyard_cargo_tickets(ticket_id),
+     CONSTRAINT uq_shipyard_cargo_ticket_no UNIQUE (ticket_no),
+-    CONSTRAINT uq_shipyard_cargo_ticket_line UNIQUE (inbound_line_id),
++    CONSTRAINT uq_shipyard_cargo_ticket_line_part
++        UNIQUE (inbound_line_id, part_index),
+     CONSTRAINT uq_shipyard_cargo_ticket_lot UNIQUE (stock_lot_number),
+     CONSTRAINT shipyard_cargo_ticket_declared_quantity
+         CHECK (declared_quantity > 0),
+@@ -2377,6 +2381,31 @@ CREATE INDEX IF NOT EXISTS ix_shipyard_cargo_ticket_status
+ CREATE INDEX IF NOT EXISTS ix_shipyard_cargo_ticket_item_lot
+     ON shipyard_cargo_tickets (item_id, stock_lot_number);
+ 
++CREATE TABLE IF NOT EXISTS shipyard_ticket_splits (
++    split_id             UUID PRIMARY KEY DEFAULT gen_random_uuid(),
++    warehouse_id         INT NOT NULL REFERENCES warehouses(warehouse_id),
++    source_ticket_id     UUID NOT NULL
++                             REFERENCES shipyard_cargo_tickets(ticket_id),
++    new_ticket_id        UUID NOT NULL
++                             REFERENCES shipyard_cargo_tickets(ticket_id),
++    quantity             NUMERIC(18,3) NOT NULL,
++    pallet_count         INT NOT NULL,
++    source_balance_after NUMERIC(18,3) NOT NULL,
++    reason               VARCHAR(500) NOT NULL,
++    split_by             VARCHAR(100) NOT NULL,
++    split_at             TIMESTAMPTZ NOT NULL DEFAULT NOW(),
++    CONSTRAINT uq_shipyard_ticket_split_new UNIQUE (new_ticket_id),
++    CONSTRAINT shipyard_ticket_split_quantity CHECK (quantity > 0),
++    CONSTRAINT shipyard_ticket_split_pallets CHECK (pallet_count > 0),
++    CONSTRAINT shipyard_ticket_split_balance CHECK (source_balance_after > 0)
++);
++
++CREATE INDEX IF NOT EXISTS ix_shipyard_ticket_split_source
++    ON shipyard_ticket_splits (source_ticket_id, split_at);
++
++CREATE INDEX IF NOT EXISTS ix_shipyard_ticket_split_warehouse
++    ON shipyard_ticket_splits (warehouse_id, split_at);
++
+ CREATE TABLE IF NOT EXISTS shipyard_pallet_units (
+     pallet_id               UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+     ticket_id               UUID NOT NULL

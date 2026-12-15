@@ -1,0 +1,49 @@
+### run 1
+SET
+SET
+BEGIN
+DO
+CREATE TABLE
+psql:/db/migrations/101_shipyard_outbound_exceptions.sql:67: NOTICE:  relation "shipyard_outbound_exception_pallets" already exists, skipping
+CREATE INDEX
+psql:/db/migrations/101_shipyard_outbound_exceptions.sql:70: NOTICE:  relation "ix_shipyard_outbound_exception_warehouse" already exists, skipping
+CREATE INDEX
+psql:/db/migrations/101_shipyard_outbound_exceptions.sql:73: NOTICE:  relation "ix_shipyard_outbound_exception_ticket" already exists, skipping
+COMMIT
+SET
+psql:/db/migrations/101_shipyard_outbound_exceptions.sql:67: NOTICE:  relation "shipyard_outbound_exception_pallets" already exists, skipping
+psql:/db/migrations/101_shipyard_outbound_exceptions.sql:70: NOTICE:  relation "ix_shipyard_outbound_exception_warehouse" already exists, skipping
+psql:/db/migrations/101_shipyard_outbound_exceptions.sql:73: NOTICE:  relation "ix_shipyard_outbound_exception_ticket" already exists, skipping
+SET
+BEGIN
+DO
+CREATE TABLE
+CREATE INDEX
+CREATE INDEX
+COMMIT
+### run 2
+SET
+SET
+BEGIN
+DO
+psql:/db/migrations/101_shipyard_outbound_exceptions.sql:67: NOTICE:  relation "shipyard_outbound_exception_pallets" already exists, skipping
+CREATE TABLE
+psql:/db/migrations/101_shipyard_outbound_exceptions.sql:70: NOTICE:  relation "ix_shipyard_outbound_exception_warehouse" already exists, skipping
+CREATE INDEX
+CREATE INDEX
+psql:/db/migrations/101_shipyard_outbound_exceptions.sql:73: NOTICE:  relation "ix_shipyard_outbound_exception_ticket" already exists, skipping
+COMMIT
+SET
+SET
+BEGIN
+DO
+CREATE TABLE
+psql:/db/migrations/101_shipyard_outbound_exceptions.sql:67: NOTICE:  relation "shipyard_outbound_exception_pallets" already exists, skipping
+CREATE INDEX
+psql:/db/migrations/101_shipyard_outbound_exceptions.sql:70: NOTICE:  relation "ix_shipyard_outbound_exception_warehouse" already exists, skipping
+psql:/db/migrations/101_shipyard_outbound_exceptions.sql:73: NOTICE:  relation "ix_shipyard_outbound_exception_ticket" already exists, skipping
+CREATE INDEX
+COMMIT
+### exit codes: run1/run2 streamed above
+run3 exit=0
+run4 exit=0

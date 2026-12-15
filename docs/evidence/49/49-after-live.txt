@@ -1,0 +1,11 @@
+### health
+200
+--- after: exception-photos (not multipart) -> 415
+{"error":"unsupported_media_type","message":"\u8bf7\u4f7f\u7528 multipart/form-data \u4e0a\u4f20\u5f02\u5e38\u7167\u7247"}
+
+--- after: confirm with exceptions (unknown task) -> 404
+{"error":"outbound_task_not_found","message":"\u51fa\u5e93\u4efb\u52a1\u4e0d\u5b58\u5728"}
+
+--- after: confirm with neither -> 400
+{"error":"outbound_evidence_required","message":"\u5fc5\u987b\u63d0\u4ea4\u6b63\u5e38\u6258\u76d8\u6216\u5f02\u5e38\u6258\u76d8\u4e2d\u7684\u81f3\u5c11\u4e00\u9879"}
+

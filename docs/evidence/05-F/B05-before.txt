@@ -1,0 +1,7 @@
+批次 05-F 基线（B04 验收后主干 53aa387）
+继承来源：docs/evidence/04-F/B04-after.txt
+
+Test Files  36 passed (36)
+     Tests  215 passed (215)
+dist/assets/index-*.js  781,061 B
+语言包：en / zh-CN 各 340 key

@@ -1,0 +1,51 @@
+== 报告要求的两条断言原文（miniprogram/tests/shortage.test.js） ==
+
+--- a failed summary degrades to its own retry while the list still renders ---
+  103 test('a failed summary degrades to its own retry while the list still renders', async () => {
+  104   let summaryFails = true;
+  105   const { page } = makePage(async (options) => {
+  106     if (options.path === SUMMARY_PATH) {
+  107       if (summaryFails) {
+  108         const error = new Error('汇总接口挂了');
+  109         error.statusCode = 500;
+  110         throw error;
+  111       }
+  112       return summaryPayload();
+  113     }
+  114     return {
+  115       manifests: [{
+  116         manifest_id: 'manifest-1',
+  117         manifest_no: 'IN-1',
+  118         status: 'CONFIRMED',
+  119         line_count: 1,
+  120         created_at: '2026-12-11 09:00',
+  121       }],
+  122     };
+  123   });
+  124 
+  125   await page.loadManifests();
+  126   await page.loadSummary();
+  127 
+  128   assert.equal(page.data.manifests.length, 1);
+  129   assert.equal(page.data.summaryUnavailable, true);
+  130   assert.equal(page.data.summary, null);
+  131 
+  132   summaryFails = false;
+  133   await page.loadSummary();
+  134 
+  135   assert.equal(page.data.summaryUnavailable, false);
+  136   assert.equal(page.data.summary.pending_ticket_count, '2');
+  137 });
+
+--- an empty shortage note never reaches the API ---
+  300 test('an empty shortage note never reaches the API', async () => {
+  301   const { page, calls } = makePage(async () => ({}));
+  302   page.data.shortageTicket = ticketPayload();
+  303   page.data.shortageStatus = 'REPORTED';
+  304   page.data.shortageNote = '   ';
+  305 
+  306   await page.submitShortage();
+  307 
+  308   assert.equal(calls.length, 0);
+  309   assert.equal(page.data.shortageError, '缺件备注必填，请写清缺件情况');
+  310 });

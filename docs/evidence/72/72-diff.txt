@@ -1,0 +1,173 @@
+diff --git a/admin/e2e/fixtures.js b/admin/e2e/fixtures.js
+index b2f85e9..f61cf3c 100644
+--- a/admin/e2e/fixtures.js
++++ b/admin/e2e/fixtures.js
+@@ -28,13 +28,36 @@ function usernameFor(role) {
+   return ACCOUNTS[role] || role;
+ }
+ 
++/**
++ * The warehouse picker is driven by sessionStorage and only lists
++ * `/api/admin/warehouses`, which a SHIPYARD_MANAGER is not granted (403). The
++ * manager account itself carries `warehouse_id` on `/auth/me`, so seed the
++ * session value the same way a picker selection would and reload.
++ */
++async function ensureWarehouseSelected(page) {
++  const hasWarehouse = await page.evaluate(() => Boolean(sessionStorage.getItem('sentry_warehouse_id')));
++  if (hasWarehouse) return;
++
++  const user = await page.evaluate(async () => {
++    const res = await fetch('/api/auth/me', { credentials: 'include' });
++    return res.ok ? res.json() : null;
++  });
++  const warehouseId = user && (user.warehouse_id
++    || (Array.isArray(user.warehouse_ids) ? user.warehouse_ids[0] : null));
++  if (!warehouseId) return;
++
++  await page.evaluate((id) => sessionStorage.setItem('sentry_warehouse_id', String(id)), warehouseId);
++  await page.reload();
++  await page.locator('nav.sidebar').waitFor({ state: 'visible', timeout: 15000 });
++}
++
+ /**
+  * Log in through the real login page (form submit → main shell). The session
+  * cookie is then saved as Playwright storageState under `.run/e2e-ui/<role>.json`
+  * so later runs can reuse it; an expired or rejected cache falls back to a
+  * fresh UI login.
+  */
+-export async function loginAs(page, role = 'admin') {
++export async function loginAs(page, role = 'manager') {
+   const username = usernameFor(role);
+   const password = process.env.E2E_PASSWORD || DEFAULT_PASSWORD;
+   const cacheFile = statePath(role);
+@@ -54,6 +77,7 @@ export async function loginAs(page, role = 'admin') {
+       }
+       await page.goto('/');
+       await page.locator('nav.sidebar').waitFor({ state: 'visible', timeout: 5000 });
++      await ensureWarehouseSelected(page);
+       return;
+     } catch {
+       // Cached cookie expired or the shell did not appear: log in again.
+@@ -78,6 +102,7 @@ export async function loginAs(page, role = 'admin') {
+     );
+   }
+   await page.locator('nav.sidebar').waitFor({ state: 'visible', timeout: 15000 });
++  await ensureWarehouseSelected(page);
+ 
+   fs.mkdirSync(STATE_DIR, { recursive: true });
+   await page.context().storageState({ path: cacheFile });
+diff --git a/admin/e2e/smoke.spec.js b/admin/e2e/smoke.spec.js
+index c344510..e37b54e 100644
+--- a/admin/e2e/smoke.spec.js
++++ b/admin/e2e/smoke.spec.js
+@@ -15,9 +15,12 @@ test('打开一张已装车出库单的退回入库弹窗并取消，不提交',
+     }
+   });
+ 
+-  // Login.jsx rejects non-ADMIN accounts on the UI login page, so the smoke
+-  // uses the demo admin account (ADMIN passes the outbound write gate too).
+-  await loginAs(page, 'admin');
++  // B72: the login page accepts any valid account (page permissions decide
++  // what each page can do), so the smoke logs in as the shipyard manager.
++  await loginAs(page, 'manager');
++  await expect(page).toHaveURL(/\/$/);
++  await expect(page.getByRole('link', { name: '船厂正式出库' })).toBeVisible();
++  await expect(page.getByText('无权限访问，请联系管理员')).toHaveCount(0);
+ 
+   await page.getByRole('link', { name: '船厂正式出库' }).click();
+   await expect(page).toHaveURL(/\/shipyard-outbound$/);
+diff --git a/admin/src/pages/Login.jsx b/admin/src/pages/Login.jsx
+index e70c1f0..cf574b7 100644
+--- a/admin/src/pages/Login.jsx
++++ b/admin/src/pages/Login.jsx
+@@ -37,14 +37,7 @@ export default function Login() {
+     setError('');
+     setLoading(true);
+     try {
+-      const userData = await login(username, password);
+-      if (userData && userData.role !== 'ADMIN') {
+-        // V-045: the login() context function already called /auth/logout
+-        // to clear the cookies for non-admin users. Just surface the error.
+-        setError(t('errors.not_authorized_contact_admin'));
+-        setLoading(false);
+-        return;
+-      }
++      await login(username, password);
+       navigate('/');
+     } catch (err) {
+       setError(err.message === 'Not authorized' ? t('errors.not_authorized_contact_admin') : t('errors.bad_credentials'));
+diff --git a/admin/src/test/login-role.test.jsx b/admin/src/test/login-role.test.jsx
+new file mode 100644
+index 0000000..9ec303d
+--- /dev/null
++++ b/admin/src/test/login-role.test.jsx
+@@ -0,0 +1,69 @@
++import { describe, it, expect, vi, beforeEach } from 'vitest';
++import { render, screen, waitFor, fireEvent } from '@testing-library/react';
++import { MemoryRouter, Routes, Route, useLocation } from 'react-router-dom';
++import { AuthProvider } from '../auth.jsx';
++import Login from '../pages/Login.jsx';
++
++function Home() {
++  const location = useLocation();
++  return <div data-testid="home">{location.pathname}</div>;
++}
++
++const MANAGER = {
++  user_id: 2,
++  username: 'demo_shipyard_manager',
++  full_name: 'Demo Shipyard Manager',
++  role: 'SHIPYARD_MANAGER',
++  warehouse_id: 1,
++  warehouse_ids: [],
++  allowed_functions: [],
++  must_change_password: false,
++};
++
++function mockFetch() {
++  return vi.fn().mockImplementation((input, options = {}) => {
++    const url = typeof input === 'string' ? input : input.url;
++    if (url.includes('/api/auth/me')) {
++      return Promise.resolve({ status: 401, ok: false, json: async () => ({ error: 'Unauthorized' }) });
++    }
++    if (url.includes('/api/auth/login') && options.method === 'POST') {
++      return Promise.resolve({ status: 200, ok: true, json: async () => ({ user: MANAGER }) });
++    }
++    return Promise.resolve({ status: 200, ok: true, json: async () => ({}) });
++  });
++}
++
++beforeEach(() => {
++  localStorage.clear();
++  sessionStorage.clear();
++});
++
++describe('login page role handling', () => {
++  it('lets a SHIPYARD_MANAGER login and does not show the admin-only error', async () => {
++    vi.stubGlobal('fetch', mockFetch());
++
++    render(
++      <MemoryRouter initialEntries={['/login']}>
++        <AuthProvider>
++          <Routes>
++            <Route path="/login" element={<Login />} />
++            <Route path="/" element={<Home />} />
++          </Routes>
++        </AuthProvider>
++      </MemoryRouter>,
++    );
++
++    await waitFor(() => {
++      expect(screen.getByRole('button', { name: '登录' })).toBeInTheDocument();
++    });
++
++    fireEvent.change(document.querySelector('input[type="text"]'), { target: { value: MANAGER.username } });
++    fireEvent.change(document.querySelector('input[type="password"]'), { target: { value: 'secret' } });
++    fireEvent.click(screen.getByRole('button', { name: '登录' }));
++
++    await waitFor(() => {
++      expect(screen.getByTestId('home')).toHaveTextContent('/');
++    });
++    expect(screen.queryByText('无权限访问，请联系管理员')).not.toBeInTheDocument();
++  });
++});

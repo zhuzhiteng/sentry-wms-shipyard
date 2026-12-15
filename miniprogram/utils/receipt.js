@@ -77,8 +77,75 @@ function validateReceiptDraft({
   return { ok: true, error: '', progress };
 }
 
+const MAX_SPLIT_GROUPS = 5;
+const SPLIT_SOURCE_EMPTY_CODE = 'ticket_split_would_empty_source';
+const SPLIT_VALIDATION_CODES = [
+  'pallet_validation_failed',
+  'shipyard_validation_error',
+  'bin_inactive',
+];
+
+function scanBinTarget(scan) {
+  const binId = Number(scan?.bin_id || 0);
+  if (!binId) return null;
+  return { bin_id: binId, location_path: scan.bin_path || '' };
+}
+
+/** Group the pallets the receiver moved to another bin, in scan order (D-25). */
+function splitGroups(scans, reason) {
+  const groups = [];
+  const byBin = new Map();
+  (scans || []).forEach((scan) => {
+    const target = scanBinTarget(scan);
+    if (!target) return;
+    let group = byBin.get(target.bin_id);
+    if (!group) {
+      group = {
+        bin_id: target.bin_id,
+        location_path: target.location_path,
+        tag_suffixes: [],
+        reason,
+      };
+      byBin.set(target.bin_id, group);
+      groups.push(group);
+    }
+    group.tag_suffixes.push(scan.suffix);
+  });
+  return groups;
+}
+
+function validateSplitGroups({ groups, differenceReason }) {
+  if (!groups?.length) return { ok: true, error: '' };
+  if (groups.length > MAX_SPLIT_GROUPS) {
+    return {
+      ok: false,
+      error: `一次最多拆 ${MAX_SPLIT_GROUPS} 个库位，请分批收货`,
+    };
+  }
+  if (!String(differenceReason || '').trim()) {
+    return { ok: false, error: '拆到其它库位的托盘必须填写差异原因' };
+  }
+  return { ok: true, error: '' };
+}
+
+/** Local copy for the two split failure families; the backend text is never shown. */
+function splitErrorMessage(error) {
+  if (!error) return '';
+  if (error.code === SPLIT_SOURCE_EMPTY_CODE) {
+    return '原票不能全部拆走，请留至少 1 件/1 托';
+  }
+  if (SPLIT_VALIDATION_CODES.includes(error.code)) {
+    return '拆票信息有误，请检查勾选的托盘与库位';
+  }
+  return '';
+}
+
 module.exports = {
+  MAX_SPLIT_GROUPS,
   remainingQuantity,
   scanProgress,
+  splitErrorMessage,
+  splitGroups,
   validateReceiptDraft,
+  validateSplitGroups,
 };

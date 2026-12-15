@@ -1,0 +1,56 @@
+B35 与 34 契约逐字段对拍
+========================================
+
+说明：本批开工时 `plans/34` 的后端端点尚未提交，工作树里已有 34 的在途实现
+（`api/routes/shipyard/reports.py`、`api/services/shipyard/report_service.py`、
+`db/migrations/096_*.sql`，均未提交）。下表按工作树里这份实现逐字段核对，
+引用行号为该文件当前行号；34 验收后如字段有改动，计划会话可按本表复跑一次。
+
+端点与请求（页面实际发出的 URL）
+--------------------------------
+1. GET /reports/receiving?warehouse_id=1
+2. GET /reports/undelivered?warehouse_id=1&limit=50&offset=0
+3. GET /reports/outbound?warehouse_id=1
+4. GET /reports/by-ship?warehouse_id=1
+5. GET /reports/exception-aging?warehouse_id=1
+6. GET /reports/count-accuracy?warehouse_id=1&days=30
+7. GET /reports/quality?warehouse_id=1
+
+全部只读 GET，`warehouse_id` 必填，页面键 `inventory`（路由装饰器
+`@require_admin_or_page_permission("inventory")`，reports.py:76/87/106/117/128/139/156）。
+
+逐字段
+------
+| 端点 | 页面消费的字段 | 34 实现 | 一致 |
+| --- | --- | --- | --- |
+| receiving | as_of, pending_ticket_count, received_ticket_count_today, shortage_ticket_count, partial_replenishment_ticket_count, open_exception_count | report_service.py:118-125 | 是 |
+| undelivered | items[].manifest_no / delivery_note_no / manufacturer_name / ship_no / engineering_no / material_code / item_name / unit / declared_quantity / received_quantity / pending_quantity / expected_arrival_date / overdue_days | report_service.py:183-202 | 是 |
+| undelivered | totals.pending_ticket_count / pending_quantity / overdue_ticket_count | report_service.py:203-209 | 是 |
+| undelivered | 响应里的 limit / offset | report_service.py:210-211 | 页面不读（自己记 limit） |
+| outbound | pending_task_count, in_progress_order_count, partial_order_count, outbound_order_count, loaded_order_count, shortage_line_count | report_service.py:247-253 | 是 |
+| by-ship | ships[].ship_no / ticket_count / pallet_count / on_hand_quantity；totals 同三字段 | report_service.py:285-301 | 是 |
+| exception-aging | items[].exception_id / manifest_no / manufacturer_names / open_days / created_at / material_line_count / rejected_quantity；total | report_service.py:339-351 | 字段名有差异，见下 |
+| count-accuracy | session_count, variance_line_count, variance_quantity_total, adjustment_ledger_count | report_service.py:396-400 | 是 |
+| quality | manufacturers[].manufacturer_name / received_ticket_count / shortage_ticket_count / shortage_quantity / label_mismatch_count / on_time_ticket_count / late_ticket_count | report_service.py:469-475 | 是 |
+| quality | as_of | report_service.py:481 | 页面不读（顶部时间统一取 receiving.as_of） |
+| by-ship | as_of | report_service.py:294 | 页面不读（同上） |
+
+字段名差异（2 处，均已在页面兼容）
+----------------------------------
+1. 异常老化的厂家：34 任务书写作 `manufacturer_name`，实现返回的是复数
+   `manufacturer_names`（数组或 null，report_service.py:343）。页面读
+   `row.manufacturer_names ?? row.manufacturer_name`，两种命名都能显示。
+2. 未到货响应没有 `total`：只有 items / totals / limit / offset
+   （report_service.py:203-211）。因此"加载更多"分两种判据：
+   - 有 `total` 时按 `rows.length < total` 判断；
+   - 没有 `total` 时按"返回行数是否等于当前 limit"推断还有下一页，并封顶 200。
+   后端若后续补 `total`，页面无需改动即自动走精确判据。
+
+未使用字段及原因
+----------------
+- `quality.as_of` / `by-ship.as_of`：全页只保留一个"更新时间"，取 receiving.as_of，
+  避免六处时间各说各话。
+- `undelivered.limit` / `offset`：页面自己持有 limit，响应回显对前端无用。
+- `receiving` / `outbound` 的 `as_of` 之外字段：无。
+
+未渲染/未消费即视为契约缺口的字段：无（34 任务书列出的字段全部有落点）。

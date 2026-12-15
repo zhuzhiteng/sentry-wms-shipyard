@@ -1,0 +1,91 @@
+# B23 前端手工出库单 —— 实测结果
+
+时间：2026-12-09
+分支：wang（未推送）
+
+## 一、测试（docker node:20-alpine，退出码 0）
+
+```
+ Test Files  39 passed (39)
+      Tests  311 passed (311)
+   Start at  11:23:28
+   Duration  24.37s
+```
+
+- 基线 39 文件 / 296 项 → 39 文件 / **311 项**（+15，全部来自 `shipyard-outbound.test.jsx` 15 → 30 项）
+- 全量原文：`B23-test.log`
+- 两次失败的全量运行（均落在既有文件、既有用例）见 `B23-flake.txt`，未改代码的第 3 次全绿
+- 单文件（`shipyard-outbound.test.jsx` + `i18n-keys.test.jsx`）由实现方先跑：2 文件 / 34 项通过，退出码 0
+
+## 二、语言包（i18n-keys 通过）
+
+| 项 | 基线 | 本批 | 变化 |
+| --- | --- | --- | --- |
+| zh-CN 叶子 | 2,170 | **2,203** | +33 |
+| en 叶子 | 2,170 | **2,203** | +33 |
+| 集合差 | 0 | **0** | 两侧逐 key 相等 |
+| `shipyardOutbound.manual.*` | — | **33**（中英各 33） | 新增 |
+
+新增 key 覆盖：入口/标题/说明、11 个列名、`factoryShipmentNo`/`manifestNo`/`manifestNoPlaceholder`、
+`addLine`/`removeLine`/`submit`/`submitting`/`success`、`errors.{noLines,shipmentNoRequired,lineRequired,quantityPositive,palletCount,detailLoad,partial,forbidden,conflict,invalid,generic}`。
+无死 key；`lineRequired` 的 `{{row}}`/`{{field}}` 两侧一致。
+
+## 三、构建（docker node:20-alpine，退出码 0）
+
+| 产物 | 基线 | 本批 | 变化 |
+| --- | --- | --- | --- |
+| JS | 995,763 B（`index-*.js`） | **1,005,358 B**（`index-Bx1t19W6.js`） | +9,595 B（+0.96%） |
+| JS gzip | 254.87 kB | 257.24 kB | +2.37 kB |
+| CSS | 29,654 B（`index-C-_3DjPE.css`） | **29,654 B（同一 hash）** | 0 |
+
+CSS 与文件名都没变：本批未加任何样式，复用的都是既有类
+（`.btn`/`.btn-sm`/`.btn-danger`/`.input`/`.form-error`/`.table-wrap`/`.lines-table`/`.modal-wide`/`.settings-note`）。
+全量原文：`B23-build.log`。
+
+## 四、静态检查
+
+```
+git grep -nE '>[A-Z][A-Za-z ]{6,}<' -- admin/src/pages/ShipyardOutbound.jsx admin/src/components/ManualOutboundManifestModal.jsx
+# 退出码 1（0 匹配）
+docker … npx eslint src/pages/ShipyardOutbound.jsx src/components/ManualOutboundManifestModal.jsx src/test/shipyard-outbound.test.jsx
+# eslint_rc=0，无告警
+```
+
+- 新组件内**无任何中文字符**（全部走 `t()`）；页面新增行内也**无新增中文硬编码**
+  （`git diff` 新增行匹配中文：0 条）。
+- 默认 `zh-CN` 下表单/校验/提示为中文；切 EN 全部由语言包提供。
+
+## 五、既有断言
+
+`git diff --numstat -- admin/src/test/shipyard-outbound.test.jsx` → `507 1`，唯一被删的一行是文件首行
+`import { fireEvent, render, screen, waitFor } from '@testing-library/react';`（扩为含 `within`）。
+**既有 15 条用例与断言一行未改**，只做新增 → 维持 L1。
+
+## 六、变异验证（见 `B23-mutation.txt`）
+
+注入两处缺陷后对应用例变红（2 failed | 28 passed），还原后全绿：
+
+1. 去掉 `handleManualCreated` 里详情失败后的提前返回 → `创建成功但详情加载失败时提示错误且不显示成功` 失败；
+2. 去掉提交按钮 `disabled={busy}` → `提交中禁用提交按钮且双击只发一次请求` 失败。
+
+## 七、工作树范围
+
+```
+ M admin/src/i18n/en.json
+ M admin/src/i18n/zh-CN.json
+ M admin/src/pages/ShipyardOutbound.jsx
+ M admin/src/test/shipyard-outbound.test.jsx
+?? admin/src/components/ManualOutboundManifestModal.jsx
+?? docs/evidence/23-F/
+```
+
+`api/*` 与 `docs/evidence/22/` 是并行 B22 批次在途改动，本批未触碰、未暂存。
+
+## 八、文件行数
+
+| 文件 | 行数 |
+| --- | --- |
+| `admin/src/pages/ShipyardOutbound.jsx` | 885 → **957**（+72） |
+| `admin/src/components/ManualOutboundManifestModal.jsx` | **343**（新建） |
+| `admin/src/test/shipyard-outbound.test.jsx` | 632 → **1,138**（+506） |
+| `admin/src/i18n/zh-CN.json` / `en.json` | 2,830 → **2,869**（各 +39） |

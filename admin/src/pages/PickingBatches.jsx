@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
+import { useTranslation } from 'react-i18next';
 import { api } from '../api.js';
 import { useWarehouse } from '../warehouse.jsx';
 import DataTable from '../components/DataTable.jsx';
@@ -32,12 +33,13 @@ function formatAge(createdAt) {
 }
 
 function OrdersCell({ batch }) {
+  const { t } = useTranslation();
   if (batch.kind === 'TO') {
     return <span className="mono">{batch.to_number || '-'}</span>;
   }
   const orders = batch.orders || [];
   if (orders.length === 0) {
-    return <span style={{ color: 'var(--text-secondary)' }}>(none)</span>;
+    return <span style={{ color: 'var(--text-secondary)' }}>{t('pickingBatches.ordersEmpty')}</span>;
   }
   return (
     <div style={{ fontSize: 12, lineHeight: 1.4 }}>
@@ -49,6 +51,7 @@ function OrdersCell({ batch }) {
 }
 
 export default function PickingBatches() {
+  const { t } = useTranslation();
   const { warehouseId } = useWarehouse();
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -71,10 +74,10 @@ export default function PickingBatches() {
       setRows(data.pick_batches || []);
     } else {
       setRows([]);
-      setActionError('Failed to load pick batches.');
+      setActionError(t('pickingBatches.error.load'));
     }
     setLoading(false);
-  }, [warehouseId]);
+  }, [warehouseId, t]);
 
   useEffect(() => { load(); }, [load]);
 
@@ -98,7 +101,7 @@ export default function PickingBatches() {
     if (!res?.ok) {
       let data = null;
       try { data = await res?.json(); } catch { /* non-JSON */ }
-      setDeleteError(data?.detail || data?.error || 'Failed to release batch.');
+      setDeleteError(data?.detail || data?.error || t('pickingBatches.error.release'));
       return;
     }
     let data = null;
@@ -107,29 +110,29 @@ export default function PickingBatches() {
     closeDelete();
     setSuccessBanner(
       freed
-        ? `Released ${deleteTarget.batch_number}. Now pickable: ${freed}.`
-        : `Released ${deleteTarget.batch_number}.`,
+        ? t('pickingBatches.releasedWithOrders', { batch: deleteTarget.batch_number, orders: freed })
+        : t('pickingBatches.released', { batch: deleteTarget.batch_number }),
     );
     setTimeout(() => setSuccessBanner(''), 8000);
     load();
   }
 
   const columns = [
-    { key: 'batch_number', label: 'Batch #', mono: true },
+    { key: 'batch_number', label: t('pickingBatches.columns.batch'), mono: true },
     {
       key: 'kind',
-      label: 'Type',
+      label: t('pickingBatches.columns.type'),
       render: (r) => <StatusTag status={r.kind} />,
     },
-    { key: 'orders', label: 'Orders', render: (r) => <OrdersCell batch={r} /> },
+    { key: 'orders', label: t('pickingBatches.columns.orders'), render: (r) => <OrdersCell batch={r} /> },
     {
       key: 'assigned_to',
-      label: 'Picker',
+      label: t('pickingBatches.columns.picker'),
       render: (r) => r.assigned_to || <span style={{ color: 'var(--text-secondary)' }}>-</span>,
     },
     {
       key: 'progress',
-      label: 'Progress',
+      label: t('pickingBatches.columns.progress'),
       render: (r) => (
         <span className="mono">{r.completed_tasks}/{r.total_tasks}</span>
       ),
@@ -137,7 +140,7 @@ export default function PickingBatches() {
     },
     {
       key: 'created_at',
-      label: 'Age',
+      label: t('pickingBatches.columns.age'),
       render: (r) => (
         <span title={r.created_at ? new Date(r.created_at).toLocaleString() : ''}>
           {formatAge(r.created_at)}
@@ -145,7 +148,7 @@ export default function PickingBatches() {
       ),
       csvValue: (r) => formatAge(r.created_at),
     },
-    { key: 'status', label: 'Status', render: (r) => <StatusTag status={r.status} /> },
+    { key: 'status', label: t('pickingBatches.columns.status'), render: (r) => <StatusTag status={r.status} /> },
     {
       key: 'actions',
       label: '',
@@ -154,17 +157,17 @@ export default function PickingBatches() {
           <button
             className="btn btn-sm"
             disabled
-            title="Transfer-order batch. Release it from the Transfer Orders screen."
+            title={t('pickingBatches.actions.toTitle')}
           >
-            Delete
+            {t('common.delete')}
           </button>
         ) : (
           <button
             className="btn btn-sm btn-danger"
             onClick={(e) => { e.stopPropagation(); openDelete(r); }}
-            title="Release this batch and free its orders"
+            title={t('pickingBatches.actions.releaseTitle')}
           >
-            Delete
+            {t('common.delete')}
           </button>
         )
       ),
@@ -173,9 +176,9 @@ export default function PickingBatches() {
 
   return (
     <div>
-      <PageHeader title="Picking Batches">
+      <PageHeader title={t('pickingBatches.title')}>
         <button className="btn btn-sm" onClick={load} disabled={loading}>
-          {loading ? 'Refreshing...' : 'Refresh'}
+          {loading ? t('pickingBatches.refresh.saving') : t('pickingBatches.refresh.action')}
         </button>
       </PageHeader>
 
@@ -201,36 +204,32 @@ export default function PickingBatches() {
 
       <div className="section">
         <p style={{ fontSize: 13, color: 'var(--text-secondary)', marginBottom: 12 }}>
-          Active pick batches hold the lock that keeps an order out of any
-          other pick round. Releasing a batch unwinds it -- allocations are
-          freed and picked units are returned to their source bins in the
-          WMS -- and the orders become pickable again. You are responsible
-          for physically returning anything a picker already pulled.
+          {t('pickingBatches.note')}
         </p>
         <DataTable
           rowKey="batch_id"
           columns={columns}
           data={rows}
           loading={loading}
-          emptyMessage="No active pick batches in this warehouse."
+          emptyMessage={t('pickingBatches.empty')}
         />
       </div>
 
       {deleteTarget && (
         <Modal
-          title={`Release batch ${deleteTarget.batch_number}?`}
+          title={t('pickingBatches.release.title', { batch: deleteTarget.batch_number })}
           onClose={closeDelete}
           footer={
             <>
               <button className="btn" onClick={closeDelete} disabled={deleteSubmitting}>
-                Keep Batch
+                {t('pickingBatches.release.keep')}
               </button>
               <button
                 className="btn btn-danger"
                 onClick={submitDelete}
                 disabled={deleteSubmitting}
               >
-                {deleteSubmitting ? 'Releasing...' : 'Release Batch'}
+                {deleteSubmitting ? t('pickingBatches.release.submitting') : t('pickingBatches.release.action')}
               </button>
             </>
           }
@@ -239,17 +238,14 @@ export default function PickingBatches() {
             <div className="form-error" style={{ marginBottom: 12 }}>{deleteError}</div>
           )}
           <p style={{ fontSize: 13, marginBottom: 12 }}>
-            This cancels <strong>{deleteTarget.batch_number}</strong> and unwinds
-            every effect: reserved stock is freed, anything already picked is
-            restored to its source bin in the WMS, and these orders become
-            pickable again:
+            {t('pickingBatches.release.bodyPrefix')} <strong>{deleteTarget.batch_number}</strong>{' '}
+            {t('pickingBatches.release.bodySuffix')}
           </p>
           <div style={{ fontSize: 13, marginBottom: 12 }}>
             <OrdersCell batch={deleteTarget} />
           </div>
           <p style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
-            Picked-but-unshipped units are returned in the system only. Make
-            sure the picker physically returns them to the shelf.
+            {t('pickingBatches.release.note')}
           </p>
         </Modal>
       )}

@@ -1,0 +1,22 @@
+DROP DATABASE
+NOTICE:  database "b54_schema_check" does not exist, skipping
+CREATE DATABASE
+schema-exit=0
+CREATE INDEX
+CREATE TABLE
+CREATE INDEX
+DO
+CREATE INDEX
+== active task index ==
+CREATE UNIQUE INDEX uq_shipyard_outbound_task_active_ticket ON public.shipyard_outbound_tasks USING btree (ticket_id) WHERE ((status)::text = ANY ((ARRAY['PENDING'::character varying, 'OUTBOUND'::character varying, 'EXCEPTION'::character varying])::text[]))
+== task status check ==
+CHECK (((status)::text = ANY ((ARRAY['PENDING'::character varying, 'OUTBOUND'::character varying, 'EXCEPTION'::character varying, 'REVERSED'::character varying, 'RETURNED'::character varying])::text[])))
+== lifetime task constraint (must be empty) ==
+== pallet confirmation constraints ==
+shipyard_outbound_confirmation_pallet_label_recognition_id_fkey
+shipyard_outbound_confirmation_pallet_suffix
+shipyard_outbound_confirmation_pallets_confirmation_id_fkey
+shipyard_outbound_confirmation_pallets_pallet_id_fkey
+shipyard_outbound_confirmation_pallets_photo_id_fkey
+shipyard_outbound_confirmation_pallets_pkey
+DROP DATABASE

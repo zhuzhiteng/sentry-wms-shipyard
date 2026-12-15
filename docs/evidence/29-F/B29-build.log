@@ -1,0 +1,22 @@
+eslint(changed files) exit=0
+--- repo-wide eslint summary (pre-existing, untouched) ---
+✖ 83 problems (63 errors, 20 warnings)
+  0 errors and 2 warnings potentially fixable with the `--fix` option.
+
+--- build ---
+rendering chunks...
+computing gzip size...
+dist/index.html                     0.77 kB │ gzip:   0.52 kB
+dist/assets/index-C-_3DjPE.css     29.65 kB │ gzip:   6.18 kB
+dist/assets/index-z8vDG51N.js   1,050.37 kB │ gzip: 266.54 kB
+
+[33m[plugin builtin:vite-reporter] 
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.[39m
+[32m✓ built in 951ms[39m
+build exit=0
+total 1060
+-rw-r--r--    1 root     root         29654 Dec 10 08:12 index-C-_3DjPE.css
+-rw-r--r--    1 root     root       1050372 Dec 10 08:12 index-z8vDG51N.js

@@ -1,0 +1,190 @@
+# B33 i18n 校对（zh-CN / en）
+
+zh 叶子总数: 2416
+en 叶子总数: 2416
+对称差（zh - en）: 0
+对称差（en - zh）: 0
+shipyardAcceptance.exception 叶子: zh 55 / en 55
+新增/改动叶子合计: 55
+
+## 逐 key 中英对照
+
+shipyardAcceptance.exception.title
+  zh = 收货差异单
+  en = Receipt Exceptions
+shipyardAcceptance.exception.note
+  zh = 一张入库清单一张差异单，关闭即冻结归档；关闭与补建需船厂主管权限。
+  en = One exception per inbound manifest; closing freezes it. Closing and backfill need the shipyard manager role.
+shipyardAcceptance.exception.statusFilter
+  zh = 状态筛选
+  en = Status
+shipyardAcceptance.exception.statusAll
+  zh = 全部状态
+  en = All statuses
+shipyardAcceptance.exception.status.open
+  zh = 待处理
+  en = Open
+shipyardAcceptance.exception.status.closed
+  zh = 已关闭
+  en = Closed
+shipyardAcceptance.exception.columns.createdAt
+  zh = 创建时间
+  en = Created
+shipyardAcceptance.exception.columns.manifestNo
+  zh = 入库清单号
+  en = Inbound Manifest
+shipyardAcceptance.exception.columns.status
+  zh = 状态
+  en = Status
+shipyardAcceptance.exception.columns.materialLines
+  zh = 物料行
+  en = Material Lines
+shipyardAcceptance.exception.columns.ticketLines
+  zh = 票货行
+  en = Ticket Lines
+shipyardAcceptance.exception.columns.varianceLines
+  zh = 差异行
+  en = Variance Lines
+shipyardAcceptance.exception.columns.resolution
+  zh = 处理结果
+  en = Resolution
+shipyardAcceptance.exception.columns.actions
+  zh = 操作
+  en = Actions
+shipyardAcceptance.exception.columns.ticket
+  zh = 票货
+  en = Cargo Ticket
+shipyardAcceptance.exception.columns.shortageStatus
+  zh = 缺件状态
+  en = Shortage Status
+shipyardAcceptance.exception.list.empty
+  zh = 暂无差异单 → 验收单保存或票货收货后自动生成，也可点「补建历史差异单」补齐。
+  en = No receipt exceptions yet → they are created by saving an acceptance sheet or a receipt, or use Backfill.
+shipyardAcceptance.exception.list.loadMore
+  zh = 加载更多
+  en = Load more
+shipyardAcceptance.exception.resolution.REPLENISHED
+  zh = 已补货
+  en = Replenished
+shipyardAcceptance.exception.resolution.ACCEPTED
+  zh = 已接受
+  en = Accepted
+shipyardAcceptance.exception.resolution.RETURNED
+  zh = 已退回
+  en = Returned
+shipyardAcceptance.exception.resolution.ADJUSTED
+  zh = 已调整
+  en = Adjusted
+shipyardAcceptance.exception.resolution.none
+  zh = 未处理
+  en = Not resolved
+shipyardAcceptance.exception.detail.title
+  zh = 差异单 {{manifestNo}}
+  en = Receipt Exception {{manifestNo}}
+shipyardAcceptance.exception.detail.materialLines
+  zh = 物料行
+  en = Material Lines
+shipyardAcceptance.exception.detail.ticketLines
+  zh = 票货行
+  en = Ticket Lines
+shipyardAcceptance.exception.detail.emptyMaterial
+  zh = 没有物料行 → 该清单还没有到货验收单。
+  en = No material lines → this manifest has no acceptance sheet yet.
+shipyardAcceptance.exception.detail.emptyTicket
+  zh = 没有票货行 → 该清单还没有收货记录。
+  en = No ticket lines → this manifest has no receipts yet.
+shipyardAcceptance.exception.detail.overDelivery
+  zh = 超交 {{quantity}}
+  en = Over-delivered {{quantity}}
+shipyardAcceptance.exception.detail.closedAt
+  zh = 关闭时间
+  en = Closed At
+shipyardAcceptance.exception.detail.closedBy
+  zh = 关闭人
+  en = Closed By
+shipyardAcceptance.exception.detail.note
+  zh = 备注
+  en = Note
+shipyardAcceptance.exception.totals.planned
+  zh = 计划数量
+  en = Planned
+shipyardAcceptance.exception.totals.accepted
+  zh = 合格数量
+  en = Accepted
+shipyardAcceptance.exception.totals.rejected
+  zh = 不合格数量
+  en = Rejected
+shipyardAcceptance.exception.totals.received
+  zh = 实收数量
+  en = Received
+shipyardAcceptance.exception.totals.shortDelivery
+  zh = 欠交数量
+  en = Short Delivery
+shipyardAcceptance.exception.close.action
+  zh = 关闭差异单
+  en = Close Exception
+shipyardAcceptance.exception.close.title
+  zh = 关闭差异单 {{manifestNo}}
+  en = Close Receipt Exception {{manifestNo}}
+shipyardAcceptance.exception.close.note
+  zh = 选择处理结果后关闭；关闭即冻结归档，不支持重开。
+  en = Pick a resolution and close; closing freezes the exception and cannot be undone.
+shipyardAcceptance.exception.close.resolution
+  zh = 处理结果
+  en = Resolution
+shipyardAcceptance.exception.close.resolutionRequired
+  zh = 还没有选择处理结果 → 选一项再点「确认关闭」。
+  en = No resolution selected yet → pick one, then confirm.
+shipyardAcceptance.exception.close.noteLabel
+  zh = 备注（可选）
+  en = Note (optional)
+shipyardAcceptance.exception.close.notePlaceholder
+  zh = 说明本次处理
+  en = Why this resolution
+shipyardAcceptance.exception.close.noteTooLong
+  zh = 备注不能超过 500 个字符 → 删减后重试。
+  en = The note exceeds 500 characters → shorten it and retry.
+shipyardAcceptance.exception.close.confirm
+  zh = 确认关闭
+  en = Close Exception
+shipyardAcceptance.exception.close.success
+  zh = 差异单已关闭。
+  en = Receipt exception closed.
+shipyardAcceptance.exception.backfill.action
+  zh = 补建历史差异单
+  en = Backfill Exceptions
+shipyardAcceptance.exception.backfill.confirm
+  zh = 为历史已确认清单与已实收票货补建差异单，重复执行不会重复建单。
+  en = Create exceptions for historical confirmed manifests and received tickets; running it again creates nothing new.
+shipyardAcceptance.exception.backfill.confirmYes
+  zh = 确认补建
+  en = Backfill
+shipyardAcceptance.exception.backfill.success
+  zh = 已补建 {{created}} 张（扫描 {{scanned}} 张清单）。
+  en = {{created}} exception(s) created ({{scanned}} manifests scanned).
+shipyardAcceptance.exception.errors.generic
+  zh = 操作失败 → 稍后重试，仍失败请刷新页面。
+  en = Action failed → retry shortly; refresh the page if it keeps failing.
+shipyardAcceptance.exception.errors.notFound
+  zh = 差异单不存在或属于其他仓库 → 刷新列表后重试。
+  en = Receipt exception not found or belongs to another warehouse → refresh the list and retry.
+shipyardAcceptance.exception.errors.conflict
+  zh = 该差异单已关闭 → 列表已刷新。
+  en = This receipt exception is already closed → the list has been refreshed.
+shipyardAcceptance.exception.errors.forbidden
+  zh = 当前账号没有差异单写权限 → 联系船厂主管开通权限。
+  en = This account cannot write receipt exceptions → ask a shipyard manager for access.
+
+## 禁用词扫描（新增 exception 段）
+
+库区: 0 
+仓位: 0 
+存放位置: 0 
+存放库位: 0 
+货位: 0 
+波次: 0 
+
+## errors.* 是否都带下一步箭头
+
+zh errors 缺箭头: 无
+en errors 缺箭头: 无

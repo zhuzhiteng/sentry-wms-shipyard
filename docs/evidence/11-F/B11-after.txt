@@ -1,0 +1,90 @@
+# B11 交付后实测（批次 11-F / 船厂库存看板与找货页）
+
+采集时间：2026-12-09 15:5x｜分支 `wang`｜基线 `ae94f74`
+
+## 1. 工作树（本批只有 admin/ 与 docs/evidence/11-F/）
+```
+ M admin/src/App.jsx
+ M admin/src/components/Sidebar.jsx
+ M admin/src/i18n/en.json
+ M admin/src/i18n/zh-CN.json
+ M docs/shipyard/backlog.md
+?? admin/src/pages/ShipyardInventory.jsx
+?? admin/src/test/shipyard-inventory.test.jsx
+?? docs/evidence/11-F/
+```
+注：`docs/shipyard/backlog.md` 是另一会话的在途改动，本批未提交。
+
+## 2. 管理端测试（docker node:20-alpine，npm test）
+```
+ Test Files  38 passed (38)
+      Tests  240 passed (240)
+   Duration  13.11s (transform 27.86s, setup 13.14s, import 38.05s, tests 40.06s, environment 78.30s)
+基线 37 文件 / 231 项 → 交付 38 文件 / 240 项（+1 文件 / +9 用例）
+```
+
+## 3. 构建产物（docker node:20-alpine，npm run build）
+```
+index-BKQ626re.js  951491 B
+index-CsB4SIRc.css  28755 B
+基线 JS 933,650 B → 951,491 B（+17,841 B，+1.91%）；CSS 28,755 B 不变
+gzip：241.76 → 245.74 kB
+```
+
+## 4. 语言包（node 叶子计数）
+```
+en.json 2003 / zh-CN.json 2003（基线 1924/1924，各 +79）
+shipyardInventory 命名空间 77 条 + nav.shipyard-inventory + fallback.shipyardInventory = 79
+test/i18n-keys.test.js 全绿（叶子集合相等 / 无空值 / 无重复键）
+```
+
+## 5. 英文残留 grep（任务书验收第 4 条）
+```
+$ git grep -nE '>[A-Z][A-Za-z ]{6,}<' -- admin/src/pages/ShipyardInventory.jsx   → 无输出 exit=1
+$ git grep -nE '>[a-z][A-Za-z ]{6,}<' -- admin/src/pages/ShipyardInventory.jsx   → 无输出 exit=1
+$ git grep -nE '(label|header|title|placeholder|desc|emptyText|confirmText)="[A-Za-z]' -- admin/src/pages/ShipyardInventory.jsx   → 无输出 exit=1
+```
+
+## 6. 新增文件规模
+```
+admin/src/pages/ShipyardInventory.jsx       619 行（新建）
+admin/src/test/shipyard-inventory.test.jsx  338 行（新建，9 用例）
+admin/src/App.jsx                           +2 行（import + Route，fallback.shipyardInventory）
+admin/src/components/Sidebar.jsx            +1 行（Floor 组 nav.inventory 之后，pageKey inventory）
+admin/src/i18n/en.json / zh-CN.json         各 +79 leaf key
+```
+
+## 7. 中英抽查（节选）
+```
+title
+  EN: Shipyard Inventory
+  ZH: 船厂库存看板
+board.title
+  EN: Zone overview
+  ZH: 区域概览
+board.onHand
+  EN: On hand
+  ZH: 在库件数
+filters.searchPlaceholder
+  EN: Search ticket, vessel, drawing, material, location, pallet or batch
+  ZH: 可搜单号、船号、图号、物料、库位、托盘或批次
+columns.ticketNo
+  EN: Ticket
+  ZH: 票号
+detail.pallets
+  EN: undefined
+  ZH: undefined
+detail.emptyPallets
+  EN: This ticket has no pallets.
+  ZH: 该票货没有托盘。
+errors.forbidden
+  EN: Your account does not have permission to view shipyard inventory.
+  ZH: 当前账号没有查看船厂库存的权限。
+```
+
+## 8. 已知偏差（详见报告第七节）
+```
+DataTable 传 pagination 即内建「导出 CSV」按钮（共享组件既有行为，本批未改 DataTable）；
+与任务书第五节「不做导出/CSV」存在字面偏差，导出的是当前 50 行。
+statusOptions 的 en/zh 值都等于状态码（任务书要求状态码原样显示），t() 为恒等映射。
+```

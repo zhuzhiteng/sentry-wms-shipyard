@@ -23,13 +23,14 @@ function StatusTag({ status }) {
   return <span data-testid={`status-${status}`}>{status}</span>;
 }
 
-function renderTable(columns, data) {
+function renderTable(columns, data, props = {}) {
   return render(
     <DataTable
       columns={columns}
       data={data}
       pagination={{ page: 1, pages: 1, total: data.length }}
       onPageChange={() => {}}
+      {...props}
     />
   );
 }
@@ -74,7 +75,7 @@ describe('DataTable CSV export', () => {
       { po_number: 'PO-002', status: 'RECEIVED' },
     ];
     const { getByText } = renderTable(columns, data);
-    const csv = captureExportedCsv(getByText('Export CSV'));
+    const csv = captureExportedCsv(getByText('导出 CSV'));
 
     expect(csv).toContain('Status');
     expect(csv).toContain('OPEN');
@@ -93,7 +94,7 @@ describe('DataTable CSV export', () => {
     ];
     const data = [{ sku: 'A-1', on_hand: 10, committed: 3 }];
     const { getByText } = renderTable(columns, data);
-    const csv = captureExportedCsv(getByText('Export CSV'));
+    const csv = captureExportedCsv(getByText('导出 CSV'));
 
     expect(csv).toContain('7');
     expect(csv).not.toContain('[object Object]');
@@ -111,7 +112,7 @@ describe('DataTable CSV export', () => {
     ];
     const data = [{ sku: 'A-1', status: 'OPEN' }];
     const { getByText } = renderTable(columns, data);
-    const csv = captureExportedCsv(getByText('Export CSV'));
+    const csv = captureExportedCsv(getByText('导出 CSV'));
 
     expect(csv).toContain('STATUS[OPEN]');
     expect(csv).not.toContain('[object Object]');
@@ -124,8 +125,24 @@ describe('DataTable CSV export', () => {
     ];
     const data = [{ sku: 'A-1', status: 'CLOSED' }];
     const { getByText } = renderTable(columns, data);
-    const csv = captureExportedCsv(getByText('Export CSV'));
+    const csv = captureExportedCsv(getByText('导出 CSV'));
 
     expect(csv).toContain('CLOSED');
+  });
+
+  it('hides the export button when exportable is false', () => {
+    const columns = [{ key: 'sku', label: 'SKU' }];
+    const data = [{ sku: 'A-1' }];
+    const { queryByRole } = renderTable(columns, data, { exportable: false });
+
+    expect(queryByRole('button', { name: /CSV/i })).toBeNull();
+  });
+
+  it('keeps the export button when exportable is not set', () => {
+    const columns = [{ key: 'sku', label: 'SKU' }];
+    const data = [{ sku: 'A-1' }];
+    const { getByRole } = renderTable(columns, data);
+
+    expect(getByRole('button', { name: /CSV/i })).toBeInTheDocument();
   });
 });

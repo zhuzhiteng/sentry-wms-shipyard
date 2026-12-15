@@ -1,0 +1,74 @@
+# B21 交付前基线（批次 21-F / 验收单与清单差异视图）
+
+采集时间：2026-12-09 18:45（Asia/Shanghai）｜分支 `wang`｜基线 `b68a49f`（B19 已验收；B20 差异端点尚未落地）
+
+## 1. 基线数字（B19 交付值，用于本批对比）
+
+```
+管理端测试   39 文件 / 288 项（docker node:20-alpine，exit 0）
+语言包       en 2153 leaf / zh-CN 2153 leaf（集合差集 0）
+构建产物     JS 990,291 B（gzip 253.94 kB） / CSS 29,654 B
+```
+
+## 2. 相关代码现状（带 文件:行号）
+
+```
+页面 admin/src/pages/ShipyardAcceptance.jsx（1072 行，B17 + B19）
+  :121  OcrBadge({status})             OCR 徽标：.tag .tag-success / .tag-warning
+  :135  ParsedFields({fields})         只读 9 单值字段
+  :158  ParsedItems({items})           只读 10 列明细
+  :177  WarningsList({warnings, ocrStatus})
+  :226  reloadToken                   列表刷新计数
+  :275  describeError(response)        {error,message,page_key}/status → 本地中文
+  :361  列表 effect 依赖 [warehouseId, page, reloadToken, describeError, t]
+  :380-411 详情 effect：GET acceptance-sheets/<id>，依赖 detailSheetId
+  :488  openDetail(sheetId)            每次 +editSessionRef
+  :503  closeDetail()
+  :560  saveEdit()                     成功后 setDetailState + setReloadToken（:636/:644）
+  :560-646                            评审后带 editSessionRef 会话守卫
+  :845+ <Modal size="wide" footer=…>   只读详情 / 修正编辑态共用
+
+样式 admin/src/App.css（33,019 B，本批预期不改）
+  .tag / .tag-success / .tag-warning / .tag-danger / .tag-info / .tag-gray（:700-711）
+  .data-table / .data-table-wrapper / .detail-grid / .settings-note / .form-error
+
+语言包 admin/src/i18n/{en,zh-CN}.json
+  shipyardAcceptance = {title, warehouseRequired, refresh, yes, no, upload, result,
+                        list, columns, ocr, fields(9), itemColumns(10), detail, edit, errors}
+  共 71 + 11(edit) = 82 键/语言；本批新增 shipyardAcceptance.diff.*
+
+测试 admin/src/test/shipyard-acceptance.test.jsx（21 用例：B17 九条 + B19 十二条）
+  vi.mock('../api.js')；openDetail()/sheetWith() 辅助；断言中文文案；DataTable 用 within
+```
+
+## 3. 本批契约（B20 / 计划 21 第一节，前端按此 mock）
+
+```
+GET /api/shipyard/inbound/acceptance-sheets/<sheet_id>/differences
+200 → {
+  matched_manifest: {...}|null,          # 含 manifest_no
+  comparisons: [{key, material_code, item_name, item_spec,
+                 manifest_quantity, sheet_quantity, difference, type}],
+  totals: {manifest_quantity, sheet_quantity, difference, mismatch_count},
+  warnings: [str]
+}
+type ∈ MISSING_IN_SHEET | EXTRA_IN_SHEET | QUANTITY_MISMATCH
+数量均为 3 位小数字符串；difference = sheet - manifest
+```
+
+## 4. 门禁命令（docker 为准）
+
+```
+测试：docker run --rm -v "${PWD}\admin:/app" -v "sentry-admin-node-modules:/app/node_modules" \
+      -w /app -e CI=1 node:20-alpine sh -c 'npm test > /tmp/t.log 2>&1; rc=$?; \
+      sed -e "s/\x1b\[[0-9;]*m//g" /tmp/t.log; exit $rc'
+构建：同上，npm run build > /tmp/b.log
+英文残留：git grep -nE '>[A-Z][A-Za-z ]{6,}<' -- admin/src/pages/ShipyardAcceptance.jsx
+```
+
+## 5. 本批验收口径
+
+- 39 文件 / 288 项 + 新增用例全绿；`i18n-keys` 通过；语言包 en/zh 集合相等；
+- 构建成功，JS 与 990,291 B 对比；CSS 预期不变（复用既有 `.tag-*`，不新增样式）；
+- 既有断言 0 改（L1）；
+- `git status` 只允许 `admin/` 与 `docs/evidence/21-F/`。

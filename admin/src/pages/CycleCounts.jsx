@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { api } from '../api.js';
 import { useWarehouse } from '../warehouse.jsx';
 import DataTable from '../components/DataTable.jsx';
@@ -7,6 +8,7 @@ import Modal from '../components/Modal.jsx';
 import StatusTag from '../components/StatusTag.jsx';
 
 export default function CycleCounts() {
+  const { t } = useTranslation();
   const { warehouseId } = useWarehouse();
   const [counts, setCounts] = useState([]);
   const [showCreate, setShowCreate] = useState(false);
@@ -50,61 +52,61 @@ export default function CycleCounts() {
       warehouse_id: warehouseId,
     });
     if (res?.ok) {
-      setMessage('Cycle count created');
+      setMessage(t('cycleCounts.created'));
       setShowCreate(false);
       loadCounts();
     } else {
       const data = await res?.json();
-      setMessage(data?.error || 'Failed to create count');
+      setMessage(data?.error || t('cycleCounts.createFailed'));
     }
   }
 
   const columns = [
-    { key: 'count_id', label: 'ID', mono: true, render: (r) => `#${r.count_id}` },
-    { key: 'bin_code', label: 'Bin', mono: true },
-    { key: 'status', label: 'Status', render: (r) => <StatusTag status={r.status} /> },
-    { key: 'assigned_to', label: 'Assigned To' },
-    { key: 'lines', label: 'Items', render: (r) => r.lines?.length || 0 },
-    { key: 'variance', label: 'Variances', render: (r) => {
+    { key: 'count_id', label: t('cycleCounts.columns.id'), mono: true, render: (r) => `#${r.count_id}` },
+    { key: 'bin_code', label: t('cycleCounts.columns.bin'), mono: true },
+    { key: 'status', label: t('cycleCounts.columns.status'), render: (r) => <StatusTag status={r.status} /> },
+    { key: 'assigned_to', label: t('cycleCounts.columns.assignedTo') },
+    { key: 'lines', label: t('cycleCounts.columns.items'), render: (r) => r.lines?.length || 0 },
+    { key: 'variance', label: t('cycleCounts.columns.variances'), render: (r) => {
       const variances = (r.lines || []).filter((l) => l.variance && l.variance !== 0);
       return variances.length > 0
         ? <span style={{ color: 'var(--copper)', fontWeight: 600 }}>{variances.length}</span>
         : <span style={{ color: 'var(--text-secondary)' }}>0</span>;
     }},
-    { key: 'created_at', label: 'Created', mono: true, render: (r) => r.created_at ? new Date(r.created_at).toLocaleString() : '-' },
+    { key: 'created_at', label: t('cycleCounts.columns.created'), mono: true, render: (r) => r.created_at ? new Date(r.created_at).toLocaleString() : '-' },
     { key: 'actions', label: '', render: (r) => (
-      <button className="btn btn-sm" onClick={(e) => { e.stopPropagation(); setSelectedCount(r); }}>View</button>
+      <button className="btn btn-sm" onClick={(e) => { e.stopPropagation(); setSelectedCount(r); }}>{t('cycleCounts.view')}</button>
     )},
   ];
 
   return (
     <div>
-      <PageHeader title="Cycle Counts">
-        <button className="btn btn-primary" onClick={openCreate}>New Count</button>
+      <PageHeader title={t('cycleCounts.title')}>
+        <button className="btn btn-primary" onClick={openCreate}>{t('cycleCounts.newCount')}</button>
       </PageHeader>
 
       {message && (
         <div style={{ marginBottom: 12, fontSize: 13, color: 'var(--success)' }}>{message}</div>
       )}
 
-      <DataTable rowKey="count_id" columns={columns} data={counts} emptyMessage="No cycle counts found" />
+      <DataTable rowKey="count_id" columns={columns} data={counts} emptyMessage={t('cycleCounts.empty')} />
 
       {/* Create modal */}
       {showCreate && (
         <Modal
-          title="Create Cycle Count"
+          title={t('cycleCounts.createTitle')}
           onClose={() => setShowCreate(false)}
           footer={
             <>
-              <button className="btn" onClick={() => setShowCreate(false)}>Cancel</button>
+              <button className="btn" onClick={() => setShowCreate(false)}>{t('common.cancel')}</button>
               <button className="btn btn-primary" onClick={createCount} disabled={selectedBins.length === 0}>
-                Create Count ({selectedBins.length} bins)
+                {t('cycleCounts.createCount', { bins: selectedBins.length })}
               </button>
             </>
           }
         >
           <p style={{ fontSize: 13, color: 'var(--text-secondary)', marginBottom: 12 }}>
-            Select bins to count:
+            {t('cycleCounts.selectBins')}
           </p>
           <div style={{ maxHeight: 300, overflow: 'auto' }}>
             {bins.map((bin) => (
@@ -125,17 +127,17 @@ export default function CycleCounts() {
       {/* Detail modal */}
       {selectedCount && (
         <Modal
-          title={`Count #${selectedCount.count_id} - ${selectedCount.bin_code}`}
+          title={t('cycleCounts.detailTitle', { id: selectedCount.count_id, bin: selectedCount.bin_code })}
           onClose={() => setSelectedCount(null)}
-          footer={<button className="btn" onClick={() => setSelectedCount(null)}>Close</button>}
+          footer={<button className="btn" onClick={() => setSelectedCount(null)}>{t('common.close')}</button>}
         >
           <div style={{ marginBottom: 12 }}>
             <div className="detail-grid">
-              <span className="detail-label">Status</span><span><StatusTag status={selectedCount.status} /></span>
-              <span className="detail-label">Assigned To</span><span>{selectedCount.assigned_to || '-'}</span>
-              <span className="detail-label">Created</span><span className="mono">{selectedCount.created_at ? new Date(selectedCount.created_at).toLocaleString() : '-'}</span>
+              <span className="detail-label">{t('cycleCounts.columns.status')}</span><span><StatusTag status={selectedCount.status} /></span>
+              <span className="detail-label">{t('cycleCounts.columns.assignedTo')}</span><span>{selectedCount.assigned_to || '-'}</span>
+              <span className="detail-label">{t('cycleCounts.columns.created')}</span><span className="mono">{selectedCount.created_at ? new Date(selectedCount.created_at).toLocaleString() : '-'}</span>
               {selectedCount.completed_at && (
-                <><span className="detail-label">Completed</span><span className="mono">{new Date(selectedCount.completed_at).toLocaleString()}</span></>
+                <><span className="detail-label">{t('cycleCounts.columns.completed')}</span><span className="mono">{new Date(selectedCount.completed_at).toLocaleString()}</span></>
               )}
             </div>
           </div>
@@ -144,11 +146,11 @@ export default function CycleCounts() {
             <table style={{ width: '100%', fontSize: 13, borderCollapse: 'collapse' }}>
               <thead>
                 <tr style={{ borderBottom: '1px solid var(--border)' }}>
-                  <th style={{ textAlign: 'left', padding: '6px 8px', fontSize: 11, color: 'var(--text-secondary)', fontWeight: 600 }}>SKU</th>
-                  <th style={{ textAlign: 'left', padding: '6px 8px', fontSize: 11, color: 'var(--text-secondary)', fontWeight: 600 }}>Item</th>
-                  <th style={{ textAlign: 'right', padding: '6px 8px', fontSize: 11, color: 'var(--text-secondary)', fontWeight: 600 }}>Expected</th>
-                  <th style={{ textAlign: 'right', padding: '6px 8px', fontSize: 11, color: 'var(--text-secondary)', fontWeight: 600 }}>Counted</th>
-                  <th style={{ textAlign: 'right', padding: '6px 8px', fontSize: 11, color: 'var(--text-secondary)', fontWeight: 600 }}>Variance</th>
+                  <th style={{ textAlign: 'left', padding: '6px 8px', fontSize: 11, color: 'var(--text-secondary)', fontWeight: 600 }}>{t('cycleCounts.lines.sku')}</th>
+                  <th style={{ textAlign: 'left', padding: '6px 8px', fontSize: 11, color: 'var(--text-secondary)', fontWeight: 600 }}>{t('cycleCounts.lines.item')}</th>
+                  <th style={{ textAlign: 'right', padding: '6px 8px', fontSize: 11, color: 'var(--text-secondary)', fontWeight: 600 }}>{t('cycleCounts.lines.expected')}</th>
+                  <th style={{ textAlign: 'right', padding: '6px 8px', fontSize: 11, color: 'var(--text-secondary)', fontWeight: 600 }}>{t('cycleCounts.lines.counted')}</th>
+                  <th style={{ textAlign: 'right', padding: '6px 8px', fontSize: 11, color: 'var(--text-secondary)', fontWeight: 600 }}>{t('cycleCounts.lines.variance')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -169,7 +171,7 @@ export default function CycleCounts() {
               </tbody>
             </table>
           ) : (
-            <p style={{ fontSize: 13, color: 'var(--text-secondary)' }}>No line items</p>
+            <p style={{ fontSize: 13, color: 'var(--text-secondary)' }}>{t('cycleCounts.noLines')}</p>
           )}
         </Modal>
       )}

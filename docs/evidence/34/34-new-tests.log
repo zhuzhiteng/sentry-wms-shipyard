@@ -1,0 +1,26 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.18, pytest-9.0.3, pluggy-1.7.0 -- /usr/local/bin/python
+cachedir: .pytest_cache
+rootdir: /app
+plugins: cov-7.1.0
+collecting ... collected 17 items
+
+tests/shipyard/test_report_endpoints.py::test_receiving_report_shape PASSED [  5%]
+tests/shipyard/test_report_endpoints.py::test_receiving_counts_pending_ticket PASSED [ 11%]
+tests/shipyard/test_report_endpoints.py::test_undelivered_rows_and_totals PASSED [ 17%]
+tests/shipyard/test_report_endpoints.py::test_undelivered_totals_ignore_paging_and_future_dates PASSED [ 23%]
+tests/shipyard/test_report_endpoints.py::test_outbound_report_shape PASSED [ 29%]
+tests/shipyard/test_report_endpoints.py::test_by_ship_aggregates_pallets_and_on_hand PASSED [ 35%]
+tests/shipyard/test_report_endpoints.py::test_exception_aging_orders_by_open_days PASSED [ 41%]
+tests/shipyard/test_report_endpoints.py::test_count_accuracy_respects_window_and_days PASSED [ 47%]
+tests/shipyard/test_report_endpoints.py::test_quality_reports_mismatches_and_null_on_time_rate PASSED [ 52%]
+tests/shipyard/test_report_endpoints.py::test_quality_counts_on_time_and_late_receipts PASSED [ 58%]
+tests/shipyard/test_report_endpoints.py::test_label_mismatch_is_recorded_and_the_receipt_still_fails PASSED [ 64%]
+tests/shipyard/test_report_endpoints.py::test_receipt_creates_ticket_line_with_ship_and_manufacturer PASSED [ 70%]
+tests/shipyard/test_report_endpoints.py::test_material_row_manufacturer_requires_a_unique_match PASSED [ 76%]
+tests/shipyard/test_report_endpoints.py::test_report_endpoints_need_the_inventory_page PASSED [ 82%]
+tests/shipyard/test_report_endpoints.py::test_report_endpoints_reject_cross_warehouse_reads PASSED [ 88%]
+tests/shipyard/test_report_endpoints.py::test_reports_do_not_write PASSED [ 94%]
+tests/shipyard/test_report_endpoints.py::test_migration_096_is_idempotent_and_declared_in_schema PASSED [100%]
+
+============================= 17 passed in 10.65s ==============================

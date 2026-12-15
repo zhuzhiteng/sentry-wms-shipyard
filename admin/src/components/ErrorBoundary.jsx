@@ -1,4 +1,5 @@
 import React from 'react';
+import { withTranslation } from 'react-i18next';
 import { logBoundaryError } from '../utils/safeLogging';
 
 class ErrorBoundary extends React.Component {
@@ -22,6 +23,7 @@ class ErrorBoundary extends React.Component {
   }
 
   render() {
+    const { t } = this.props;
     if (this.state.hasError) {
       return (
         <div style={{
@@ -32,9 +34,9 @@ class ErrorBoundary extends React.Component {
           borderRadius: '8px',
           margin: '1rem'
         }}>
-          <h2 style={{ color: '#8e2716' }}>Something went wrong</h2>
+          <h2 style={{ color: '#8e2716' }}>{t('common.errorTitle')}</h2>
           <p style={{ color: '#666' }}>
-            {this.props.fallbackMessage || 'This section encountered an error. Try refreshing.'}
+            {this.props.fallbackMessage || t('common.errorBody')}
           </p>
           <button
             onClick={this.reset}
@@ -47,7 +49,7 @@ class ErrorBoundary extends React.Component {
               cursor: 'pointer'
             }}
           >
-            Retry
+            {t('common.retry')}
           </button>
         </div>
       );
@@ -56,4 +58,4 @@ class ErrorBoundary extends React.Component {
   }
 }
 
-export default ErrorBoundary;
+export default withTranslation()(ErrorBoundary);

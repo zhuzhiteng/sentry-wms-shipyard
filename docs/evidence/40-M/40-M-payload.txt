@@ -1,0 +1,47 @@
+== 未拆票（HEAD 与 B40 对照） ==
+HEAD : {"idempotency_key":"receipt-1","received_quantity":3,"client_device_id":"wx-receiver","pallets":[{"tag_suffix":"1-1","label_recognition_id":"recognition-1","photo_id":"photo-1"}],"difference_reason":"少 1 件"}
+B40  : {"idempotency_key":"receipt-1","received_quantity":3,"client_device_id":"wx-receiver","pallets":[{"tag_suffix":"1-1","label_recognition_id":"recognition-1","photo_id":"photo-1"}],"difference_reason":"少 1 件"}
+逐字节一致: true
+
+== 拆一组（托盘 1-1 放 A 区，其余留原库位） ==
+{
+  "idempotency_key": "receipt-1",
+  "received_quantity": 3,
+  "client_device_id": "wx-receiver",
+  "pallets": [
+    {
+      "tag_suffix": "1-1",
+      "label_recognition_id": "recognition-1",
+      "photo_id": "photo-1"
+    }
+  ],
+  "difference_reason": "少 1 件",
+  "splits": [
+    {
+      "bin_id": 7,
+      "tag_suffixes": [
+        "1-1"
+      ],
+      "reason": "B 区放不下"
+    }
+  ]
+}
+
+== 拆两组（同库位合并 / 不同库位分组） ==
+[
+  {
+    "bin_id": 7,
+    "tag_suffixes": [
+      "1-1",
+      "1-2"
+    ],
+    "reason": "B 区放不下"
+  },
+  {
+    "bin_id": 9,
+    "tag_suffixes": [
+      "1-3"
+    ],
+    "reason": "B 区放不下"
+  }
+]

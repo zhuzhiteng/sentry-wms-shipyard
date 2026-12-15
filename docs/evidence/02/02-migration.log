@@ -1,0 +1,39 @@
+=== apply 090 -> sentry_test run 1 ===
+SET
+SET
+BEGIN
+ALTER TABLE
+CREATE INDEX
+COMMIT
+exit=0
+=== apply 090 -> sentry_test run 2 ===
+SET
+SET
+BEGIN
+ALTER TABLE
+NOTICE:  column "expected_arrival_date" of relation "shipyard_inbound_manifests" already exists, skipping
+NOTICE:  relation "ix_shipyard_inbound_manifest_arrival" already exists, skipping
+CREATE INDEX
+COMMIT
+exit=0
+=== apply 090 -> sentry run 1 ===
+SET
+SET
+BEGIN
+ALTER TABLE
+CREATE INDEX
+COMMIT
+exit=0
+=== apply 090 -> sentry run 2 ===
+SET
+SET
+BEGIN
+ALTER TABLE
+NOTICE:  column "expected_arrival_date" of relation "shipyard_inbound_manifests" already exists, skipping
+NOTICE:  relation "ix_shipyard_inbound_manifest_arrival" already exists, skipping
+CREATE INDEX
+COMMIT
+exit=0
+=== column + index after apply ===
+expected_arrival_date|date
+ix_shipyard_inbound_manifest_arrival

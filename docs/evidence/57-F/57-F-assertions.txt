@@ -1,0 +1,95 @@
+=== form: admin/src/pages/ShipyardInbound.jsx:45-57 (StatusTag 增加 scope，默认 status) ===
+// The list and the detail header share one copy space for manifest states; the
+// ticket column needs its own, because a ticket's PARTIAL means "partially
+// arrived", not "partially received". Unknown codes still fall back to the raw
+// value in both spaces.
+function StatusTag({ value, scope = 'status' }) {
+  const { t } = useTranslation();
+  if (!value) return <span>—</span>;
+  return (
+    <span className={`shipyard-status shipyard-status-${String(value).toLowerCase()}`}>
+      {t(`shipyardInbound.${scope}.${value}`, { defaultValue: value })}
+    </span>
+  );
+}
+
+
+=== form: admin/src/pages/ShipyardInbound.jsx:519 (票货列改用 ticketStatus) ===
+      render: (ticket) => <StatusTag value={ticket.status} scope="ticketStatus" />,
+    },
+
+=== form: :419 入库单列表与 :719 单据抬头两处既有调用未改（仍用默认 scope） ===
+:419
+render: (row) => <StatusTag value={row.status} />,
+:719
+<StatusTag value={status} />
+
+=== 既有断言唯一改动（在库 与票货状态「在库」同名 → 限定为表头） ===
+-    expect(screen.getByText('在库')).toBeInTheDocument();
++    expect(screen.getByRole('columnheader', { name: '在库' })).toBeInTheDocument();
+
+=== test: admin/src/test/shipyard-inbound.test.jsx B57 block ===
+// --- Ticket status labels (B57) -------------------------------------------
+  // `ticketsPayload` carries one PARTIAL ticket and one IN_STOCK ticket, so the
+  // detail view already exercises two of the seven ticket states.
+
+  it('票货在库状态显示中文，且页面不出现 IN_STOCK', async () => {
+    await openDetail();
+
+    const row = screen.getByText('T-20261209-002').closest('tr');
+    expect(within(row).getByText('在库')).toBeInTheDocument();
+    expect(screen.queryByText('IN_STOCK')).toBeNull();
+  });
+
+  it('票货待到货/已分配/已出库/已取消/待处置各自显示中文', async () => {
+    const base = ticketsPayload.tickets[0];
+    await openDetail(ticketDetail([
+      { ...base, ticket_id: 't-expected', ticket_no: 'T-EXPECTED', status: 'EXPECTED' },
+      { ...base, ticket_id: 't-allocated', ticket_no: 'T-ALLOCATED', status: 'ALLOCATED' },
+      { ...base, ticket_id: 't-outbound', ticket_no: 'T-OUTBOUND', status: 'OUTBOUND' },
+      { ...base, ticket_id: 't-cancelled', ticket_no: 'T-CANCELLED', status: 'CANCELLED' },
+      { ...base, ticket_id: 't-exception', ticket_no: 'T-EXCEPTION', status: 'EXCEPTION' },
+    ]));
+
+    expect(screen.getByText('待到货')).toBeInTheDocument();
+    expect(screen.getByText('已分配')).toBeInTheDocument();
+    expect(screen.getByText('已出库')).toBeInTheDocument();
+    expect(screen.getByText('已取消')).toBeInTheDocument();
+    expect(screen.getByText('待处置')).toBeInTheDocument();
+    expect(screen.queryByText('EXPECTED')).toBeNull();
+    expect(screen.queryByText('ALLOCATED')).toBeNull();
+    expect(screen.queryByText('OUTBOUND')).toBeNull();
+    expect(screen.queryByText('CANCELLED')).toBeNull();
+    expect(screen.queryByText('EXCEPTION')).toBeNull();
+  });
+
+  it('PARTIAL 在票货列显示部分到货，入库单抬头仍显示部分收货', async () => {
+    await openDetail(ticketDetail([ticketsPayload.tickets[0]], 'PARTIAL'));
+
+    expect(screen.getByText('部分到货')).toBeInTheDocument();
+    expect(screen.getByText('部分收货')).toBeInTheDocument();
+  });
+
+  it('未知票货状态仍回退显示原始码', async () => {
+    await openDetail(ticketDetail([
+      { ...ticketsPayload.tickets[0], status: 'PENDING_REVIEW' },
+    ]));
+
+    expect(screen.getByText('PENDING_REVIEW')).toBeInTheDocument();
+  });
+
+=== rendered expectations ===
+ticket IN_STOCK          -> 在库        ; 页面不出现 IN_STOCK
+ticket EXPECTED/ALLOCATED/OUTBOUND/CANCELLED/EXCEPTION -> 待到货/已分配/已出库/已取消/待处置；不出现原始码
+ticket PARTIAL           -> 部分到货    ; 入库单抬头 PARTIAL -> 部分收货（两空间隔离）
+ticket PENDING_REVIEW    -> PENDING_REVIEW（未知码兜底保留）
+
+=== the four new tests, run one by one (-t <name>) ===
+✓ 票货在库状态显示中文，且页面不出现 IN_STOCK  355ms
+Tests  1 passed | 25 skipped (26)
+✓ 票货待到货/已分配/已出库/已取消/待处置各自显示中文  422ms
+Tests  1 passed | 25 skipped (26)
+✓ PARTIAL 在票货列显示部分到货，入库单抬头仍显示部分收货  406ms
+Tests  1 passed | 25 skipped (26)
+✓ 未知票货状态仍回退显示原始码  362ms
+Tests  1 passed | 25 skipped (26)

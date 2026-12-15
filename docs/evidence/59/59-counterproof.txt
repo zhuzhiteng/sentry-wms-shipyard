@@ -1,0 +1,73 @@
+# B59 反证：白名单只放过已核实的精确值，真凭据与新的同类字符串仍被抓
+# 用的就是本批修改后的 .gitleaks.toml（复制到扫描目录，gitleaks dir 自动发现）
+#
+# 场景 1：仓库根放一个假凭据文件（扫描完立即删除，未提交、未推送）
+# 文件内容：
+#   AWS_SECRET_ACCESS_KEY=<40 位随机串>
+#   api_key=<40 位随机串>
+# cmd: docker run --rm -v "<repo>/.run/counterproof:/scan" zricethezav/gitleaks:v8.21.2 dir /scan --redact --verbose --exit-code 1
+
+
+    ○
+    │╲
+    │ ○
+    ○ ░
+    ░    gitleaks
+
+3:01AM INF scan completed in 10.2ms
+3:01AM WRN leaks found: 2
+Finding:     AWS_SECRET_ACCESS_KEY=[1;3;mREDACTED[0m
+Secret:      [1;3;mREDACTED[0m
+RuleID:      generic-api-key
+Entropy:     5.121928
+File:        /scan/fake-secret.txt
+Line:        1
+Fingerprint: /scan/fake-secret.txt:generic-api-key:1
+
+Finding:     api_key=[1;3;mREDACTED[0m
+Secret:      [1;3;mREDACTED[0m
+RuleID:      generic-api-key
+Entropy:     3.927567
+File:        /scan/fake-secret.txt
+Line:        2
+Fingerprint: /scan/fake-secret.txt:generic-api-key:2
+
+
+# 场景 2：再放一个「格式相同但值不同」的出库幂等键（证明本批没有加形状/前缀规则）
+# 文件内容： {"idempotency_key": "outbound-****"}   ← 值按本批证据打码规则脱敏，
+#           原值为 outbound-<8 hex>-<uuid> 形状（36 字符，与 54-after.txt 里那类键同构）
+# cmd: 同上（目录里三个文件一起扫）
+
+
+    ○
+    │╲
+    │ ○
+    ○ ░
+    ░    gitleaks
+
+Finding:     AWS_SECRET_ACCESS_KEY=[1;3;mREDACTED[0m
+Secret:      [1;3;mREDACTED[0m
+RuleID:      generic-api-key
+Entropy:     5.121928
+File:        /scan/fake-secret.txt
+Line:        1
+Fingerprint: /scan/fake-secret.txt:generic-api-key:1
+
+Finding:     api_key=[1;3;mREDACTED[0m
+Secret:      [1;3;mREDACTED[0m
+RuleID:      generic-api-key
+Entropy:     3.927567
+File:        /scan/fake-secret.txt
+Line:        2
+Fingerprint: /scan/fake-secret.txt:generic-api-key:2
+
+Finding:     {"idempotency_key": "[1;3;mREDACTED[0m"
+Secret:      [1;3;mREDACTED[0m
+RuleID:      generic-api-key
+Entropy:     3.714649
+File:        /scan/novel-idem.txt
+Line:        1
+Fingerprint: /scan/novel-idem.txt:generic-api-key:1
+
+3:01AM INF scan completed in 11.8ms
+3:01AM WRN leaks found: 3

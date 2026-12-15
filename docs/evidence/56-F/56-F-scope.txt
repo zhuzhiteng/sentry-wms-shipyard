@@ -1,0 +1,7 @@
+=== scope: paths changed vs baseline 4e0f4a2 ===
+admin/src/i18n/en.json
+admin/src/i18n/zh-CN.json
+admin/src/pages/ShipyardOutbound.jsx
+admin/src/test/shipyard-outbound.test.jsx
+=== non-admin / non-evidence changes ===
+=== migrations / lockfiles / package.json ===

@@ -1,0 +1,15 @@
+# B41 / schema.sql builds the 098 shape from scratch (scratch db b41_schema_check, 2026-12-11)
+ column_name |        data_type         | is_nullable 
+-------------+--------------------------+-------------
+ voided_at   | timestamp with time zone | YES
+ voided_by   | character varying        | YES
+ void_reason | character varying        | YES
+(3 rows)
+
+                  indexname                   |                                                                                         indexdef                                                                                          
+----------------------------------------------+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ shipyard_outbound_loading_confirmations_pkey | CREATE UNIQUE INDEX shipyard_outbound_loading_confirmations_pkey ON public.shipyard_outbound_loading_confirmations USING btree (loading_confirmation_id)
+ uq_shipyard_outbound_loading_idempotency     | CREATE UNIQUE INDEX uq_shipyard_outbound_loading_idempotency ON public.shipyard_outbound_loading_confirmations USING btree (outbound_order_id, idempotency_key) WHERE (voided_at IS NULL)
+ uq_shipyard_outbound_loading_order           | CREATE UNIQUE INDEX uq_shipyard_outbound_loading_order ON public.shipyard_outbound_loading_confirmations USING btree (outbound_order_id) WHERE (voided_at IS NULL)
+(3 rows)
+

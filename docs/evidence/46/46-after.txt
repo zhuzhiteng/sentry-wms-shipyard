@@ -1,0 +1,147 @@
+
+### no-parent create status=201
+{
+  "manifest": {
+    "created_at": "2026-12-11T10:59:59.057449+00:00",
+    "created_by": "demo_shipyard_manager",
+    "factory_shipment_no": "CX-B46EV-PARENT",
+    "manifest_id": "eb606ec7-f6f9-4bb5-b6a4-0664c1851c58",
+    "manifest_no": "B46EV-PARENT",
+    "metadata": {
+      "source": "MANUAL"
+    },
+    "source_file_name": "manual-B46EV-PARENT.json",
+    "source_file_sha256": "ec3a36ec1dfd498171bda5d924d54a0a43e3d46a466b0af7fa7801801701cb99",
+    "source_template_version": "manual-v1",
+    "status": "PARSED",
+    "updated_at": "2026-12-11T10:59:59.057449+00:00",
+    "warehouse_id": 1
+  },
+  "change": {
+    "children": [],
+    "parent": null
+  },
+  "order": null
+}
+top-level keys: ['change', 'lines', 'manifest', 'order', 'validation']
+
+parent row before: ('PARSED', 'ec3a36ec1dfd498171bda5d924d54a0a43e3d46a466b0af7fa7801801701cb99', 'B46EV-PARENT', '{"source": "MANUAL"}', datetime.datetime(2026, 12, 11, 10, 59, 59, 57449, tzinfo=datetime.timezone.utc), datetime.datetime(2026, 12, 11, 10, 59, 59, 57449, tzinfo=datetime.timezone.utc), 1)
+
+### change order create status=201
+{
+  "manifest": {
+    "created_at": "2026-12-11T10:59:59.083102+00:00",
+    "created_by": "demo_shipyard_manager",
+    "factory_shipment_no": "CX-B46EV-CHILD",
+    "manifest_id": "e76c8a5b-6ff4-4a3c-b377-51ae11982645",
+    "manifest_no": "B46EV-CHILD",
+    "metadata": {
+      "source": "MANUAL"
+    },
+    "source_file_name": "manual-B46EV-CHILD.json",
+    "source_file_sha256": "d42042b6273030c518ae8c61a0d6eb819589703fbb05ddfd783fadfcaa705e60",
+    "source_template_version": "manual-v1",
+    "status": "PARSED",
+    "updated_at": "2026-12-11T10:59:59.083102+00:00",
+    "warehouse_id": 1
+  },
+  "change": {
+    "children": [],
+    "parent": {
+      "manifest_id": "eb606ec7-f6f9-4bb5-b6a4-0664c1851c58",
+      "manifest_no": "B46EV-PARENT"
+    }
+  },
+  "order": null
+}
+top-level keys: ['change', 'lines', 'manifest', 'order', 'validation']
+
+### child detail status=200
+{
+  "manifest": {
+    "created_at": "2026-12-11T10:59:59.083102+00:00",
+    "created_by": "demo_shipyard_manager",
+    "factory_shipment_no": "CX-B46EV-CHILD",
+    "manifest_id": "e76c8a5b-6ff4-4a3c-b377-51ae11982645",
+    "manifest_no": "B46EV-CHILD",
+    "metadata": {
+      "source": "MANUAL"
+    },
+    "source_file_name": "manual-B46EV-CHILD.json",
+    "source_file_sha256": "d42042b6273030c518ae8c61a0d6eb819589703fbb05ddfd783fadfcaa705e60",
+    "source_template_version": "manual-v1",
+    "status": "PARSED",
+    "updated_at": "2026-12-11T10:59:59.083102+00:00",
+    "warehouse_id": 1
+  },
+  "change": {
+    "children": [],
+    "parent": {
+      "manifest_id": "eb606ec7-f6f9-4bb5-b6a4-0664c1851c58",
+      "manifest_no": "B46EV-PARENT"
+    }
+  }
+}
+top-level keys: ['change', 'lines', 'manifest', 'order', 'validation']
+
+### parent detail status=200
+{
+  "manifest": {
+    "created_at": "2026-12-11T10:59:59.057449+00:00",
+    "created_by": "demo_shipyard_manager",
+    "factory_shipment_no": "CX-B46EV-PARENT",
+    "manifest_id": "eb606ec7-f6f9-4bb5-b6a4-0664c1851c58",
+    "manifest_no": "B46EV-PARENT",
+    "metadata": {
+      "source": "MANUAL"
+    },
+    "source_file_name": "manual-B46EV-PARENT.json",
+    "source_file_sha256": "ec3a36ec1dfd498171bda5d924d54a0a43e3d46a466b0af7fa7801801701cb99",
+    "source_template_version": "manual-v1",
+    "status": "PARSED",
+    "updated_at": "2026-12-11T10:59:59.057449+00:00",
+    "warehouse_id": 1
+  },
+  "change": {
+    "children": [
+      {
+        "change_reason": "数量由 4.5 调整为 6",
+        "created_at": "2026-12-11T10:59:59.083102+00:00",
+        "manifest_id": "e76c8a5b-6ff4-4a3c-b377-51ae11982645",
+        "manifest_no": "B46EV-CHILD"
+      }
+    ],
+    "parent": null
+  }
+}
+top-level keys: ['change', 'lines', 'manifest', 'order', 'validation']
+
+parent row after:  ('PARSED', 'ec3a36ec1dfd498171bda5d924d54a0a43e3d46a466b0af7fa7801801701cb99', 'B46EV-PARENT', '{"source": "MANUAL"}', datetime.datetime(2026, 12, 11, 10, 59, 59, 57449, tzinfo=datetime.timezone.utc), datetime.datetime(2026, 12, 11, 10, 59, 59, 57449, tzinfo=datetime.timezone.utc), 1)
+parent row unchanged (incl. updated_at): True
+change rows for child: 1
+audit SHIPYARD_OUTBOUND_MANIFEST_CHANGED rows for child: 1
+
+### list relation status=200
+B46EV-PARENT: parent_manifest_no=None child_count=1 keys=['child_count', 'created_at', 'created_by', 'factory_shipment_no', 'line_count', 'manifest_id', 'manifest_no', 'outbound_order_id', 'outbound_order_no', 'outbound_order_status', 'parent_manifest_no', 'source_file_name', 'status', 'total_quantity']
+B46EV-CHILD: parent_manifest_no='B46EV-PARENT' child_count=0 keys=['child_count', 'created_at', 'created_by', 'factory_shipment_no', 'line_count', 'manifest_id', 'manifest_no', 'outbound_order_id', 'outbound_order_no', 'outbound_order_status', 'parent_manifest_no', 'source_file_name', 'status', 'total_quantity']
+
+### void parent status=200 body status=VOID
+
+### change order from void parent status=409
+{"error": "outbound_manifest_state_conflict", "message": "父单已作废，不能派生变更单", "status": "VOID"}
+
+### change order with missing parent status=404
+{"error": "outbound_manifest_not_found", "message": "父单不存在或不属于当前仓库"}
+
+### change_reason without parent status=400
+{"error": "change_reason_requires_parent_manifest", "message": "change_reason 只在从既有清单派生变更单时使用"}
+
+### parent without change_reason status=400
+{"error": "change_reason_required", "message": "从既有清单派生变更单必须填写变更原因"}
+
+### cleanup
+change rows deleted: 1
+change rows deleted (as parent): 0
+manifest lines deleted: 2
+manifests deleted: 2
+remaining manifests=0 changes=0

@@ -1,0 +1,107 @@
+diff --git a/admin/src/components/OutboundReverseModal.jsx b/admin/src/components/OutboundReverseModal.jsx
+index 9e6bafe..ebe2cd2 100644
+--- a/admin/src/components/OutboundReverseModal.jsx
++++ b/admin/src/components/OutboundReverseModal.jsx
+@@ -17,6 +17,11 @@ function reverseErrorMessage(status, code, t) {
+     if (code === 'outbound_task_not_outbound') {
+       return t('shipyardOutbound.reverse.errors.notOutbound');
+     }
++    // The reversal is blocked until the loading itself is undone: the order is
++    // LOADED, so the ledger cannot be rolled back yet.
++    if (code === 'outbound_order_loaded') {
++      return t('shipyardOutbound.reverse.errors.loaded');
++    }
+     return t('shipyardOutbound.reverse.errors.generic');
+   }
+   if (status === 404) return t('shipyardOutbound.reverse.errors.notFound');
+diff --git a/admin/src/i18n/en.json b/admin/src/i18n/en.json
+index fb9c3af..3d1aa31 100644
+--- a/admin/src/i18n/en.json
++++ b/admin/src/i18n/en.json
+@@ -2900,6 +2900,7 @@
+       "errors": {
+         "exists": "This outbound task was already reversed → refresh and resolve it in the reversal list below.",
+         "notOutbound": "Only outbound tasks can be reversed → refresh and check the task status.",
++        "loaded": "This outbound order is loaded → undo the loading before reversing.",
+         "notFound": "The outbound task does not exist → refresh and try again.",
+         "forbidden": "Your account may not reverse outbound tasks → ask an administrator for access.",
+         "generic": "Reversing failed → try again."
+diff --git a/admin/src/i18n/zh-CN.json b/admin/src/i18n/zh-CN.json
+index 1335ffd..5435947 100644
+--- a/admin/src/i18n/zh-CN.json
++++ b/admin/src/i18n/zh-CN.json
+@@ -2900,6 +2900,7 @@
+       "errors": {
+         "exists": "该出库任务已经撤销过 → 刷新后在下方撤销单中处置。",
+         "notOutbound": "只有已出库的任务可以撤销 → 刷新后确认任务状态。",
++        "loaded": "该出库单已装车 → 请先撤销装车再撤销出库。",
+         "notFound": "出库任务不存在 → 刷新后重试。",
+         "forbidden": "当前账号没有撤销出库的权限 → 联系管理员开通权限。",
+         "generic": "撤销失败 → 稍后重试。"
+diff --git a/admin/src/test/shipyard-outbound.test.jsx b/admin/src/test/shipyard-outbound.test.jsx
+index 60a8112..b67c11f 100644
+--- a/admin/src/test/shipyard-outbound.test.jsx
++++ b/admin/src/test/shipyard-outbound.test.jsx
+@@ -1586,6 +1586,62 @@ describe('ShipyardOutbound', () => {
+     expect(screen.queryByText(/task is not outbound/)).toBeNull();
+   });
+ 
++  it('撤销已装车单据显示先撤装车的本地中文，不透传后端原文', async () => {
++    mockReverseWorkspace();
++    vi.mocked(api.post).mockResolvedValue({
++      ok: false,
++      status: 409,
++      json: () => Promise.resolve({
++        error: 'outbound_order_loaded',
++        message: 'order already loaded - undo loading first',
++        outbound_order_id: 'order-rev',
++        outbound_order_no: 'OUT-20261211-000001-AAAAAA',
++        status: 'LOADED',
++      }),
++    });
++    await openReverseOrder();
++
++    fireEvent.click(screen.getByRole('button', { name: '撤销出库' }));
++    fireEvent.change(screen.getByLabelText('撤销原因'), {
++      target: { value: '客户取消发货' },
++    });
++    fireEvent.click(screen.getByRole('button', { name: '确认撤销' }));
++
++    expect(
++      await screen.findByText('该出库单已装车 → 请先撤销装车再撤销出库。'),
++    ).toBeInTheDocument();
++    expect(screen.queryByText(/undo loading first/)).toBeNull();
++    expect(screen.queryByText(/outbound_order_loaded/)).toBeNull();
++    expect(
++      screen.getByRole('heading', { name: '撤销出库' }),
++    ).toBeInTheDocument();
++  });
++
++  it('撤销遇到未知错误码仍落到通用文案', async () => {
++    mockReverseWorkspace();
++    vi.mocked(api.post).mockResolvedValue({
++      ok: false,
++      status: 409,
++      json: () => Promise.resolve({
++        error: 'outbound_something_new',
++        message: 'unknown conflict',
++      }),
++    });
++    await openReverseOrder();
++
++    fireEvent.click(screen.getByRole('button', { name: '撤销出库' }));
++    fireEvent.change(screen.getByLabelText('撤销原因'), {
++      target: { value: '客户取消发货' },
++    });
++    fireEvent.click(screen.getByRole('button', { name: '确认撤销' }));
++
++    expect(
++      await screen.findByText('撤销失败 → 稍后重试。'),
++    ).toBeInTheDocument();
++    expect(screen.queryByText(/unknown conflict/)).toBeNull();
++    expect(screen.queryByText(/outbound_something_new/)).toBeNull();
++  });
++
+   it('撤销无权限与任务不存在各自显示本地中文', async () => {
+     mockReverseWorkspace();
+     vi.mocked(api.post).mockResolvedValue({

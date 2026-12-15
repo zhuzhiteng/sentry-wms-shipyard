@@ -1,0 +1,106 @@
+--- loading confirmation -> 200
+{
+  "order_status": "LOADED"
+}
+--- reverse while loaded -> 409
+{
+  "error": "outbound_order_loaded",
+  "message": "该出库单已装车，请先撤销装车",
+  "outbound_order_id": "ef8b01a5-097e-4ed9-abff-8917d9f0cf1b",
+  "outbound_order_no": "OUT-20261211-145739-338F2D",
+  "status": "LOADED"
+}
+--- state unchanged after 409: True
+{
+  "task_status": "OUTBOUND",
+  "ticket": [
+    "OUTBOUND",
+    "0.000"
+  ],
+  "ledger": [
+    [
+      "RECEIPT",
+      "b3c17f57-d2f0-497c-8857-2cf87749b63e",
+      "4.000",
+      "4.000",
+      1,
+      "RCV / RECV-01"
+    ],
+    [
+      "OUTBOUND",
+      "99410d80-bf30-42c2-9acf-e4d355dad51f",
+      "-4.000",
+      "0.000",
+      1,
+      "RCV / RECV-01"
+    ]
+  ],
+  "reversals": [],
+  "loading": [
+    [
+      "c304b8c5-3098-4cf1-a714-8e76fe12d614",
+      null,
+      null
+    ]
+  ]
+}
+--- unload -> 200
+{
+  "order_status": "OUTBOUND"
+}
+--- reverse after unload -> 200
+{
+  "reversal": {
+    "created_at": "2026-12-11T14:57:39.200822+00:00",
+    "note": null,
+    "outbound_order_id": "ef8b01a5-097e-4ed9-abff-8917d9f0cf1b",
+    "outbound_order_no": "OUT-20261211-145739-338F2D",
+    "pending_days": 0,
+    "planned_quantity": "4.000",
+    "reason": "客户要求撤回",
+    "resolved_at": null,
+    "resolved_by": null,
+    "reversal_id": "5e76b190-42d4-4d9b-b486-9a3e2d8f50d0",
+    "reversed_by": "admin",
+    "status": "ACTIVE",
+    "task_id": "b552c40d-a052-4d28-9e33-e53d5ea170dd",
+    "task_no": "OUT-20261211-145739-338F2D-1-SY-20261211-CBDBB64629C0",
+    "ticket_id": "0fa99dc7-07ac-432b-85af-f873f2180f6e",
+    "ticket_no": "SY-20261211-CBDBB64629C0",
+    "warehouse_id": 1
+  },
+  "task": {
+    "status": "REVERSED",
+    "task_id": "b552c40d-a052-4d28-9e33-e53d5ea170dd",
+    "task_no": "OUT-20261211-145739-338F2D-1-SY-20261211-CBDBB64629C0"
+  }
+}
+--- reverse without loading (regression) -> 200
+{
+  "reversal": {
+    "created_at": "2026-12-11T14:57:39.200822+00:00",
+    "note": null,
+    "outbound_order_id": "21680aa0-7b45-49cc-a1b7-8d8aa84b4544",
+    "outbound_order_no": "OUT-20261211-145739-DFB539",
+    "pending_days": 0,
+    "planned_quantity": "4.000",
+    "reason": "客户要求撤回",
+    "resolved_at": null,
+    "resolved_by": null,
+    "reversal_id": "5be624fc-97ef-439a-a7e6-7908d42c7e9c",
+    "reversed_by": "admin",
+    "status": "ACTIVE",
+    "task_id": "d6b153fb-7e41-429f-9b8f-8c965b06667e",
+    "task_no": "OUT-20261211-145739-DFB539-1-SY-20261211-F206AA40E3A7",
+    "ticket_id": "a083de01-1d54-4bb9-9b68-08f18a54451a",
+    "ticket_no": "SY-20261211-F206AA40E3A7",
+    "warehouse_id": 1
+  },
+  "task": {
+    "status": "REVERSED",
+    "task_id": "d6b153fb-7e41-429f-9b8f-8c965b06667e",
+    "task_no": "OUT-20261211-145739-DFB539-1-SY-20261211-F206AA40E3A7"
+  }
+}
+.
+1 passed in 5.54s

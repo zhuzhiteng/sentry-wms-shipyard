@@ -1,0 +1,65 @@
+B39 拆票 —— 改动前（旧进程，未重启）
+
+命令（api 容器内）：
+  $ docker cp .run/b39_live.py sentry-api:/tmp/b39_live.py
+  $ docker exec sentry-api sh -c 'cd /app && python /tmp/b39_live.py before'
+
+旧进程收到带 splits 的收货请求：
+
+{
+  "mode": "before",
+  "http_status": 400,
+  "request_sent_splits": [
+    {
+      "bin_id": 13,
+      "tag_suffixes": [
+        "1-2"
+      ],
+      "reason": "目标区域放不下（B39 现场证据）"
+    }
+  ],
+  "response_has_splits_key": false,
+  "response_splits": null,
+  "receipt_received_quantity": null,
+  "ticket": {
+    "ticket_id": null,
+    "declared_quantity": null,
+    "received_quantity": null
+  },
+  "error": "validation_error",
+  "message": null,
+  "tickets_of_line": [
+    {
+      "ticket_no": "SY-20261211-602DF46EBC7B",
+      "part_index": 1,
+      "declared": "4.000",
+      "received": "0.000",
+      "on_hand": "0.000",
+      "bin": "BULK-01",
+      "is_split": false,
+      "expected_pallets": null
+    }
+  ],
+  "split_records": 0,
+  "receipt_ledger_rows": 0,
+  "line_status": "PENDING",
+  "manifest_no": "IN-B39-EVID-235107E4"
+}
+
+对照：同一张票、同样两个托盘、payload 去掉 splits 字段（旧进程仍可正常收货）：
+
+  $ docker exec sentry-api sh -c "cd /app && python /tmp/b39_plain.py ecb67ab9-1681-4254-97fb-543267f3943f"
+
+{
+  "request_sent_splits": false,
+  "http_status": 200,
+  "receipt_received_quantity": "4.000",
+  "response_has_splits_key": false,
+  "ticket_status": "IN_STOCK",
+  "ticket_declared_quantity": "4.000",
+  "manifest_ticket_count": null,
+  "error": null
+}
+
+结论：拆票字段在旧进程上不被接受（400 validation_error），同一请求去掉 splits 即
+200，且整票只落一张票货、declared=4.000。改前的确无法拆票。

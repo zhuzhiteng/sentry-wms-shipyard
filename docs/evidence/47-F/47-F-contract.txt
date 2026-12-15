@@ -1,0 +1,54 @@
+B47 与 46 契约逐字段对拍
+
+契约来源：`docs/协作/开发/reports/46-后端-出库变更单.md`「需要前端配合（47-F）」+ 46 代码
+（`api/schemas/shipyard.py`、`api/routes/shipyard/formal_outbound.py`、
+`api/services/shipyard/outbound_manifest_service.py`）。后端未改一行。
+
+1) 请求 `POST /shipyard/outbound/manual-manifests`
+   契约：`parent_manifest_id: UUID | None`、`change_reason: str | None (≤500)`；两者同时给或同时不给，
+        只给一个 → 400（`extra="forbid"`，旧请求形状必须保持）。
+   实现：`ManualOutboundManifestModal.jsx:262-268`
+        if (isChange) { body.parent_manifest_id = changeParent.manifest_id;
+                        body.change_reason = changeReason.trim(); }
+        非变更单路径完全不写这两个键 → 旧 body 逐字节不变（既有 7 条手工单 body 断言未改）。
+   对拍：一致。
+
+2) 请求体两字段的本地校验
+   契约：`change_reason` 1–500，strip 后为空视为缺失。
+   实现：`ManualOutboundManifestModal.jsx:185-197`（`[...reason].length > 500` 按码点计数，
+        与后端 pydantic `max_length=500` 的码点口径一致；空/超长都不发请求）。
+   对拍：一致。
+
+3) 详情 `GET /shipyard/outbound/formal-manifests/<id>` 的 `change`
+   契约：顶层 `change: {parent: {manifest_id, manifest_no} | null,
+                       children: [{manifest_id, manifest_no, created_at, change_reason}]}`。
+   实现：`ShipyardOutbound.jsx:900-921`（parent：展示 + 可点回父单）、
+        `ShipyardOutbound.jsx:1041-1074`（children：单号 / 时间 / 原因 / 打开）。
+   对拍：字段名一致。**缺口**：`change.parent` 没有 `change_reason`，任务书要求的
+        「子单顶部显示 原因：…」在刷新后无数据可读；本批用创建成功时记在页面状态里的原因补显
+        （`ShipyardOutbound.jsx:539-547`、`900-921`），刷新后降级为「基于 YYY 生成」——
+        已写入报告的「需要后端配合」。
+
+4) 列表 `GET /shipyard/outbound/formal-manifests`
+   契约：`parent_manifest_no: str | null`、`child_count: int`。
+   实现：`ShipyardOutbound.jsx:812-830`（单号格下小字「变更自 YYY」/「已变更 N 次」）。
+   对拍：一致（`child_count` 用 `Number(...) > 0`，缺键的旧数据不显示）。
+
+5) 错误码
+   契约：409 `outbound_manifest_state_conflict`（清单已作废）、409 `outbound_manifest_no_conflict`
+        （单号冲突，沿用既有文案）、404 `outbound_manifest_not_found`、400
+        `change_reason_required` / `change_reason_requires_parent_manifest`（本地拦截，不请求）。
+   实现：`ManualOutboundManifestModal.jsx:55-64, 71-77`——只读响应里的 `error` 字段区分两个 409，
+        绝不渲染后端 message；404 → 「原清单不存在 → 刷新后重试。」；400 全由本地校验兜住。
+   对拍：一致。
+
+6) 状态门槛
+   契约：父单只能是 PARSED / CONFIRMED；VOID → 409。
+   实现：`ShipyardOutbound.jsx:923-932`（按钮只在 PARSED/CONFIRMED + 写权限时渲染）。
+   对拍：一致。
+
+7) 权限
+   契约：沿用 `POST /outbound/manual-manifests` 的 `FORMAL_OUTBOUND_EDIT_ROLES`。
+   实现：`OUTBOUND_WRITE_ROLES = ['ADMIN', 'SHIPYARD_MANAGER']`（页面既有常量），
+        与页面「手工出库单」入口同一判据。
+   对拍：一致（与既有页面口径相同；后端 403 仍按 `manual.errors.forbidden` 兜底）。

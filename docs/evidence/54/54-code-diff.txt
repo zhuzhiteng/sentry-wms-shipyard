@@ -1,0 +1,1148 @@
+diff --git a/api/constants.py b/api/constants.py
+index 4c09d00..3b6fa64 100644
+--- a/api/constants.py
++++ b/api/constants.py
+@@ -394,7 +394,10 @@ SHIPYARD_OUTBOUND_MANIFEST_CONFIRMED = "CONFIRMED"
+ SHIPYARD_OUTBOUND_MANIFEST_VOID = "VOID"
+ SHIPYARD_OUTBOUND_TASK_PENDING = "PENDING"
+ SHIPYARD_OUTBOUND_TASK_OUTBOUND = "OUTBOUND"
++SHIPYARD_OUTBOUND_TASK_EXCEPTION = "EXCEPTION"
+ SHIPYARD_OUTBOUND_TASK_REVERSED = "REVERSED"
++# D-33: the ticket came back to stock, so its task is history, not live work.
++SHIPYARD_OUTBOUND_TASK_RETURNED = "RETURNED"
+ SHIPYARD_OUTBOUND_REVERSAL_ACTIVE = "ACTIVE"
+ SHIPYARD_OUTBOUND_REVERSAL_RESTOCKED = "RESTOCKED"
+ SHIPYARD_OUTBOUND_REVERSAL_RETURNED = "RETURNED"
+diff --git a/api/services/shipyard/errors.py b/api/services/shipyard/errors.py
+index 5b85c32..d0ce2d0 100644
+--- a/api/services/shipyard/errors.py
++++ b/api/services/shipyard/errors.py
+@@ -185,6 +185,12 @@ class OutboundReturnKeyReuseError(ShipyardConflictError):
+     code = "outbound_return_key_conflict"
+ 
+ 
++class OutboundTaskConflictError(ShipyardConflictError):
++    """D-33: a ticket already has live work, so it cannot take a second task."""
++
++    code = "outbound_task_conflict"
++
++
+ class OutboundReversalNotFoundError(ShipyardNotFoundError):
+     code = "outbound_reversal_not_found"
+ 
+diff --git a/api/services/shipyard/outbound_manifest_service.py b/api/services/shipyard/outbound_manifest_service.py
+index 229c7ab..0aafdb6 100644
+--- a/api/services/shipyard/outbound_manifest_service.py
++++ b/api/services/shipyard/outbound_manifest_service.py
+@@ -29,6 +29,7 @@ from constants import (
+     SHIPYARD_OUTBOUND_MANIFEST_PARSED,
+     SHIPYARD_OUTBOUND_MANIFEST_VOID,
+     SHIPYARD_OUTBOUND_ORDER_PENDING,
++    SHIPYARD_OUTBOUND_TASK_EXCEPTION,
+     SHIPYARD_OUTBOUND_TASK_OUTBOUND,
+     SHIPYARD_OUTBOUND_TASK_PENDING,
+     SHIPYARD_STATUS_ACTIVE,
+@@ -44,6 +45,7 @@ from services.shipyard.errors import (
+     OutboundManifestNotFoundError,
+     OutboundManifestStateError,
+     OutboundOrderNotFoundError,
++    OutboundTaskConflictError,
+     ShipyardValidationError,
+     WarehouseNotFoundError,
+ )
+@@ -55,6 +57,14 @@ _BINDING_FIELD_LABELS = {
+     "manufacturer_name": "厂家",
+ }
+ 
++# D-33: a ticket may hold at most one task in these states. RETURNED / REVERSED
++# tasks are history and never block a new allocation.
++_ACTIVE_TASK_STATUSES = [
++    SHIPYARD_OUTBOUND_TASK_PENDING,
++    SHIPYARD_OUTBOUND_TASK_OUTBOUND,
++    SHIPYARD_OUTBOUND_TASK_EXCEPTION,
++]
++
+ 
+ def _iso(value: Any) -> str | None:
+     if value is None:
+@@ -304,6 +314,7 @@ def _inventory_rows(
+                    SELECT 1
+                      FROM shipyard_outbound_tasks ot
+                     WHERE ot.ticket_id = t.ticket_id
++                      AND ot.status = ANY(:active_task_statuses)
+                )
+              ORDER BY t.created_at, t.ticket_no
+              {lock}
+@@ -320,6 +331,7 @@ def _inventory_rows(
+             "engineering_no": _normalized(line.engineering_no),
+             "production_drawing_no": _normalized(line.production_drawing_no),
+             "manufacturer_name": _normalized(manufacturer_name),
++            "active_task_statuses": _ACTIVE_TASK_STATUSES,
+         },
+     ).fetchall()
+ 
+@@ -1393,6 +1405,35 @@ def confirm_outbound_manifest(
+             },
+         ).fetchone()
+         for task in allocation["tasks"]:
++            # D-33 defence in depth: allocation already skips tickets with live
++            # work, so only a concurrent writer can get here. Refuse loudly
++            # instead of scrapping the other task, and let the partial unique
++            # index be the final backstop.
++            live_task = db.execute(
++                text(
++                    """
++                    SELECT task_id, status
++                      FROM shipyard_outbound_tasks
++                     WHERE ticket_id = :ticket_id
++                       AND status = ANY(:active_task_statuses)
++                     LIMIT 1
++                    """
++                ),
++                {
++                    "ticket_id": task["ticket_id"],
++                    "active_task_statuses": _ACTIVE_TASK_STATUSES,
++                },
++            ).fetchone()
++            if live_task is not None:
++                raise OutboundTaskConflictError(
++                    "该票货已有进行中的出库任务，不能重复分配",
++                    {
++                        "ticket_id": task["ticket_id"],
++                        "ticket_no": task["ticket_no"],
++                        "task_id": str(live_task.task_id),
++                        "status": live_task.status,
++                    },
++                )
+             task_no = (f"{outbound_order_no}-{line.source_row_no}-{task['ticket_no']}")[
+                 :160
+             ]
+diff --git a/api/services/shipyard/outbound_return_service.py b/api/services/shipyard/outbound_return_service.py
+index 47317ba..ed53e05 100644
+--- a/api/services/shipyard/outbound_return_service.py
++++ b/api/services/shipyard/outbound_return_service.py
+@@ -2,11 +2,11 @@
+ 
+ The movement is ticket-level, exactly like the outbound it undoes: the ticket
+ goes ``OUTBOUND -> IN_STOCK``, its ``on_hand_quantity`` is restored and one
+-positive ``RETURN`` ledger row records the balance. The outbound order, its
+-loading confirmation, the outbound task and the pallet statuses are
+-deliberately untouched -- D-27 keeps "where the goods physically are" an
+-operator decision, and the next outbound has to go through the normal
+-allocation path again.
++positive ``RETURN`` ledger row records the balance. D-33 closes the loop: the
++ticket's own outbound task becomes ``RETURNED`` (history, not live work) and all
++of its pallets go back to ``STORED``, so the normal allocation path can pick the
++ticket up again for a later outbound order. The outbound order and its loading
++confirmation stay exactly as they were.
+ 
+ The returned quantity is never supplied by the caller: it is the opposite of
+ the ticket's latest ``OUTBOUND`` ledger delta, so a return can only undo a
+@@ -26,6 +26,11 @@ from constants import (
+     SHIPYARD_LEDGER_OUTBOUND,
+     SHIPYARD_LEDGER_RETURN,
+     SHIPYARD_OUTBOUND_ORDER_LOADED,
++    SHIPYARD_OUTBOUND_TASK_EXCEPTION,
++    SHIPYARD_OUTBOUND_TASK_OUTBOUND,
++    SHIPYARD_OUTBOUND_TASK_PENDING,
++    SHIPYARD_OUTBOUND_TASK_RETURNED,
++    SHIPYARD_PALLET_STORED,
+     SHIPYARD_TICKET_IN_STOCK,
+     SHIPYARD_TICKET_OUTBOUND,
+ )
+@@ -47,6 +52,14 @@ _RETURN_SELECT = """
+      WHERE r.outbound_order_id = :outbound_order_id
+ """
+ 
++# D-33: a ticket may hold at most one task in these states; everything else is
++# finished history and may coexist with a fresh task.
++_ACTIVE_TASK_STATUSES = [
++    SHIPYARD_OUTBOUND_TASK_PENDING,
++    SHIPYARD_OUTBOUND_TASK_OUTBOUND,
++    SHIPYARD_OUTBOUND_TASK_EXCEPTION,
++]
++
+ 
+ def _iso(value: Any) -> str | None:
+     if value is None:
+@@ -334,6 +347,58 @@ def create_outbound_return(
+             "ticket_id": str(ticket.ticket_id),
+         },
+     ).fetchone()
++    # D-33: the ticket's live task becomes history and its pallets are back on
++    # the floor. Both are needed before the normal allocation can pick it up.
++    live_tasks = db.execute(
++        text(
++            """
++            SELECT task_id, task_no, status
++              FROM shipyard_outbound_tasks
++             WHERE outbound_order_id = :outbound_order_id
++               AND ticket_id = :ticket_id
++               AND status = ANY(:active_statuses)
++             ORDER BY created_at, task_no
++             FOR UPDATE
++            """
++        ),
++        {
++            "outbound_order_id": outbound_order_id,
++            "ticket_id": str(ticket.ticket_id),
++            "active_statuses": _ACTIVE_TASK_STATUSES,
++        },
++    ).fetchall()
++    if live_tasks:
++        db.execute(
++            text(
++                """
++                UPDATE shipyard_outbound_tasks
++                   SET status = :returned, updated_at = NOW()
++                 WHERE outbound_order_id = :outbound_order_id
++                   AND ticket_id = :ticket_id
++                   AND status = ANY(:active_statuses)
++                """
++            ),
++            {
++                "returned": SHIPYARD_OUTBOUND_TASK_RETURNED,
++                "outbound_order_id": outbound_order_id,
++                "ticket_id": str(ticket.ticket_id),
++                "active_statuses": _ACTIVE_TASK_STATUSES,
++            },
++        )
++    restored_pallets = db.execute(
++        text(
++            """
++            UPDATE shipyard_pallet_units
++               SET status = :stored, updated_at = NOW()
++             WHERE ticket_id = :ticket_id
++               AND status <> :stored
++            """
++        ),
++        {
++            "stored": SHIPYARD_PALLET_STORED,
++            "ticket_id": str(ticket.ticket_id),
++        },
++    ).rowcount
+     db.execute(
+         text(
+             """
+@@ -379,6 +444,14 @@ def create_outbound_return(
+             "ticket_status": updated.status,
+             "balance_after": _decimal_text(updated.on_hand_quantity),
+             "ledger_source_id": str(inserted.return_id),
++            "task_id": str(live_tasks[0].task_id) if live_tasks else None,
++            "task_no": live_tasks[0].task_no if live_tasks else None,
++            "previous_task_status": live_tasks[0].status if live_tasks else None,
++            "task_status": SHIPYARD_OUTBOUND_TASK_RETURNED if live_tasks else None,
++            "returned_task_ids": [
++                str(task.task_id) for task in live_tasks
++            ],
++            "restored_pallet_count": restored_pallets,
+         },
+     )
+     db.commit()
+diff --git a/api/services/shipyard/outbound_reversal_service.py b/api/services/shipyard/outbound_reversal_service.py
+index 856e019..f31fcfa 100644
+--- a/api/services/shipyard/outbound_reversal_service.py
++++ b/api/services/shipyard/outbound_reversal_service.py
+@@ -30,6 +30,7 @@ from constants import (
+     SHIPYARD_OUTBOUND_REVERSAL_RETURNED,
+     SHIPYARD_OUTBOUND_TASK_OUTBOUND,
+     SHIPYARD_OUTBOUND_TASK_REVERSED,
++    SHIPYARD_PALLET_STORED,
+     SHIPYARD_TICKET_CANCELLED,
+     SHIPYARD_TICKET_EXCEPTION,
+     SHIPYARD_TICKET_IN_STOCK,
+@@ -466,6 +467,22 @@ def _resolve(
+         )
+         new_status = SHIPYARD_OUTBOUND_REVERSAL_RESTOCKED
+         action = ACTION_SHIPYARD_OUTBOUND_REVERSAL_RESTOCKED
++        # D-33: the goods are physically back, so the pallets are on the floor
++        # again and the ticket can be allocated to a later outbound order.
++        restored_pallets = db.execute(
++            text(
++                """
++                UPDATE shipyard_pallet_units
++                   SET status = :stored, updated_at = NOW()
++                 WHERE ticket_id = :ticket_id
++                   AND status <> :stored
++                """
++            ),
++            {
++                "stored": SHIPYARD_PALLET_STORED,
++                "ticket_id": str(ticket.ticket_id),
++            },
++        ).rowcount
+     else:
+         updated = db.execute(
+             text(
+@@ -520,6 +537,7 @@ def _resolve(
+             "previous_ticket_status": ticket.status,
+             "ticket_status": updated.status,
+             "quantity": _decimal_text(quantity) if restock else None,
++            "restored_pallet_count": restored_pallets if restock else None,
+             "note": note,
+         },
+     )
+diff --git a/api/tests/shipyard/helpers.py b/api/tests/shipyard/helpers.py
+index 2903c55..ef39ab5 100644
+--- a/api/tests/shipyard/helpers.py
++++ b/api/tests/shipyard/helpers.py
+@@ -1,7 +1,10 @@
+ """Shared fixtures for shipyard API workflow tests."""
+ 
++import os
+ from io import BytesIO
++from pathlib import Path
+ 
++import psycopg2
+ from db_test_context import get_raw_connection
+ from openpyxl import Workbook
+ 
+@@ -13,6 +16,29 @@ PNG_BYTES = (
+ )
+ 
+ 
++def ensure_outbound_schema():
++    """Make the shared test database carry the current shipped-outbound schema.
++
++    Historic migration tests re-apply older migrations to the same database
++    (093 rebuilds the outbound task status CHECK without ``RETURNED``), so the
++    modules that exercise returns and re-outbound assert the schema they need at
++    import time instead of depending on another file's test order. Re-running
++    every statement is safe: the migrations are idempotent.
++    """
++    migrations = Path(__file__).resolve().parents[3] / "db" / "migrations"
++    connection = psycopg2.connect(os.environ["DATABASE_URL"])
++    connection.autocommit = True
++    try:
++        cursor = connection.cursor()
++        for name in (
++            "102_shipyard_outbound_returns.sql",
++            "103_shipyard_ticket_active_task.sql",
++        ):
++            cursor.execute((migrations / name).read_text(encoding="utf-8"))
++    finally:
++        connection.close()
++
++
+ def workbook_bytes(rows, title="外高桥"):
+     workbook = Workbook()
+     worksheet = workbook.active
+diff --git a/api/tests/shipyard/test_outbound_returns.py b/api/tests/shipyard/test_outbound_returns.py
+index b36c28b..08f00e0 100644
+--- a/api/tests/shipyard/test_outbound_returns.py
++++ b/api/tests/shipyard/test_outbound_returns.py
+@@ -2,8 +2,10 @@
+ 
+ A loaded order may take a whole ticket back into the warehouse: the ticket goes
+ ``OUTBOUND -> IN_STOCK``, its ``on_hand_quantity`` is restored and one positive
+-``RETURN`` ledger row records the balance. The order, its loading confirmation,
+-the outbound task and the pallet statuses stay exactly as they were.
++``RETURN`` ledger row records the balance. Since B54 / D-33 the ticket's outbound
++task becomes ``RETURNED`` and its pallets go back to ``STORED``, so the ticket
++can be allocated to a later outbound order; the order and its loading
++confirmation stay exactly as they were.
+ """
+ 
+ import os
+@@ -14,12 +16,13 @@ import psycopg2
+ import pytest
+ 
+ from db_test_context import get_raw_connection
+-from shipyard.helpers import (
+-    outbound_manifest_bytes,
+-    upload_outbound_manifest,
+-)
++from shipyard.helpers import ensure_outbound_schema
+ from tests.shipyard.test_outbound_reversals import _load, _outbound_ticket
+ 
++# The returns tests need both the RETURN ledger kind (102) and the RETURNED task
++# status / STORED pallets (103); assert them before collection finishes.
++ensure_outbound_schema()
++
+ ORDERS_URL = "/api/shipyard/outbound/orders/{order_id}"
+ RETURNS_URL = ORDERS_URL + "/returns"
+ UNLOAD_URL = ORDERS_URL + "/unload"
+@@ -396,14 +399,18 @@ def test_return_puts_the_ticket_back_in_stock_and_writes_one_ledger_row(
+     assert details["ticket_status"] == "IN_STOCK"
+     assert details["balance_after"] == "4.000"
+ 
+-    # D-27: only the ticket moves.
++    # D-27 / D-33: the order and its loading stay put; the task becomes history
++    # and the pallets are physically back on the floor.
+     order = _order_row(order_id)
+     assert order[0] == "LOADED"
+-    assert [row[1] for row in _task_rows(order_id)] == ["OUTBOUND"]
++    assert [row[1] for row in _task_rows(order_id)] == ["RETURNED"]
+     loading = _loading_rows(order_id)
+     assert len(loading) == 1
+     assert loading[0][1] is None
+-    assert _pallets(ticket_id) == [("OUTBOUND", 2)]
++    assert _pallets(ticket_id) == [("STORED", 2)]
++    assert details["previous_task_status"] == "OUTBOUND"
++    assert details["task_status"] == "RETURNED"
++    assert details["restored_pallet_count"] == 2
+ 
+ 
+ # --- refusals -------------------------------------------------------------
+@@ -786,52 +793,19 @@ def test_detail_payload_lists_the_return_and_marks_the_ticket(
+     assert set(after_line) == set(before_line)
+     assert set(after_task) == set(before_task)
+     assert set(after_body["order"]) == set(before_body["order"])
+-    assert after_body["summary"] == before_body["summary"]
+-
+-
+-def test_a_returned_ticket_is_in_stock_but_reallocation_is_still_blocked(
+-    client, auth_headers, monkeypatch
+-):
+-    """Pin the D-27 side effect the task book asks about.
+-
+-    The return only moves the ticket: the old outbound task and the pallet rows
+-    stay as they are, so the normal allocation query (which excludes tickets
+-    that already have a task) does not pick the ticket up again. Re-outbounding
+-    the same ticket therefore needs a decision the task book does not make; the
+-    report raises it instead of guessing.
+-    """
+-    flow = _loaded_order(client, auth_headers, monkeypatch)
+-    order_id = flow["order"]["outbound_order_id"]
+-    ticket_id = flow["ticket"]["ticket_id"]
+-    assert _return(client, auth_headers, order_id, ticket_id).status_code == 200
++    # D-33: the task is history now, so only the live-task counter moves.
++    assert after_body["summary"]["outbound_task_count"] == 0
++    assert {
++        key: value
++        for key, value in after_body["summary"].items()
++        if key != "outbound_task_count"
++    } == {
++        key: value
++        for key, value in before_body["summary"].items()
++        if key != "outbound_task_count"
++    }
+ 
+-    preview = upload_outbound_manifest(
+-        client,
+-        auth_headers,
+-        outbound_manifest_bytes(
+-            ship_no=flow["ship_no"],
+-            factory_shipment_no=f"CX-RET-{uuid.uuid4().hex[:8]}",
+-            material_code="MAT-REV",
+-            item_name="船用支架",
+-            item_spec="S-REV",
+-            demand_quantity=4,
+-        ),
+-        file_name=f"outbound-return-{uuid.uuid4().hex}.xlsx",
+-    )
+-    assert preview.status_code == 201, preview.get_json()
+-    manifest_id = preview.get_json()["manifest"]["manifest_id"]
+-    confirmed = client.post(
+-        f"/api/shipyard/outbound/formal-manifests/{manifest_id}/confirm",
+-        json={},
+-        headers=auth_headers,
+-    )
+ 
+-    assert confirmed.status_code == 200, confirmed.get_json()
+-    new_order = confirmed.get_json()
+-    assert new_order["order"]["outbound_order_id"] != order_id
+-    assert new_order["tasks"] == []
+-    assert new_order["lines"][0]["status"] == "SHORTAGE"
+-    # The stock is back and stays back; the old task and pallets are untouched.
+-    assert _ticket_row(ticket_id)[:3] == ("IN_STOCK", 4, 4)
+-    assert [row[1] for row in _task_rows(order_id)] == ["OUTBOUND"]
+-    assert _pallets(ticket_id) == [("OUTBOUND", 2)]
++# B54 / D-33 replaced the old "a returned ticket cannot be allocated again"
++# test (which pinned a defect, not a requirement): the re-allocation and
++# re-outbound chain now lives in tests/shipyard/test_ticket_active_task.py.
+diff --git a/api/tests/shipyard/test_ticket_active_task.py b/api/tests/shipyard/test_ticket_active_task.py
+new file mode 100644
+index 0000000..48e74ef
+--- /dev/null
++++ b/api/tests/shipyard/test_ticket_active_task.py
+@@ -0,0 +1,567 @@
++"""One active task per ticket (一票一活跃任务, B54 / D-33).
++
++A ticket that came back to stock -- through a return to stock (B53) or through
++a reversal restock -- must be allocatable again. Migration 103 replaces the
++lifetime ``UNIQUE (ticket_id)`` guard on ``shipyard_outbound_tasks`` with a
++partial unique index over live tasks only (``PENDING``/``OUTBOUND``/``EXCEPTION``)
++and adds the ``RETURNED`` task status, so the finished task stays as history.
++"""
++
++import os
++import uuid
++from decimal import Decimal
++from io import BytesIO
++from pathlib import Path
++
++import psycopg2
++
++from db_test_context import get_raw_connection
++from shipyard.helpers import (
++    PNG_BYTES,
++    ensure_outbound_schema,
++    outbound_manifest_bytes,
++    upload_outbound_manifest,
++)
++from tests.shipyard.test_outbound_returns import (
++    _execute,
++    _loaded_order,
++    _pallets,
++    _return,
++    _sql,
++    _task_rows,
++    _ticket_row,
++)
++from tests.shipyard.test_outbound_reversals import (
++    QUANTITY,
++    RESTOCK_URL,
++    SUFFIXES,
++    _ocr,
++    _outbound_ticket,
++    _reverse,
++)
++
++from services.shipyard import outbound_manifest_service, outbound_turnover_service
++
++ORDERS_URL = "/api/shipyard/outbound/orders/{order_id}"
++CONFIRM_MANIFEST_URL = (
++    "/api/shipyard/outbound/formal-manifests/{manifest_id}/confirm"
++)
++TASK_LABEL_URL = "/api/shipyard/outbound/tasks/{task_id}/label-recognition"
++TASK_CONFIRM_URL = "/api/shipyard/outbound/tasks/{task_id}/confirm"
++ACTIVE_INDEX = "uq_shipyard_outbound_task_active_ticket"
++
++MIGRATION_PATH = (
++    Path(__file__).resolve().parents[3]
++    / "db"
++    / "migrations"
++    / "103_shipyard_ticket_active_task.sql"
++)
++RETURN_MIGRATION_PATH = (
++    Path(__file__).resolve().parents[3]
++    / "db"
++    / "migrations"
++    / "102_shipyard_outbound_returns.sql"
++)
++SCHEMA_PATH = Path(__file__).resolve().parents[3] / "db" / "schema.sql"
++
++_TASK_COLUMNS = """
++    task_no, outbound_order_id, order_line_id, ticket_id, planned_quantity,
++    expected_pallet_count, expected_tag_suffixes, location_path_snapshot,
++    material_snapshot, status
++"""
++
++
++def _probe(query, params=None):
++    """Run a statement that may fail without poisoning the test transaction."""
++    connection = get_raw_connection()
++    cursor = connection.cursor()
++    cursor.execute("SAVEPOINT b54_probe")
++    try:
++        cursor.execute(query, params)
++    except Exception as exc:  # noqa: BLE001 - the class name is the assertion
++        cursor.execute("ROLLBACK TO SAVEPOINT b54_probe")
++        cursor.execute("RELEASE SAVEPOINT b54_probe")
++        return type(exc).__name__
++    cursor.execute("RELEASE SAVEPOINT b54_probe")
++    return None
++
++
++def _copy_task(source_task_id, *, task_no, status):
++    return _execute(
++        f"""
++        INSERT INTO shipyard_outbound_tasks ({_TASK_COLUMNS})
++        SELECT %s, outbound_order_id, order_line_id, ticket_id,
++               planned_quantity, expected_pallet_count, expected_tag_suffixes,
++               location_path_snapshot, material_snapshot, %s
++          FROM shipyard_outbound_tasks
++         WHERE task_id = %s
++        """,  # nosec B608 - the column list is a module constant
++        (task_no, status, source_task_id),
++    )
++
++
++def _copy_task_probe(source_task_id, *, task_no, status):
++    return _probe(
++        f"""
++        INSERT INTO shipyard_outbound_tasks ({_TASK_COLUMNS})
++        SELECT %s, outbound_order_id, order_line_id, ticket_id,
++               planned_quantity, expected_pallet_count, expected_tag_suffixes,
++               location_path_snapshot, material_snapshot, %s
++          FROM shipyard_outbound_tasks
++         WHERE task_id = %s
++        """,  # nosec B608 - the column list is a module constant
++        (task_no, status, source_task_id),
++    )
++
++
++def _task_history(ticket_id):
++    return _sql(
++        """
++        SELECT status, planned_quantity
++          FROM shipyard_outbound_tasks
++         WHERE ticket_id = %s
++         ORDER BY created_at, task_no
++        """,
++        (ticket_id,),
++    )
++
++
++def _ledger_rows(ticket_id):
++    return _sql(
++        """
++        SELECT source_type, quantity_delta, balance_after
++          FROM shipyard_stock_ledger
++         WHERE ticket_id = %s
++         ORDER BY ledger_id
++        """,
++        (ticket_id,),
++    )
++
++
++def _reallocate_and_ship(client, headers, monkeypatch, flow):
++    """Allocate the ticket onto a brand new order and confirm the turnover."""
++    preview = upload_outbound_manifest(
++        client,
++        headers,
++        outbound_manifest_bytes(
++            ship_no=flow["ship_no"],
++            factory_shipment_no=f"CX-B54-{uuid.uuid4().hex[:8]}",
++            material_code="MAT-REV",
++            item_name="船用支架",
++            item_spec="S-REV",
++            demand_quantity=QUANTITY,
++        ),
++        file_name=f"outbound-b54-{uuid.uuid4().hex}.xlsx",
++    )
++    assert preview.status_code == 201, preview.get_json()
++    manifest_id = preview.get_json()["manifest"]["manifest_id"]
++    confirmed = client.post(
++        CONFIRM_MANIFEST_URL.format(manifest_id=manifest_id),
++        json={},
++        headers=headers,
++    )
++    assert confirmed.status_code == 200, confirmed.get_json()
++    order = confirmed.get_json()
++    assert len(order["tasks"]) == 1
++    task = order["tasks"][0]
++
++    outbound_ocr = [
++        _ocr(
++            {
++                "material_code": "MAT-REV",
++                "item_name": "船用支架",
++                "item_spec": "S-REV",
++                "batch_no": f"{flow['ship_no']}-BATCH-1",
++                "tag_suffix": suffix,
++                "label_quantity": str(QUANTITY),
++            }
++        )
++        for suffix in SUFFIXES
++    ]
++    monkeypatch.setattr(
++        outbound_turnover_service,
++        "recognize_label_image",
++        lambda _content: outbound_ocr.pop(0),
++    )
++    evidence = []
++    for suffix in SUFFIXES:
++        response = client.post(
++            TASK_LABEL_URL.format(task_id=task["task_id"]),
++            data={"file": (BytesIO(PNG_BYTES), f"label-{suffix}.png")},
++            content_type="multipart/form-data",
++            headers=headers,
++        )
++        assert response.status_code == 201, response.get_json()
++        data = response.get_json()
++        evidence.append(
++            {
++                "tag_suffix": suffix,
++                "label_recognition_id": data["recognition"]["recognition_id"],
++                "photo_id": data["photo"]["photo_id"],
++            }
++        )
++    outbound = client.post(
++        TASK_CONFIRM_URL.format(task_id=task["task_id"]),
++        json={
++            "idempotency_key": f"outbound-{uuid.uuid4()}",
++            "client_device_id": "TEST-B54",
++            "pallets": evidence,
++        },
++        headers=headers,
++    )
++    assert outbound.status_code == 200, outbound.get_json()
++    return order, outbound.get_json()
++
++
++# --- migration and schema -------------------------------------------------
++
++
++def test_migration_103_is_idempotent_and_swaps_the_lifetime_constraint():
++    connection = psycopg2.connect(os.environ["DATABASE_URL"])
++    connection.autocommit = True
++    try:
++        migration = MIGRATION_PATH.read_text(encoding="utf-8")
++        cursor = connection.cursor()
++        # The return ledger kind arrives with 102; keep this file runnable on its
++        # own so the chain tests below do not depend on another file's ordering.
++        cursor.execute(RETURN_MIGRATION_PATH.read_text(encoding="utf-8"))
++        cursor.execute(migration)
++        cursor.execute(migration)
++
++        cursor.execute(
++            """
++            SELECT conname
++              FROM pg_constraint
++             WHERE conrelid = 'shipyard_outbound_tasks'::regclass
++            """
++        )
++        names = {row[0] for row in cursor.fetchall()}
++        assert "uq_shipyard_outbound_task_ticket" not in names
++        assert "shipyard_outbound_task_status" in names
++
++        cursor.execute(
++            """
++            SELECT pg_get_constraintdef(oid)
++              FROM pg_constraint
++             WHERE conrelid = 'shipyard_outbound_tasks'::regclass
++               AND conname = 'shipyard_outbound_task_status'
++            """
++        )
++        status_check = cursor.fetchone()[0]
++        assert "'RETURNED'" in status_check
++        assert "'REVERSED'" in status_check
++
++        # The lifetime "one confirmation per pallet" guard has to go too, or the
++        # second outbound of the same pallets cannot be confirmed.
++        cursor.execute(
++            """
++            SELECT conname
++              FROM pg_constraint
++             WHERE conrelid = 'shipyard_outbound_confirmation_pallets'::regclass
++            """
++        )
++        assert "uq_shipyard_outbound_confirmation_pallet" not in {
++            row[0] for row in cursor.fetchall()
++        }
++
++        cursor.execute(
++            """
++            SELECT indexdef
++              FROM pg_indexes
++             WHERE schemaname = 'public'
++               AND indexname = 'uq_shipyard_outbound_task_active_ticket'
++            """
++        )
++        indexdef = cursor.fetchone()[0]
++        assert "(ticket_id)" in indexdef
++        assert "WHERE" in indexdef
++        assert "'PENDING'" in indexdef
++        assert "'OUTBOUND'" in indexdef
++        assert "'EXCEPTION'" in indexdef
++        assert "'RETURNED'" not in indexdef
++    finally:
++        connection.close()
++
++
++def test_schema_sql_carries_the_active_task_index_and_returned_status():
++    schema = SCHEMA_PATH.read_text(encoding="utf-8")
++    assert f"CREATE UNIQUE INDEX IF NOT EXISTS {ACTIVE_INDEX}" in schema
++    assert "DROP CONSTRAINT IF EXISTS uq_shipyard_outbound_task_ticket;" in schema
++    assert "'PENDING', 'OUTBOUND', 'EXCEPTION', 'REVERSED', 'RETURNED'" in schema
++
++
++# --- the whole chain ------------------------------------------------------
++
++
++def test_return_marks_the_task_returned_and_the_pallets_stored(
++    client, auth_headers, monkeypatch
++):
++    flow = _loaded_order(client, auth_headers, monkeypatch)
++    order_id = flow["order"]["outbound_order_id"]
++    ticket_id = flow["ticket"]["ticket_id"]
++
++    response = _return(client, auth_headers, order_id, ticket_id)
++
++    assert response.status_code == 200, response.get_json()
++    assert [row[1] for row in _task_rows(order_id)] == ["RETURNED"]
++    assert _pallets(ticket_id) == [("STORED", 2)]
++
++    detail = client.get(ORDERS_URL.format(order_id=order_id), headers=auth_headers)
++    assert detail.status_code == 200, detail.get_json()
++    body = detail.get_json()
++    assert len(body["tasks"]) == 1
++    assert body["tasks"][0]["task_id"] == flow["task"]["task_id"]
++    assert body["tasks"][0]["status"] == "RETURNED"
++    assert body["tasks"][0]["returned"] is True
++    assert body["returns"][0]["ticket_id"] == ticket_id
++    # The order itself is history now; only its loading confirmation stays live.
++    assert body["order"]["status"] == "LOADED"
++
++
++def test_a_returned_ticket_can_be_allocated_and_shipped_again(
++    client, auth_headers, monkeypatch
++):
++    flow = _loaded_order(client, auth_headers, monkeypatch)
++    old_order_id = flow["order"]["outbound_order_id"]
++    ticket_id = flow["ticket"]["ticket_id"]
++    assert _return(client, auth_headers, old_order_id, ticket_id).status_code == 200
++
++    order, confirmation = _reallocate_and_ship(
++        client, auth_headers, monkeypatch, flow
++    )
++
++    assert order["order"]["outbound_order_id"] != old_order_id
++    assert order["lines"][0]["status"] == "ALLOCATED"
++    new_task = order["tasks"][0]
++    assert new_task["ticket_id"] == ticket_id
++    assert new_task["planned_quantity"] == "4.000"
++    assert new_task["status"] == "PENDING"
++
++    assert confirmation["order"]["status"] == "OUTBOUND"
++    assert confirmation["confirmation"]["balance_after"] == "0.000"
++    assert _ticket_row(ticket_id)[:3] == ("OUTBOUND", 0, 4)
++    assert _pallets(ticket_id) == [("OUTBOUND", 2)]
++    ledger = _ledger_rows(ticket_id)
++    assert [row[0] for row in ledger] == ["RECEIPT", "OUTBOUND", "RETURN", "OUTBOUND"]
++    assert ledger[-1][1] == -QUANTITY
++    assert ledger[-1][2] == 0
++    # The old order is untouched history and still shows its RETURNED task.
++    assert [row[1] for row in _task_rows(old_order_id)] == ["RETURNED"]
++
++
++def test_a_restocked_ticket_can_be_allocated_and_shipped_again(
++    client, auth_headers, monkeypatch
++):
++    flow = _outbound_ticket(client, auth_headers, monkeypatch)
++    ticket_id = flow["ticket"]["ticket_id"]
++    reversal = _reverse(client, auth_headers, flow["task"]["task_id"]).get_json()[
++        "reversal"
++    ]
++    restock = client.post(
++        RESTOCK_URL.format(reversal_id=reversal["reversal_id"]),
++        json={"note": "重新上架"},
++        headers=auth_headers,
++    )
++    assert restock.status_code == 200, restock.get_json()
++    assert restock.get_json()["ticket"]["status"] == "IN_STOCK"
++    assert _pallets(ticket_id) == [("STORED", 2)]
++    assert [row[1] for row in _task_rows(flow["order"]["outbound_order_id"])] == [
++        "REVERSED"
++    ]
++
++    order, confirmation = _reallocate_and_ship(
++        client, auth_headers, monkeypatch, flow
++    )
++
++    assert order["tasks"][0]["ticket_id"] == ticket_id
++    assert confirmation["confirmation"]["balance_after"] == "0.000"
++    assert _ticket_row(ticket_id)[:3] == ("OUTBOUND", 0, 4)
++    assert [row[0] for row in _ledger_rows(ticket_id)] == [
++        "RECEIPT",
++        "OUTBOUND",
++        "RESTOCK",
++        "OUTBOUND",
++    ]
++
++
++def test_the_ticket_keeps_both_tasks_as_history(
++    client, auth_headers, monkeypatch
++):
++    flow = _loaded_order(client, auth_headers, monkeypatch)
++    ticket_id = flow["ticket"]["ticket_id"]
++    assert (
++        _return(
++            client,
++            auth_headers,
++            flow["order"]["outbound_order_id"],
++            ticket_id,
++        ).status_code
++        == 200
++    )
++    order, _confirmation = _reallocate_and_ship(
++        client, auth_headers, monkeypatch, flow
++    )
++
++    history = _task_history(ticket_id)
++    assert len(history) == 2
++    assert sorted(row[0] for row in history) == ["OUTBOUND", "RETURNED"]
++    assert {row[1] for row in history} == {Decimal(4)}
++    # The old task is history, the new one is the live task; both rows stay.
++    assert _sql(
++        "SELECT status FROM shipyard_outbound_tasks WHERE task_id = %s",
++        (flow["task"]["task_id"],),
++    )[0][0] == "RETURNED"
++    assert _sql(
++        "SELECT status FROM shipyard_outbound_tasks WHERE task_id = %s",
++        (order["tasks"][0]["task_id"],),
++    )[0][0] == "OUTBOUND"
++
++    detail = client.get(
++        ORDERS_URL.format(order_id=order["order"]["outbound_order_id"]),
++        headers=auth_headers,
++    ).get_json()
++    assert [task["ticket_id"] for task in detail["tasks"]] == [ticket_id]
++    assert detail["tasks"][0]["status"] == "OUTBOUND"
++    assert detail["tasks"][0]["returned"] is False
++    assert detail["returns"] == []
++
++
++# --- the guard itself -----------------------------------------------------
++
++
++def test_the_partial_index_rejects_a_second_active_task(
++    client, auth_headers, monkeypatch
++):
++    flow = _outbound_ticket(client, auth_headers, monkeypatch)
++    task_id = flow["task"]["task_id"]
++    ticket_id = flow["ticket"]["ticket_id"]
++    assert _task_history(ticket_id)[0][0] == "OUTBOUND"
++
++    assert (
++        _copy_task_probe(task_id, task_no=f"B54-DUP-{uuid.uuid4()}", status="PENDING")
++        == "UniqueViolation"
++    )
++    assert (
++        _copy_task_probe(task_id, task_no=f"B54-DUP-{uuid.uuid4()}", status="OUTBOUND")
++        == "UniqueViolation"
++    )
++    assert (
++        _copy_task_probe(task_id, task_no=f"B54-DUP-{uuid.uuid4()}", status="EXCEPTION")
++        == "UniqueViolation"
++    )
++
++
++def test_finished_tasks_never_block_a_new_active_task(
++    client, auth_headers, monkeypatch
++):
++    flow = _outbound_ticket(client, auth_headers, monkeypatch)
++    task_id = flow["task"]["task_id"]
++    ticket_id = flow["ticket"]["ticket_id"]
++    _execute(
++        "UPDATE shipyard_outbound_tasks SET status = 'RETURNED' WHERE task_id = %s",
++        (task_id,),
++    )
++
++    assert _copy_task_probe(task_id, task_no=f"B54-H1-{uuid.uuid4()}", status="RETURNED") is None
++    assert _copy_task_probe(task_id, task_no=f"B54-H2-{uuid.uuid4()}", status="REVERSED") is None
++    # Exactly one live task is still allowed, a second one is not.
++    assert _copy_task_probe(task_id, task_no=f"B54-A1-{uuid.uuid4()}", status="PENDING") is None
++    assert (
++        _copy_task_probe(task_id, task_no=f"B54-A2-{uuid.uuid4()}", status="PENDING")
++        == "UniqueViolation"
++    )
++
++
++def test_the_task_status_check_rejects_an_unknown_status(
++    client, auth_headers, monkeypatch
++):
++    flow = _outbound_ticket(client, auth_headers, monkeypatch)
++    assert (
++        _copy_task_probe(
++            flow["task"]["task_id"],
++            task_no=f"B54-BAD-{uuid.uuid4()}",
++            status="LOST",
++        )
++        == "CheckViolation"
++    )
++
++
++def test_confirm_refuses_a_live_task_that_appeared_after_allocation(
++    client, auth_headers, monkeypatch
++):
++    """D-33 defence in depth: refuse instead of scrapping the live task.
++
++    Allocation already skips tickets with live work, so this window only exists
++    for a concurrent writer; the test fakes that window by handing confirm an
++    allocation the real query would never return.
++    """
++    flow = _loaded_order(client, auth_headers, monkeypatch)
++    ticket_id = flow["ticket"]["ticket_id"]
++    order_id = flow["order"]["outbound_order_id"]
++    assert _return(client, auth_headers, order_id, ticket_id).status_code == 200
++    live_task_id = flow["task"]["task_id"]
++    _execute(
++        "UPDATE shipyard_outbound_tasks SET status = 'PENDING' WHERE task_id = %s",
++        (live_task_id,),
++    )
++
++    preview = upload_outbound_manifest(
++        client,
++        auth_headers,
++        outbound_manifest_bytes(
++            ship_no=flow["ship_no"],
++            factory_shipment_no=f"CX-B54-RACE-{uuid.uuid4().hex[:8]}",
++            material_code="MAT-REV",
++            item_name="船用支架",
++            item_spec="S-REV",
++            demand_quantity=QUANTITY,
++        ),
++        file_name=f"outbound-b54-race-{uuid.uuid4().hex}.xlsx",
++    )
++    manifest_id = preview.get_json()["manifest"]["manifest_id"]
++
++    def _fake_allocation(db, *, warehouse_id, line, binding, used_ticket_ids, for_update=False):
++        return {
++            "tasks": [
++                {
++                    "ticket_id": ticket_id,
++                    "ticket_no": flow["ticket"]["ticket_no"],
++                    "expected_pallet_count": 2,
++                    "tag_suffixes": list(SUFFIXES),
++                    "location_path_snapshot": flow["task"]["location_path_snapshot"],
++                    "_quantity": Decimal(QUANTITY),
++                }
++            ],
++            "allocated_quantity": Decimal(QUANTITY),
++            "shortage_quantity": Decimal(0),
++            "diagnostics": [],
++            "candidates": [],
++            "binding": {"manufacturer_name": ""},
++        }
++
++    monkeypatch.setattr(
++        outbound_manifest_service, "_allocate_line_tasks", _fake_allocation
++    )
++    response = client.post(
++        CONFIRM_MANIFEST_URL.format(manifest_id=manifest_id),
++        json={},
++        headers=auth_headers,
++    )
++
++    assert response.status_code == 409, response.get_json()
++    body = response.get_json()
++    assert body["error"] == "outbound_task_conflict"
++    assert body["message"] == "该票货已有进行中的出库任务，不能重复分配"
++    assert body["task_id"] == live_task_id
++    assert body["status"] == "PENDING"
++    assert body["ticket_id"] == ticket_id
++    assert body["ticket_no"] == flow["ticket"]["ticket_no"]
++    # The refused confirm left no order behind and scrapped nothing.
++    assert _sql(
++        "SELECT COUNT(*) FROM shipyard_outbound_orders WHERE manifest_id = %s",
++        (manifest_id,),
++    )[0][0] == 0
++    assert _sql(
++        "SELECT status FROM shipyard_outbound_tasks WHERE task_id = %s",
++        (live_task_id,),
++    )[0][0] == "PENDING"
+diff --git a/api/tests/test_086_shipyard_formal_outbound_migration.py b/api/tests/test_086_shipyard_formal_outbound_migration.py
+index 62c5b25..f24b7d0 100644
+--- a/api/tests/test_086_shipyard_formal_outbound_migration.py
++++ b/api/tests/test_086_shipyard_formal_outbound_migration.py
+@@ -96,7 +96,10 @@ def test_formal_outbound_constraints_guard_whole_ticket_tasks():
+             """
+         )
+         names = {row[0] for row in cursor.fetchall()}
+-        assert "uq_shipyard_outbound_task_ticket" in names
++        # 103 replaced the lifetime "one task per ticket" constraint with a
++        # partial unique index over live rows (D-33): a returned/reversed ticket
++        # may be allocated again, but never twice at the same time.
++        assert "uq_shipyard_outbound_task_ticket" not in names
+         assert "shipyard_outbound_task_pallets" in names
+         assert "uq_shipyard_outbound_confirmation_task" in names
+         # 098 replaced the one-loading-per-order constraint with a partial
+@@ -114,6 +117,19 @@ def test_formal_outbound_constraints_guard_whole_ticket_tasks():
+         indexdef = cursor.fetchone()[0]
+         assert "(outbound_order_id)" in indexdef
+         assert "WHERE (voided_at IS NULL)" in indexdef
++        cursor.execute(
++            """
++            SELECT indexdef
++              FROM pg_indexes
++             WHERE schemaname = 'public'
++               AND indexname = 'uq_shipyard_outbound_task_active_ticket'
++            """
++        )
++        task_index = cursor.fetchone()
++        assert task_index is not None
++        assert "(ticket_id)" in task_index[0]
++        assert "WHERE" in task_index[0]
++        assert "RETURNED" not in task_index[0]
+     finally:
+         connection.rollback()
+         connection.close()
+diff --git a/db/migrations/103_shipyard_ticket_active_task.sql b/db/migrations/103_shipyard_ticket_active_task.sql
+new file mode 100644
+index 0000000..1898183
+--- /dev/null
++++ b/db/migrations/103_shipyard_ticket_active_task.sql
+@@ -0,0 +1,45 @@
++-- 103: one *active* task per ticket (一票一活跃任务, B54 / D-33).
++--
++-- `uq_shipyard_outbound_task_ticket` made a ticket's task row unique for ever,
++-- so a ticket that came back to stock (return to stock, reversal restock) could
++-- never be allocated again. D-33 keeps the guard for live work only: a ticket
++-- may have any number of finished tasks (REVERSED / RETURNED) but at most one
++-- PENDING / OUTBOUND / EXCEPTION task. Returning a ticket also marks its task
++-- RETURNED, so the history stays readable and nothing is silently scrapped.
++--
++-- The same lifetime over-constraint existed one table further down:
++-- `uq_shipyard_outbound_confirmation_pallet` allowed a pallet in one outbound
++-- confirmation for ever, so re-shipping the returned pallets failed. It is
++-- dropped; the primary key (confirmation_id, pallet_id) still forbids scanning
++-- the same pallet twice inside one confirmation.
++--
++-- Re-running this migration must be safe (IF EXISTS / IF NOT EXISTS).
++
++SET lock_timeout = '5s';
++SET statement_timeout = '120s';
++
++BEGIN;
++
++DO $$
++BEGIN
++    ALTER TABLE shipyard_outbound_tasks
++        DROP CONSTRAINT IF EXISTS uq_shipyard_outbound_task_ticket;
++    ALTER TABLE shipyard_outbound_tasks
++        DROP CONSTRAINT IF EXISTS shipyard_outbound_task_status;
++    ALTER TABLE shipyard_outbound_tasks
++        ADD CONSTRAINT shipyard_outbound_task_status
++        CHECK (status IN (
++            'PENDING', 'OUTBOUND', 'EXCEPTION', 'REVERSED', 'RETURNED'
++        ));
++    -- Same over-constraint one table further down: a pallet that shipped, came
++    -- back and ships again needs a second confirmation row. Within one
++    -- confirmation the primary key (confirmation_id, pallet_id) still holds.
++    ALTER TABLE shipyard_outbound_confirmation_pallets
++        DROP CONSTRAINT IF EXISTS uq_shipyard_outbound_confirmation_pallet;
++END $$;
++
++CREATE UNIQUE INDEX IF NOT EXISTS uq_shipyard_outbound_task_active_ticket
++    ON shipyard_outbound_tasks (ticket_id)
++    WHERE status IN ('PENDING', 'OUTBOUND', 'EXCEPTION');
++
++COMMIT;
+diff --git a/db/schema.sql b/db/schema.sql
+index 6b175f1..36b8525 100644
+--- a/db/schema.sql
++++ b/db/schema.sql
+@@ -3432,4 +3432,27 @@ CREATE TABLE IF NOT EXISTS shipyard_outbound_returns (
+ );
+ 
+ CREATE INDEX IF NOT EXISTS ix_shipyard_outbound_return_warehouse
+-    ON shipyard_outbound_returns (warehouse_id, created_at);
+\ No newline at end of file
++    ON shipyard_outbound_returns (warehouse_id, created_at);
++
++-- mig 103: one *active* task per ticket (一票一活跃任务, D-33). A returned or
++-- reversed ticket may be allocated again; only PENDING/OUTBOUND/EXCEPTION tasks
++-- are exclusive. RETURNED keeps the returned task in the history. The lifetime
++-- one-confirmation-per-pallet guard is dropped for the same reason.
++DO $$
++BEGIN
++    ALTER TABLE shipyard_outbound_tasks
++        DROP CONSTRAINT IF EXISTS uq_shipyard_outbound_task_ticket;
++    ALTER TABLE shipyard_outbound_tasks
++        DROP CONSTRAINT IF EXISTS shipyard_outbound_task_status;
++    ALTER TABLE shipyard_outbound_tasks
++        ADD CONSTRAINT shipyard_outbound_task_status
++        CHECK (status IN (
++            'PENDING', 'OUTBOUND', 'EXCEPTION', 'REVERSED', 'RETURNED'
++        ));
++    ALTER TABLE shipyard_outbound_confirmation_pallets
++        DROP CONSTRAINT IF EXISTS uq_shipyard_outbound_confirmation_pallet;
++END $$;
++
++CREATE UNIQUE INDEX IF NOT EXISTS uq_shipyard_outbound_task_active_ticket
++    ON shipyard_outbound_tasks (ticket_id)
++    WHERE status IN ('PENDING', 'OUTBOUND', 'EXCEPTION');
+\ No newline at end of file

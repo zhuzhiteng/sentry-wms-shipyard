@@ -1,0 +1,3 @@
+# B66 容器内编译检查（返工后重跑）
+CONTAINER_COMPILE_EXIT=0
+IMPORT_OK True

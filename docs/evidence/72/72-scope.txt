@@ -1,0 +1,7 @@
+ M admin/e2e/fixtures.js
+ M admin/e2e/smoke.spec.js
+ M admin/src/pages/Login.jsx
+?? admin/src/test/login-role.test.jsx
+?? docs/evidence/72/
+
+Boundary: admin/ only (Login.jsx, new login-role test, e2e fixtures/smoke) plus docs/evidence/72/; no api/, db/, miniprogram/, auth.jsx, Sidebar.jsx, dependencies, run.ps1 backup/restore logic or product permissions changes.

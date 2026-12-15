@@ -1,0 +1,15 @@
+# 全量门禁（终版代码）
+# 命令：docker exec sentry-api sh -c 'cd /app && export TEST_DATABASE_URL="${DATABASE_URL%/*}/sentry_test" && python -m pytest tests/ -q'
+# 采集：2026-12-14 16:08–16:15（452.01 s）
+........................................................................ [ 95%]
+........................................................................ [ 97%]
+........................................................................ [100%]
+=============================== warnings summary ===============================
+tests/test_last_admin_race.py: 1 warning
+tests/test_revert_sales_order_status.py: 1 warning
+tests/test_sync_state_timeout.py: 9 warnings
+  /app/tests/conftest.py:250: SAWarning: transaction already deassociated from connection
+    trans.rollback()
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+3397 passed, 59 skipped, 11 warnings in 452.01s (0:07:32)

@@ -1,0 +1,58 @@
+# B40 小程序拆票界面 · 测试
+命令: cd miniprogram; node --test tests/*.test.js
+日期: 2026-12-11  (基线 34 项 -> 46 项，+12)
+✔ receiving captures once and uses OCR without scanning a QR code (14.0902ms)
+✔ receiving submits a short quantity with fewer pallets and its reason (3.3283ms)
+✔ outbound asks only for the remaining suffix when OCR misses it (3.8782ms)
+✔ outbound list refreshes whenever the task screen returns (1.6729ms)
+✔ receiving reuses the same idempotency key after an unknown network outcome (1.7581ms)
+✔ receiving restores an unsent draft after the page is reopened (2.1558ms)
+✔ starting a new receipt clears a stale successful submission key (1.5664ms)
+✔ receiving cannot switch tickets while a submission is in flight (1.093ms)
+✔ receiving blocks refresh and manifest switching while submitting (1.629ms)
+✔ outbound restores photographed pallets before confirmation (1.6548ms)
+✔ loading confirmation reuses its key after an unknown network outcome (20.8734ms)
+✔ receiving success cannot recreate its draft when the page closes (1.4767ms)
+✔ receiving conflict clears the old draft and refreshes the task list (1.2981ms)
+✔ outbound success cannot recreate its draft when the page closes (1.4097ms)
+✔ outbound conflict clears the old draft and refreshes the task (1.1073ms)
+✔ loading conflict clears its key and refreshes the order list (2.9585ms)
+✔ receiving persists an in-flight marker before awaiting the response (1.3322ms)
+✔ outbound persists an in-flight marker before awaiting the response (1.1539ms)
+✔ loading restores the uncertain state from its persisted key (1.0069ms)
+✔ receiving sends no splits key when every pallet stays in its bin (1.1752ms)
+✔ receiving merges pallets moved to the same bin into one split group (1.0524ms)
+✔ receiving sends one split group per target bin (0.9962ms)
+✔ receiving blocks a split without a reason before touching the API (0.8223ms)
+✔ receiving refuses more than five target bins (0.7806ms)
+✔ receiving success text counts the pallets moved to other bins (0.8407ms)
+✔ receiving explains an emptied source ticket in its own words (1.1153ms)
+✔ receiving never shows backend split validation text (1.3156ms)
+✔ receiving picks a target bin from the inbound receiving bins (1.5473ms)
+✔ receiving restores split targets with the rest of its draft (1.1808ms)
+✔ validates suffixes and chooses the next whole-ticket pallet (2.5389ms)
+✔ outbound confirmation requires every local evidence item (3.9893ms)
+✔ receipt confirmation carries shortage reason without changing quantity (0.4577ms)
+✔ receipt confirmation carries split groups once pallets move bins (0.5608ms)
+✔ receipt confirmation ignores an empty split list (0.3507ms)
+✔ allows a genuine short receipt with fewer pallets and a reason (1.1724ms)
+✔ requires every pallet when the whole ticket quantity arrives (0.3806ms)
+✔ uses the remaining quantity on a follow-up receipt (0.2613ms)
+✔ rejects more quantity than remains without inventing a reason (0.238ms)
+✔ keeps API details and turns them into a field-level recovery message (3.237ms)
+✔ marks transport failures as ambiguous writes (0.4381ms)
+✔ every declared mini-program page has its four source files (5.3072ms)
+✔ the mini-program contains separate receiving and outbound flows (0.5023ms)
+✔ normal receiving and formal-outbound pages use camera capture only (2.5087ms)
+✔ reuses a pending submission key until the business action is resolved (1.5073ms)
+✔ detects network and gateway failures as ambiguous write outcomes (0.2454ms)
+✔ persists and clears a page draft without changing its business shape (0.6856ms)
+ℹ tests 46
+ℹ suites 0
+ℹ pass 46
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 223.6867
+

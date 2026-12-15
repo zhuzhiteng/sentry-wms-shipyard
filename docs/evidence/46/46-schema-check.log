@@ -1,0 +1,19 @@
+CREATE DATABASE
+schema-exit=0
+--- columns ---
+change_id uuid NO
+warehouse_id integer NO
+parent_manifest_id uuid NO
+child_manifest_id uuid NO
+change_reason character varying NO
+created_by character varying NO
+created_at timestamp with time zone NO
+--- indexes ---
+ix_shipyard_outbound_manifest_change_parent
+ix_shipyard_outbound_manifest_change_warehouse
+shipyard_outbound_manifest_changes_pkey
+uq_shipyard_outbound_manifest_change_child
+--- schema log tail ---
+CREATE TABLE
+CREATE INDEX
+CREATE INDEX

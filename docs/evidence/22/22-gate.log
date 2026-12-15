@@ -1,0 +1,10 @@
+# B22 后端全量门禁（最终代码）
+
+时间：2026-12-09T19:29:53
+命令：docker exec sentry-api sh -c 'export TEST_DATABASE_URL="${DATABASE_URL%/*}/sentry_test"; python -m pytest tests/ -q'
+基线（B20 验收）：3106 passed / 59 skipped
+本批新增：23 passed（tests/shipyard/test_manual_outbound_manifest.py）
+
+结果：3129 passed, 59 skipped, 11 warnings in 372.95s (0:06:12)
+
+warnings 与基线同类（transaction already deassociated from connection / SAWarning），未新增。

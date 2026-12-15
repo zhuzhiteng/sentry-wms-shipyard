@@ -1,0 +1,42 @@
+B34 验收复核（计划会话独立复跑，2026-12-11）
+============================================
+
+一、范围
+git diff 8c1f070..HEAD 中属于本批的：api/（constants、routes/__init__、receipts.py、reports.py、
+label_mismatch_service、receipt_exception_service、receipt_service、report_service、conftest、
+test_report_endpoints、test_095 的列集）、db/（096 + schema.sql）、docs/evidence/34/。
+未改前端（35 另批）。
+
+二、门禁
+后端全量：3227 passed, 59 skipped, 11 warnings in 408.40 s
+（基线 3210/59，+17，与报告一致）。
+说明：首轮门禁因计划会话重启 sentry-api 被打断，重启后完整重跑；结果与报告一致。
+
+三、迁移 096（sentry_test 连跑两次）
+run1 exit=0（NOTICE: ix_shipyard_label_mismatch_manufacturer already exists）
+run2 exit=0（同上）
+结构核验：`shipyard_receipt_exception_lines` 已有 `manufacturer_name`、`ship_no` 两列；
+`sentry` 库 `shipyard_label_mismatches` 表存在（当前 0 行，开发期未留数据）。
+
+四、Live 端点复核（dev 栈，重启 API 后）
+[OK] GET /shipyard/reports/receiving → 200
+     {as_of, pending_ticket_count 8, received_ticket_count_today 0, shortage_ticket_count 4,
+      partial_replenishment_ticket_count 0, open_exception_count 1}
+[OK] /reports/undelivered → 200（分页明细，含 declared/pending/overdue 字段）
+[OK] /reports/outbound → 200（shortage_line_count 6，其余 0）
+[OK] /reports/by-ship → 200（ships[{ship_no, ticket_count, pallet_count, on_hand_quantity}]）
+[OK] /reports/exception-aging → 200（历史单 manufacturer_names=null，与"旧行不回填"一致）
+[OK] /reports/count-accuracy → 200（days 30，全 0）
+[OK] /reports/quality → 200（manufacturers[]，on_time_rate 为 null 表示分母 0）
+[OK] viewer GET → 200（只读放行）；缺 warehouse_id → 400；warehouse_id=2 → 403
+
+五、偏差确认（报告第五节，逐条接受）
+1. 错件记录写在请求事务之外（先 rollback 释放行锁 + 独立 session 写 + 原样 raise）：
+   响应体由专项用例逐字节比对，行为不变；这是 FK 行锁下的必要做法。
+2. 只记 MISMATCH 分支，不记 REQUIRED（必填字段未识别）；口径不同，未混入计数。
+3. MATERIAL 行只补厂家、不补船号（一清单可跨船）；多厂家留空不猜。
+4. 差异行厂家/船号只在新建时写，历史行不回填（dev 实测 manufacturer_names=null 即此）。
+5. 改了 1 处既有断言（test_095 的精确列集补两列），属 096 加列后的必然同步，未放宽为子集断言。
+
+六、结论
+数字与报告逐项一致，无返工项。

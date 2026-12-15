@@ -1,0 +1,63 @@
+# B33 与 30 后端契约逐字段对拍
+
+来源：`docs/协作/开发/reports/30-后端-收货差异单.md` 第三节 + `docs/shipyard/inventory-api.md` 第四节。
+判定口径：渲染 = 界面可见；传参 = 进请求；未渲染 = 接口返回但界面不使用（原因见说明）。
+
+| 字段 | 判定 | 页面子串出现次数（含同名前缀，仅作机械核对） | 说明 |
+| --- | --- | --- | --- |
+| `exception_id` | 渲染 | 4 | 列表 rowKey + 详情/关闭/回填路径参数 |
+| `warehouse_id` | 传参 | 8 | 查询参数 warehouse_id，回填在 body |
+| `manifest_id` | 未渲染 | 10 | 列表已带 manifest_no，无需跳转；契约提供但界面不用 |
+| `manifest_no` | 渲染 | 9 | 列表「入库清单号」列 + 详情标题 |
+| `status` | 渲染 | 42 | 列表状态徽标，OPEN/CLOSED 两色 |
+| `resolution` | 渲染 | 12 | 列表「处理结果」列，四枚举 + 未处理 |
+| `note` | 渲染 | 43 | 详情「备注」；关闭时提交 ≤500 码点 |
+| `material_line_count` | 渲染 | 1 | 列表「物料行」 |
+| `ticket_line_count` | 渲染 | 1 | 列表「票货行」 |
+| `variance_count` | 渲染 | 1 | 列表「差异行」 |
+| `created_by` | 未渲染 | 0 | 契约有 created_at 排序即可定位，界面按任务书只给创建时间 |
+| `created_at` | 渲染 | 4 | 列表「创建时间」（YYYY-MM-DD HH:mm） |
+| `closed_by` | 渲染 | 1 | 详情「关闭人」 |
+| `closed_at` | 渲染 | 1 | 详情「关闭时间」 |
+| `material_lines` | 渲染 | 2 | 详情第一张表（送货单号/物料编码/规格/计划/合格/不合格/原因） |
+| `ticket_lines` | 渲染 | 2 | 详情第二张表（票货/实收/缺件状态） |
+| `totals.planned` | 渲染 | 5 | totals 第一格 |
+| `totals.accepted` | 渲染 | 4 | totals 第二格 |
+| `totals.rejected` | 渲染 | 6 | totals 第三格 |
+| `totals.received` | 渲染 | 5 | totals 第四格 |
+| `totals.short_delivery` | 渲染 | 4 | totals 第五格；负数显示「超交 N」 |
+| `line_id` | 渲染 | 2 | 两张表行 key |
+| `line_kind` | 未渲染 | 0 | 两类行分两张表渲染，列内重复无信息量 |
+| `delivery_note_no` | 渲染 | 4 | 物料表「送货单号」 |
+| `material_code` | 渲染 | 7 | 物料表「物料编码」 |
+| `item_spec` | 渲染 | 6 | 物料表「规格」 |
+| `planned_quantity` | 渲染 | 1 | 物料表「计划数量」 |
+| `accepted_quantity` | 渲染 | 1 | 物料表「合格数量」 |
+| `rejected_quantity` | 渲染 | 1 | 物料表「不合格数量」 |
+| `rejected_reason` | 渲染 | 1 | 物料表「不合格原因」 |
+| `received_quantity` | 渲染 | 1 | 票货表「实收数量」 |
+| `inbound_line_id` | 未渲染 | 0 | 契约中的回溯用字段，界面无跳转需求 |
+| `ticket_id` | 渲染 | 1 | 票货表「票货」 |
+| `shortage_status` | 渲染 | 1 | 票货表「缺件状态」（原样展示后端枚举） |
+
+## 接口路径覆盖
+
+- `/shipyard/inbound/receipt-exceptions?` 页面命中 1 次
+- `/shipyard/inbound/receipt-exceptions/${` 页面命中 3 次
+- `/close?warehouse_id=` 页面命中 1 次
+- `/receipt-exceptions/backfill` 页面命中 1 次
+
+## 错误码覆盖
+
+- `receipt_exception_not_found`：页面 1 次，测试 0 次
+- `receipt_exception_state_conflict`：页面 1 次，测试 2 次
+- `role_forbidden`：页面 2 次，测试 1 次
+- `invalid_status`：页面 0 次，测试 0 次
+- `invalid_limit`：页面 0 次，测试 0 次
+- `invalid_offset`：页面 0 次，测试 0 次
+
+## 数量字符串处理
+
+- 契约：数量为三位小数字符串或 null；页面 `displayValue` 只做 null → 「—」，不转数字。
+- 超交判定用 `Number()` 比 0，展示仍回退到原字符串去掉前导负号。
+- `Number(` 出现 2 次，均为状态判断（total/created/scanned/负值），无格式化。

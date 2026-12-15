@@ -1,0 +1,11 @@
+# B37 禁用词与中文硬编码扫描
+
+扫描范围：新增组件、改动页面、改动测试、中英语言包。
+
+admin/src/pages/ShipyardInventory.jsx          禁用/旧叫法命中=[] 中文字符数=0
+admin/src/components/TicketBatchMoveModal.jsx  禁用/旧叫法命中=[] 中文字符数=0
+admin/src/test/shipyard-inventory.test.jsx     禁用/旧叫法命中=[] 中文字符数=2023
+
+en.json 汉字数（除语言名）：0
+en.json 语言名 entry（既有，非本批）："zh-CN": "中文"
+zh-CN.json 相邻段禁用词（应 0）：0

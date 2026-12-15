@@ -1,0 +1,45 @@
+B26 验收复核（计划会话独立复跑，2026-12-10）
+============================================
+
+一、范围
+git diff --name-only 5db5e30..HEAD → 仅 api/、db/、docs/evidence/26/；无 admin/、无 miniprogram/、无新依赖。
+
+二、门禁
+- 后端全量：3167 passed, 59 skipped, 11 warnings in 399.91s（docker exec sentry-api）
+  基线 3147/59，本批 +20，与报告一致。
+
+三、迁移 093（sentry_test 连跑两次）
+run1 exit=0（NOTICE：ix_shipyard_outbound_reversal_warehouse already exists）
+run2 exit=0（同上）
+约束核验：
+- shipyard_outbound_reversal_status / _resolution / uq_shipyard_outbound_reversal_task 均存在；
+- shipyard_stock_ledger_source_type = CHECK (source_type IN ('RECEIPT','OUTBOUND','ADJUSTMENT','RESTOCK'))
+- shipyard_outbound_task_status = CHECK (status IN ('PENDING','OUTBOUND','EXCEPTION','REVERSED'))
+schema.sql 同步：3069 建表、3099/3102 两个索引、3111/3121 两段约束扩展。
+
+四、开发库 sentry
+- shipyard_outbound_reversals = 0 行（上一批实跑后已清理）；
+- shipyard_outbound_tasks = 0 行、shipyard_stock_ledger = 0 行、shipyard_outbound_orders = 3 行（历史遗留，非本批）；
+- 票货 SY-20261209-4E33A37AA897 = PARTIAL / on_hand 5.000（未被动过）。
+
+五、Live 端点复核（dev 栈）
+[OK] GET /shipyard/outbound/reversals?warehouse_id=1 → 200 {"items":[],"total":0}
+[OK] 缺 warehouse_id → 400 invalid_query
+[OK] warehouse_id=abc → 400 Invalid warehouse_id
+[OK] status=BAD → 400 invalid_status
+[OK] status=active（小写）→ 200
+[OK] POST /outbound/tasks/<随机 uuid>/reverse → 404 outbound_task_not_found
+[OK] reverse 空原因 → 400 validation_error
+[OK] POST reversals/<随机 uuid>/restock → 404 outbound_reversal_not_found
+[OK] POST reversals/<随机 uuid>/return → 404 outbound_reversal_not_found
+[OK] viewer POST reverse → 403 role_forbidden（required_roles: SHIPYARD_MANAGER）
+（说明）viewer GET reversals → 200：只读列表按「页面键 + 仓库权限」放行，与报告契约一致，非缺陷。
+
+六、正向路径
+开发库当前无 OUTBOUND 任务，未构造 fixture；正向路径（撤销 200 / 重新入库 / 退回客户 / 再处置 409）
+由本批 18 项用例与开发证据 26-live.txt 覆盖，用例含：
+test_reverse_marks_task_and_ticket_without_touching_stock、
+test_restock_puts_the_quantity_back_and_writes_a_restock_row、
+test_return_to_customer_cancels_the_ticket_without_a_ledger_row、
+test_a_resolved_reversal_cannot_be_resolved_again、
+test_reverse_has_no_age_window。

@@ -24,6 +24,7 @@ from urllib.parse import urlsplit
 
 import psycopg2
 import requests
+from PIL import Image
 from werkzeug.serving import make_server
 
 
@@ -63,6 +64,11 @@ from services.shipyard import (
 )
 from services.shipyard.errors import OcrProviderError
 from services.shipyard.label_ocr import LabelOcrResult
+
+
+def _image_size(content: bytes) -> tuple[int, int]:
+    with Image.open(BytesIO(content)) as image:
+        return image.size
 
 
 def _ocr_result(fields: dict) -> LabelOcrResult:
@@ -1161,9 +1167,20 @@ def run() -> dict:
                 f"{api_base}/shipyard/photos/{receipt_photo_ids[0]}",
                 timeout=10,
             )
-            if first_photo.status_code != 200 or first_photo.content != PNG_BYTES:
+            # B62: the stored bytes carry the burned-in watermark, so they are
+            # decodable and *not* identical to what was uploaded; the pixel
+            # count must not change.
+            if first_photo.status_code != 200:
                 raise AssertionError(f"照片证据读取失败: {first_photo.status_code}")
-            steps.append("原图证据可重新读取且字节一致")
+            with Image.open(BytesIO(first_photo.content)) as stored_photo:
+                stored_photo.load()
+                if stored_photo.size != _image_size(PNG_BYTES):
+                    raise AssertionError(
+                        f"水印改变了照片尺寸: {stored_photo.size}"
+                    )
+            if first_photo.content == PNG_BYTES:
+                raise AssertionError("照片证据没有水印（字节与上传一致）")
+            steps.append("原图证据可重新读取，水印已烧入且尺寸不变")
 
             evidence_summary = _database_evidence(
                 ticket["ticket_id"],

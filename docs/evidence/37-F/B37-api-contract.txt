@@ -1,0 +1,51 @@
+# B37 前端 ↔ 后端单票换位置接口对拍
+
+本批不新增后端接口，前端逐票调用既有单票接口。
+
+## 1. 路径与方法
+
+| 项 | 任务书/契约 | 前端实现 | 后端入口 | 结论 |
+| --- | --- | --- | --- | --- |
+| 方法 | POST | `api.post` | `@shipyard_bp.post`（api/routes/shipyard/inventory.py:193） | 一致 |
+| 路径 | `/shipyard/inventory/tickets/<ticket_id>/move` | `/shipyard/inventory/tickets/${ticket.ticket_id}/move`（TicketBatchMoveModal.jsx） | `@shipyard_bp.post("/inventory/tickets/<uuid:ticket_id>/move")` | 一致 |
+| 批量端点 | 无（D-24 明确不做） | 串行逐票调用 | 无 | 一致 |
+
+## 2. 请求体
+
+前端：`{ bin_id: Number(binId), reason: reason.trim() }`
+
+| 字段 | 前端 | 后端 | 结论 |
+| --- | --- | --- | --- |
+| `bin_id` | 目标库位，下拉值转数字 | `bin_id=validated.bin_id`，`TicketMoveRequest`，缺省/非数字→`invalid_bin_id` 400 | 一致（数字） |
+| `reason` | 去首尾空白，必填，≤500 码点 | `reason=validated.reason` | 一致 |
+| 仓库 | 不传，从票货取 | `context = get_ticket_context(...)`（inventory.py:202） | 一致：body 不能指向别的仓库的库位 |
+| 操作人 | 不传 | `moved_by=g.current_user["username"]`（inventory.py:212） | 一致 |
+
+## 3. 错误码 → 本地化文案（不回显后端原文）
+
+| 后端 error | HTTP | 后端来源 | 前端映射键 |
+| --- | --- | --- | --- |
+| `ticket_move_not_allowed` | 409 | errors.py:173（ShipyardStateError） | `batchMove.errors.notAllowed` |
+| `ticket_move_noop` | 409 | errors.py:177（ShipyardConflictError） | `batchMove.errors.noop` |
+| `ticket_not_found` | 404 | errors.py:69 / inventory.py:131 | `batchMove.errors.notFound` |
+| `bin_not_found` | 404 | errors.py:165（ShipyardNotFoundError） | `batchMove.errors.binNotFound` |
+| `bin_inactive` | 409 | errors.py:169（ShipyardConflictError） | `batchMove.errors.binInactive` |
+| `role_forbidden` / `Permission denied` | 403 | 路由权限装饰器（inventory.py:194-196） | `batchMove.errors.forbidden` |
+| 其它 | 任意 | — | `batchMove.errors.generic` |
+
+任务书第 5 条写的 `ticket_move_not_found` 在后端并不存在；后端实际是
+`ticket_not_found`（errors.py:69）。前端把两个字符串都映射到同一条中文，
+以契约为准，同时不因任务书笔误而漏掉真实码（报告偏差 D-3）。
+
+## 4. 权限
+
+- 后端：`@require_shipyard_roles(*INVENTORY_EDIT_ROLES)`（= `("SHIPYARD_MANAGER",)`，
+  inventory.py:33）+ `@require_admin_or_page_permission("inventory")`。
+- 前端：沿用页面既有 `MOVE_ROLES = ['ADMIN', 'SHIPYARD_MANAGER']`（ShipyardInventory.jsx:19），
+  与单票改派入口同一口径；本批未改变任何权限判断，也未在前端替后端做最终判定。
+
+## 5. 逐票串行与失败口径
+
+- `for (const ticket of list) { await api.post(...) }`，串行、不并发、不重试。
+- 每一票独立成功/失败，没有“全成或全败”；失败只记录不阻断后续票。
+- 不重试的理由：若首次请求其实已落库，重试会重复写一条换位置历史。

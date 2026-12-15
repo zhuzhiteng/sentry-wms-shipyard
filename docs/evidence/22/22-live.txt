@@ -1,0 +1,237 @@
+# B22 手工出库清单端点实测（dev 库 sentry，HTTP）
+
+时间：2026-12-09T19:29:53
+命令：python .run/22_live_check.py（.run/ 已忽略）
+账号：demo_shipyard_admin（warehouse 1）；每次运行随机船号/物料编码
+
+binding HLFFBF3A39: HTTP 201
+
+--- 1. 创建手工出库清单（期望 201）: HTTP 201
+{
+  "lines": [
+    {
+      "allocated_quantity": "0",
+      "binding": {
+        "binding_id": 6,
+        "manufacturer_name": "测试船舶配件有限公司",
+        "status": "MATCHED"
+      },
+      "candidates": [],
+      "demand_date": "2026-12-10",
+      "demand_quantity": "4.500",
+      "diagnostics": [],
+      "engineering_no": "HLFFBF3A39",
+      "expected_pallet_count": 1,
+      "expected_tag_suffixes": [],
+      "item_name": "船用支架",
+      "item_spec": "S-100",
+      "line_id": "fd4bd283-3222-468e-9626-210b8c74d22a",
+      "manufacturer_name": "测试船舶配件有限公司",
+      "match_status": "SHORTAGE",
+      "material_code": "MAT-FFBF3A39",
+      "production_drawing_no": "D-FFBF3A39",
+      "raw_data": {
+        "source": "MANUAL"
+      },
+      "ship_no": "HLFFBF3A39",
+      "shortage_quantity": "4.500",
+      "source_row_no": "1",
+      "status": "PENDING",
+      "tasks": [],
+      "ticket_no": null,
+      "unit": "件"
+    },
+    {
+      "allocated_quantity": "0",
+      "binding": {
+        "binding_id": 6,
+        "manufacturer_name": "测试船舶配件有限公司",
+        "status": "MATCHED"
+      },
+      "candidates": [],
+      "demand_date": null,
+      "demand_quantity": "2.000",
+      "diagnostics": [],
+      "engineering_no": "HLFFBF3A39",
+      "expected_pallet_count": null,
+      "expected_tag_suffixes": [],
+      "item_name": "船用垫板",
+      "item_spec": null,
+      "line_id": "e8b9fc0f-0d8a-42fc-a2db-f182b8585ec4",
+      "manufacturer_name": "测试船舶配件有限公司",
+      "match_status": "SHORTAGE",
+      "material_code": "MAT-FFBF3A39-B",
+      "production_drawing_no": "D-FFBF3A39",
+      "raw_data": {
+        "source": "MANUAL"
+      },
+      "ship_no": "HLFFBF3A39",
+      "shortage_quantity": "2.000",
+      "source_row_no": "2",
+      "status": "PENDING",
+      "tasks": [],
+      "ticket_no": null,
+      "unit": "件"
+    }
+  ],
+  "manifest": {
+    "created_at": "2026-12-09T11:28:30.895336+00:00",
+    "created_by": "demo_shipyard_admin",
+    "factory_shipment_no": "CX-MANUAL-FFBF3A39",
+    "manifest_id": "ae206d80-dca3-4bd8-8ce9-5574baa7f4a0",
+    "manifest_no": "MO-LIVE-FFBF3A39",
+    "metadata": {
+      "source": "MANUAL"
+    },
+    "source_file_name": "manual-MO-LIVE-FFBF3A39.json",
+    "source_file_sha256": "6e05d2fc962f037d771dd57c13fd4eb69c62ec17f3437c4256b08b48ad5d29a6",
+    "source_template_version": "manual-v1",
+    "status": "PARSED",
+    "updated_at": "2026-12-09T11:28:30.895336+00:00",
+    "warehouse_id": 1
+  },
+  "order": null,
+  "validation": {
+    "binding_error_count": 0,
+    "blocking_errors": [],
+    "can_confirm": true,
+    "summary": {
+      "line_count": 2,
+      "ship_count": 1,
+      "shortage_line_count": 2,
+      "task_count": 0,
+      "total_allocated_quantity": "0",
+      "total_required_quantity": "6.500",
+      "total_shortage_quantity": "6.500"
+    }
+  }
+}
+
+--- 2. 重复清单号（期望 409）: HTTP 409
+{
+  "error": "outbound_manifest_no_conflict",
+  "manifest_id": "ae206d80-dca3-4bd8-8ce9-5574baa7f4a0",
+  "message": "该出库清单号已经存在，请换一个或留空自动生成"
+}
+
+--- 3. 数量 <= 0（期望 422）: HTTP 422
+{
+  "details": [
+    {
+      "loc": [
+        "lines",
+        0,
+        "demand_quantity"
+      ],
+      "msg": "Input should be greater than 0",
+      "type": "greater_than"
+    }
+  ],
+  "error": "validation_error"
+}
+
+--- 4. 缺 warehouse_id（期望 400）: HTTP 400
+{
+  "error": "invalid_warehouse_id",
+  "field": "warehouse_id",
+  "message": "warehouse_id 为必填项"
+}
+
+--- 5. 既有 confirm 端点生成出库单（期望 200）: HTTP 200
+{
+  "lines": [
+    {
+      "allocated_quantity": "0.000",
+      "demand_date": "2026-12-10",
+      "demand_quantity": "4.500",
+      "engineering_no": "HLFFBF3A39",
+      "fulfilled_quantity": "0.000",
+      "item_name": "船用支架",
+      "item_spec": "S-100",
+      "manufacturer_name": "测试船舶配件有限公司",
+      "material_code": "MAT-FFBF3A39",
+      "order_line_id": "728c856a-8419-48ed-84c0-9efb20509a4e",
+      "production_drawing_no": "D-FFBF3A39",
+      "ship_no": "HLFFBF3A39",
+      "shortage_quantity": "4.500",
+      "source_row_no": "1",
+      "status": "SHORTAGE",
+      "tasks": [],
+      "ticket_no": null,
+      "unit": "件"
+    },
+    {
+      "allocated_quantity": "0.000",
+      "demand_date": null,
+      "demand_quantity": "2.000",
+      "engineering_no": "HLFFBF3A39",
+      "fulfilled_quantity": "0.000",
+      "item_name": "船用垫板",
+      "item_spec": null,
+      "manufacturer_name": "测试船舶配件有限公司",
+      "material_code": "MAT-FFBF3A39-B",
+      "order_line_id": "71ba0b85-e897-4d74-bb32-9633f3fefc1a",
+      "production_drawing_no": "D-FFBF3A39",
+      "ship_no": "HLFFBF3A39",
+      "shortage_quantity": "2.000",
+      "source_row_no": "2",
+      "status": "SHORTAGE",
+      "tasks": [],
+      "ticket_no": null,
+      "unit": "件"
+    }
+  ],
+  "order": {
+    "confirmed_at": "2026-12-09T11:28:31.018236+00:00",
+    "confirmed_by": "demo_shipyard_admin",
+    "created_at": "2026-12-09T11:28:31.018236+00:00",
+    "factory_shipment_no": "CX-MANUAL-FFBF3A39",
+    "loading": null,
+    "manifest_id": "ae206d80-dca3-4bd8-8ce9-5574baa7f4a0",
+    "manifest_no": "MO-LIVE-FFBF3A39",
+    "outbound_order_id": "03fcc3a5-f463-4583-a0eb-b2ffc46493ae",
+    "outbound_order_no": "OUT-20261209-112831-16979E",
+    "source_file_name": "manual-MO-LIVE-FFBF3A39.json",
+    "status": "PENDING",
+    "updated_at": "2026-12-09T11:28:31.018236+00:00",
+    "warehouse_id": 1
+  },
+  "summary": {
+    "line_count": 2,
+    "outbound_task_count": 0,
+    "pending_task_count": 0,
+    "shortage_line_count": 2,
+    "task_count": 0,
+    "total_allocated_quantity": "0.000",
+    "total_fulfilled_quantity": "0.000",
+    "total_required_quantity": "6.500"
+  },
+  "tasks": []
+}
+
+--- 6. 创建后详情（期望 status=CONFIRMED）: HTTP 200
+{
+  "manifest": {
+    "created_at": "2026-12-09T11:28:30.895336+00:00",
+    "created_by": "demo_shipyard_admin",
+    "factory_shipment_no": "CX-MANUAL-FFBF3A39",
+    "manifest_id": "ae206d80-dca3-4bd8-8ce9-5574baa7f4a0",
+    "manifest_no": "MO-LIVE-FFBF3A39",
+    "metadata": {
+      "source": "MANUAL"
+    },
+    "source_file_name": "manual-MO-LIVE-FFBF3A39.json",
+    "source_file_sha256": "6e05d2fc962f037d771dd57c13fd4eb69c62ec17f3437c4256b08b48ad5d29a6",
+    "source_template_version": "manual-v1",
+    "status": "CONFIRMED",
+    "updated_at": "2026-12-09T11:28:31.018236+00:00",
+    "warehouse_id": 1
+  },
+  "order": {
+    "confirmed_at": "2026-12-09T11:28:31.018236+00:00",
+    "confirmed_by": "demo_shipyard_admin",
+    "outbound_order_id": "03fcc3a5-f463-4583-a0eb-b2ffc46493ae",
+    "outbound_order_no": "OUT-20261209-112831-16979E",
+    "status": "PENDING"
+  }
+}

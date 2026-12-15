@@ -1,0 +1,23 @@
+# B63 之前（HEAD = 842b395）
+
+## 1. HEAD 上不存在签收相关代码/表（grep 计数）
+0  db/schema.sql 中 handovers/HANDOVER 命中
+0  formal_outbound.py 中 handover 命中
+0  constants.py 中 HANDOVER 命中
+2  shipyard_photos.ticket_id 为 NOT NULL 的定义（HEAD）
+
+## 2. 运行中的 API 还没有这个路由（POST 直接 HTML 404）
+HTTP 404
+<!doctype html>
+<html lang=en>
+<title>404 Not Found</title>
+<h1>Not Found</h1>
+<p>The requested URL was not found on the server. If you entered the URL manually please check your spelling and try again.</p>
+
+
+## 3. dev 库 sentry 迁移前的实测（2026-12-14 15:57 采集，随后才应用 105）
+handovers_table=NULL
+photos_ticket_id_nullable=NO
+photo_kind=CHECK (photo_kind IN ('PALLET','GROUP','AREA','DIFFERENCE','LOADING','EXCEPTION'))
+photo_anchor_exists=0
+migration_105_table_rows=0

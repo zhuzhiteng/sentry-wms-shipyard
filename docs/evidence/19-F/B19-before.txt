@@ -1,0 +1,75 @@
+# B19 交付前基线（批次 19-F / 验收单人工修正界面）
+
+采集时间：2026-12-09 18:05（Asia/Shanghai）｜分支 `wang`｜基线 `4713802`（B17 已验收；B18 后端在工，PATCH 尚未落地）
+
+## 1. 基线数字（B17 交付值，用于本批对比）
+
+```
+管理端测试   39 文件 / 276 项（docker node:20-alpine，exit 0）
+语言包       en 2142 leaf / zh-CN 2142 leaf（集合差集 0）
+构建产物     JS 984,342 B（dist/assets/index-BnUEfpR4.js，gzip 252.47 kB）
+             CSS 29,654 B（dist/assets/index-C_3DjPE.css，gzip 6.18 kB）
+```
+
+## 2. 相关代码现状（带 文件:行号）
+
+```
+页面 admin/src/pages/ShipyardAcceptance.jsx（701 行，B17）
+  :3    import { api } from '../api.js'
+  :6    import Modal from '../components/Modal.jsx'
+  :81   OcrBadge({status})             OCR 状态徽标（OK 才算成功）
+  :95   ParsedFields({fields})         只读 9 个单值字段
+  :118  ParsedItems({items})           只读 10 列明细表
+  :137  WarningsList({warnings, ocrStatus})
+  :159  export default ShipyardAcceptance()
+  :162  const auth = useAuth()         canWrite = ['ADMIN','SHIPYARD_MANAGER'].includes(auth?.user?.role)
+  :187  detailSheetId / :188 detailState / :189 imageFailed
+  :211  describeError(response)        {error, message, page_key} → 本地中文，不透传后端原文
+  :237  GET  /shipyard/inbound/manifests?warehouse_id=&limit=200
+  :264  GET  /shipyard/inbound/acceptance-sheets?warehouse_id=&limit=50&offset=
+  :317  GET  /shipyard/inbound/acceptance-sheets/<sheet_id>
+  :368  uploadSheet() → POST /shipyard/inbound/acceptance-sheets（multipart）
+  :421  openDetail(sheetId)            :428 closeDetail()  :434 manifestLabel(id)
+  :638  <Modal ...>只读详情（原图 + fields + items + warnings）:697 </Modal>
+
+客户端 admin/src/api.js
+  api.get/post/postForm/put/patch/delete 均已存在（patch 走 JSON + CSRF + credentials）
+
+语言包 admin/src/i18n/{en,zh-CN}.json
+  shipyardAcceptance.* 71 键（fields.* 9 / itemColumns.* 10 / detail.* / errors.* …）
+
+测试 admin/src/test/shipyard-acceptance.test.jsx（9 用例，B17）
+  vi.mock('../api.js')、renderPage() 包 AuthProvider/WarehouseProvider/I18nProvider，
+  断言中文文案；DataTable 断言用 within(...)
+```
+
+## 3. 本批契约（B18 / 计划 19 第一节，前端按此 mock；后端未合并前不得联调）
+
+```
+PATCH /api/shipyard/inbound/acceptance-sheets/<sheet_id>
+body  {fields?: {9 键}, items?: [10 键], revision_note?: string(1–500)}
+      fields / items 至少一个；未知键 → 422
+200   → {"sheet": {...}}（含更新后的 parsed: {fields, items, warnings}）
+404   跨仓库 / 不存在   403  无权限（页面键 inbound）
+单值 9 键：acceptance_no delivery_note_no supplier delivered_by engineering_no
+           project_no buyer po_no urgent
+明细 10 键：material_code item_name item_spec unit supplied_quantity ordered_quantity
+            qualified_quantity unqualified_quantity unqualified_reason storage_location
+```
+
+## 4. 门禁命令（docker 为准）
+
+```
+测试：docker run --rm -v "${PWD}\admin:/app" -v "sentry-admin-node-modules:/app/node_modules" \
+      -w /app -e CI=1 node:20-alpine sh -c 'npm test > /tmp/t.log 2>&1; rc=$?; \
+      sed -e "s/\x1b\[[0-9;]*m//g" /tmp/t.log; exit $rc'
+构建：同上，npm run build > /tmp/b.log
+英文残留：git grep -nE '>[A-Z][A-Za-z ]{6,}<' -- admin/src/pages/ShipyardAcceptance.jsx
+```
+
+## 5. 本批验收口径
+
+- 39 文件 / 276 项 + 新增用例全绿；`i18n-keys` 通过；语言包 en/zh 集合相等；
+- 构建成功，JS 与 984,342 B 对比；CSS 预期不变（不新增样式时）；
+- 既有断言 0 改（L1）；
+- `git status` 只允许 `admin/` 与 `docs/evidence/19-F/`。

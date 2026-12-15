@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { api } from '../api.js';
 import { TicketDocument } from './PickingTicketPrint.jsx';
 import { PRINT_BATCH_LIMIT } from './pickingConstants.js';
@@ -33,6 +34,7 @@ async function markPrintedWithRetry(soIds) {
 // stacked one per page so the user can hit Ctrl/Cmd+P natively. No
 // toolbar, no auto-print, no admin Layout chrome.
 export default function PickingTicketPrintAll() {
+  const { t } = useTranslation();
   const [params] = useSearchParams();
   const status = params.get('status') || 'OPEN';
   const warehouseId = params.get('warehouse_id') || '';
@@ -141,7 +143,7 @@ export default function PickingTicketPrintAll() {
       }
       if (cancelled) return;
       if (out.length === 0) {
-        setError('No tickets could be loaded.');
+        setError(t('pickingPrintAll.errorNoTickets'));
         setLoading(false);
         return;
       }
@@ -194,23 +196,23 @@ export default function PickingTicketPrintAll() {
   // tell the queue tabs apart.
   useEffect(() => {
     if (loading) {
-      document.title = 'Loading picking tickets…';
+      document.title = t('pickingPrintAll.documentTitleLoading');
     } else if (error) {
-      document.title = 'Picking tickets - error';
+      document.title = t('pickingPrintAll.documentTitleError');
     } else {
-      document.title = `Picking tickets (${tickets.length}) - ${status}`;
+      document.title = t('pickingPrintAll.documentTitleCount', { total: tickets.length, status });
     }
-  }, [loading, error, tickets.length, status]);
+  }, [loading, error, tickets.length, status, t]);
 
   if (loading) {
-    return <div className="pt-root"><div className="pt-page">Loading tickets…</div></div>;
+    return <div className="pt-root"><div className="pt-page">{t('pickingPrintAll.loading')}</div></div>;
   }
 
   if (error) {
     return (
       <div className="pt-root">
         <div className="pt-page">
-          <h2>Could not render tickets</h2>
+          <h2>{t('pickingPrintAll.renderErrorTitle')}</h2>
           <p>{error}</p>
         </div>
       </div>
@@ -221,8 +223,8 @@ export default function PickingTicketPrintAll() {
     return (
       <div className="pt-root">
         <div className="pt-page">
-          <h2>No tickets to print</h2>
-          <p>No sales orders matched status {status}.</p>
+          <h2>{t('pickingPrintAll.emptyTitle')}</h2>
+          <p>{t('pickingPrintAll.emptyBody', { status })}</p>
         </div>
       </div>
     );
@@ -233,14 +235,13 @@ export default function PickingTicketPrintAll() {
       {markPrintedFailed && (
         <div className="pt-toast pt-no-print" role="alert">
           <span>
-            Some tickets may not have been marked as printed. Refresh
-            the list to verify, or retry.
+            {t('pickingPrintAll.markPrintedFailed')}
           </span>
           <button type="button" onClick={retryMarkPrinted} disabled={retryingMark}>
-            {retryingMark ? 'Retrying…' : 'Retry'}
+            {retryingMark ? t('pickingPrintAll.retrying') : t('common.retry')}
           </button>
           <button type="button" onClick={() => setMarkPrintedFailed(false)}>
-            Dismiss
+            {t('pickingPrintAll.dismiss')}
           </button>
         </div>
       )}

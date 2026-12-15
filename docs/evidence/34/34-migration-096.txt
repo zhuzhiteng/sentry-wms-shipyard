@@ -1,0 +1,24 @@
+--- sentry_test run#1 exit=0
+NOTICE:  column "manufacturer_name" of relation "shipyard_receipt_exception_lines" already exists, skipping
+NOTICE:  column "ship_no" of relation "shipyard_receipt_exception_lines" already exists, skipping
+NOTICE:  relation "shipyard_label_mismatches" already exists, skipping
+NOTICE:  relation "ix_shipyard_label_mismatch_warehouse" already exists, skipping
+NOTICE:  relation "ix_shipyard_label_mismatch_manufacturer" already exists, skipping
+--- sentry_test run#2 exit=0
+NOTICE:  column "manufacturer_name" of relation "shipyard_receipt_exception_lines" already exists, skipping
+NOTICE:  column "ship_no" of relation "shipyard_receipt_exception_lines" already exists, skipping
+NOTICE:  relation "shipyard_label_mismatches" already exists, skipping
+NOTICE:  relation "ix_shipyard_label_mismatch_warehouse" already exists, skipping
+NOTICE:  relation "ix_shipyard_label_mismatch_manufacturer" already exists, skipping
+--- sentry run#1 exit=0
+NOTICE:  column "manufacturer_name" of relation "shipyard_receipt_exception_lines" already exists, skipping
+NOTICE:  column "ship_no" of relation "shipyard_receipt_exception_lines" already exists, skipping
+NOTICE:  relation "shipyard_label_mismatches" already exists, skipping
+NOTICE:  relation "ix_shipyard_label_mismatch_warehouse" already exists, skipping
+NOTICE:  relation "ix_shipyard_label_mismatch_manufacturer" already exists, skipping
+--- sentry run#2 exit=0
+NOTICE:  column "manufacturer_name" of relation "shipyard_receipt_exception_lines" already exists, skipping
+NOTICE:  column "ship_no" of relation "shipyard_receipt_exception_lines" already exists, skipping
+NOTICE:  relation "shipyard_label_mismatches" already exists, skipping
+NOTICE:  relation "ix_shipyard_label_mismatch_warehouse" already exists, skipping
+NOTICE:  relation "ix_shipyard_label_mismatch_manufacturer" already exists, skipping

@@ -1,0 +1,30 @@
+== base ==
+5afa303
+ M admin/src/i18n/en.json
+ M admin/src/i18n/zh-CN.json
+ M admin/src/pages/ShipyardInventory.jsx
+ M admin/src/test/shipyard-inventory.test.jsx
+?? admin/src/components/TicketMoveModal.jsx
+?? docs/evidence/25-F/
+
+== asset sizes (admin/dist/assets) ==
+index-C-_3DjPE.css 29654
+index-CEtRfI1J.js 1014120
+
+== grep EN leak (expect exit 1 = no match) ==
+
+grep_exit=1
+
+== hardcoded CJK in new component (expect 0) ==
+0
+== hardcoded CJK in added page lines (expect 0) ==
+0
+
+== diff numstat ==
+34	0	admin/src/i18n/en.json
+34	0	admin/src/i18n/zh-CN.json
+152	2	admin/src/pages/ShipyardInventory.jsx
+307	1	admin/src/test/shipyard-inventory.test.jsx
+
+== test diff deletions (must be only the mock routing line) ==
+-    if (path.startsWith('/shipyard/inventory/tickets/')) return okJson(detail);

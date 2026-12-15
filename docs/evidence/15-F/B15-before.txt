@@ -1,0 +1,53 @@
+# B15 交付前基线（批次 15-F / 出库任务票货照片查看）
+
+采集时间：2026-12-09 17:08（Asia/Shanghai）｜分支 `wang`｜基线 `db07ef6`（B13/B14 已验收，本地待推送）
+
+## 1. 基线数字（B14 交付值，用于本批对比）
+
+```
+管理端测试   38 文件 / 261 项
+语言包       en 2061 leaf / zh-CN 2061 leaf
+构建产物     JS 964,060 B（gzip 248.40 kB） / CSS 29,654 B
+```
+
+## 2. 相关代码现状（带 文件:行号）
+
+```
+出库订单详情已带照片（本批零后端改动）
+  api/services/shipyard/outbound_manifest_service.py:1363-1436
+    GET /api/shipyard/outbound/orders/<id>
+    → tasks[].pallets[]：pallet_id / tag_suffix / batch_no /
+      factory_pallet_no / installation_pallet_no / status /
+      photo_id（可空）/ photo_created_at（可空）
+    LATERAL 子查询：同 task + pallet + photo_kind='PALLET' 取最新一张（:1374-1382）
+
+出库照片下载端（Cookie 认证，可直接 <img src>）
+  api/routes/shipyard/formal_outbound.py:386
+    GET /api/shipyard/outbound/photos/<uuid:photo_id>
+
+管理端出库页现状（任务表无照片入口）
+  admin/src/pages/ShipyardOutbound.jsx:699-748
+    手写 <table>，7 列：清单行 / 物料 / 票货·区域 / 整票数量 /
+    托盘后缀 / 出库人·时间 / 状态；空态 colSpan="7"
+  页面旧文案为硬编码中文（历史遗留），本批不重构
+  可复用照片样式：admin/src/App.css:1271-1331（B14 新增，.shipyard-photo-*）
+```
+
+## 3. 复现方式
+
+```powershell
+git log --oneline -1          # db07ef6
+git status --porcelain        # 仅另一会话的 M docs/shipyard/backlog.md
+docker run --rm -v "${PWD}\admin:/app" -v "sentry-admin-node-modules:/app/node_modules" `
+  -w /app -e CI=1 node:20-alpine sh -c "npm test"
+# 基线：38 文件 / 261 项通过
+```
+
+## 4. 本批判据（任务书 15-F 第三节）
+
+1. `git status` 只有 `admin/` 与 `docs/evidence/15-F/`；
+2. 测试 ≥265 项全绿，`i18n-keys` 通过；
+3. 构建成功，产物与 964,060 B 对比；
+4. `git grep -nE '>[A-Z][A-Za-z ]{6,}<' -- admin/src/pages/ShipyardOutbound.jsx` 为 0；
+5. 默认中文下为中文，切 EN 后新增文案为英文，语言包集合相等；
+6. 既有断言一条不改。

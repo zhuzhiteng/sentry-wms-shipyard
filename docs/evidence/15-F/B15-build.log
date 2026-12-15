@@ -1,0 +1,14 @@
+
+> admin@1.37.0 build
+> vite build
+
+vite v8.3.5 building client environment for production...
+transforming...
+✓ 119 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.77 kB │ gzip:   0.53 kB
+dist/assets/index-C-_3DjPE.css   29.65 kB │ gzip:   6.18 kB
+dist/assets/index-C-2Lq462.js   966.10 kB │ gzip: 248.67 kB
+
+[plugin builtin:vite-reporter] 

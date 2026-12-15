@@ -17,5 +17,6 @@ jsonschema==4.23.0
 PyYAML==6.0.2
 jsonpath-ng==1.6.1
 simpleeval==1.0.5
+Pillow==11.3.0
 pytest==9.0.3
 pytest-cov==7.1.0

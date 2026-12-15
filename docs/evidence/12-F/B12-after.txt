@@ -1,0 +1,116 @@
+# B12 交付后实测（批次 12-F / 少件报送界面 + DataTable 导出开关）
+
+采集时间：2026-12-09 16:11（Asia/Shanghai）｜分支 `wang`｜基线 `747771c`
+
+## 1. 工作树（本批只有 admin/ 与 docs/evidence/12-F/）
+
+```
+ M admin/src/App.css                          +4（.shipyard-tickets 间距）
+ M admin/src/components/DataTable.jsx          +6/−3（exportable 开关）
+ M admin/src/i18n/en.json                     +38
+ M admin/src/i18n/zh-CN.json                  +38
+ M admin/src/pages/ShipyardInbound.jsx        +225
+ M admin/src/pages/ShipyardInventory.jsx      +1
+ M admin/src/test/DataTable.csv-export.test.jsx   +18/−1（仅 helper 签名扩展）
+ M admin/src/test/shipyard-inbound.test.jsx   +236/−1（import 增加 within）
+?? docs/evidence/12-F/
+```
+
+注：`docs/shipyard/backlog.md` 是另一会话的在途改动，本批未提交。
+
+## 2. 管理端测试（docker node:20-alpine，npm test）
+
+```
+ Test Files  38 passed (38)
+      Tests  252 passed (252)
+   Duration  13.60s (transform 29.07s, setup 12.01s, import 40.16s, tests 44.15s, environment 74.94s)
+
+基线 38 文件 / 240 项 → 交付 38 文件 / 252 项（+12 用例）
+```
+
+新增 12 条用例：
+
+```
+ShipyardInbound（+10，该文件 7 → 17）
+  详情渲染票货与缺件列和中文表头
+  有缺件的票货显示报送按钮并打开弹窗
+  缺件备注为空时不发请求并提示
+  备注超过 500 字时不发请求并提示
+  提交缺件带正确的地址、状态与备注
+  报送成功后关闭弹窗、刷新详情并提示成功（断言缺件状态由 — 变为 REPORTED）
+  已全部到货时在弹窗内显示可读中文，不透传后端原文
+  只读角色不显示报送缺件按钮
+  缺件为 0 的票货不显示报送缺件按钮
+  详情没有票货时不渲染票货与缺件区
+
+DataTable.csv-export（+2）
+  exportable={false} 时不渲染导出按钮
+  默认（不传 exportable）仍渲染导出按钮
+```
+
+注：一次 251 用例的运行中出现 `tokens-scope-checkboxes.test.jsx` 1 条失败（既有 flake，B10 已记录，见 `B12-flake.txt`），与本批改动无关；随后全量复跑 38/252 全绿。
+
+## 3. 构建产物（docker node:20-alpine，npm run build）
+
+```
+index-B2no7YpJ.js    957994 B   gzip 247.23 kB
+index-C-RF9X0d.css    28789 B   gzip   6.04 kB
+
+基线 JS 951,491 B → 957,994 B（+6,503 B，+0.68%）；CSS 28,755 → 28,789 B（+34 B，新增 1 条规则）
+```
+
+## 4. 语言包（node 叶子计数）
+
+```
+en.json 2033 / zh-CN.json 2033（基线 2003/2003，各 +30）
+  shortage.*                    17 条（含 errors.refreshFailed）
+  shipyardInbound.tickets.*     13 条
+test/i18n-keys.test.js 全绿（叶子集合相等 / 无空值 / 无重复键）
+```
+
+## 5. 英文残留 grep（任务书验收第 4 条）
+
+```
+$ git grep -nE '>[A-Z][A-Za-z ]{6,}<' -- admin/src/pages/ShipyardInbound.jsx admin/src/components/DataTable.jsx
+→ 无输出，exit=1
+```
+
+## 6. 中英抽查（节选）
+
+```
+shortage.title
+  EN: Report shortage
+  ZH: 报送缺件
+shortage.statusReported
+  EN: Reported to factory
+  ZH: 已报工厂
+shortage.errors.stateConflict
+  EN: This ticket is fully received, so no shortage report is needed.
+  ZH: 票货已全部到货，不需要登记缺件。
+shortage.errors.refreshFailed
+  EN: The shortage was reported, but refreshing the details failed. Refresh the page manually.
+  ZH: 缺件已报送，但详情刷新失败，请手动刷新。
+shipyardInbound.tickets.title
+  EN: Cargo tickets and shortages
+  ZH: 票货与缺件
+shipyardInbound.tickets.columns.short
+  EN: Short
+  ZH: 缺件
+```
+
+## 7. 既有断言改动
+
+```
+0 条。两个测试文件的删除行只有：
+  DataTable.csv-export.test.jsx:132  helper 签名 renderTable(columns, data) → (columns, data, props = {})
+  shipyard-inbound.test.jsx:1        import 列表增加 within
+DataTable 既有 4 条 CSV 用例原样保留并通过。
+```
+
+## 8. 已知偏差（详见报告第七节）
+
+```
+DataTable.exportable 只加开关、不改默认值；除 ShipyardInventory 外其余 20+ 消费方行为不变。
+缺件状态列按任务书要求原样显示枚举码（REPORTED / IN_TRANSIT / —），不翻译。
+本批未做真实浏览器中英目视验收，i18n 以 key 集合 + 用例断言为准。
+```

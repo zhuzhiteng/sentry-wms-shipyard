@@ -1,0 +1,86 @@
+=== after B13: setup ===
+binding=201 zone_mapping=201 preview=201
+confirm=200 manifest_id=7af9a2f0-605a-4a50-9542-4c8976f2b6b1
+=== after B13: detail BEFORE inserting photos ===
+{
+  "status": 200,
+  "tickets": [
+    {
+      "ticket_id": "d5417b62-fc12-40fb-b954-25c772e291a5",
+      "ticket_no": "SY-20261209-7A7AB06D292C",
+      "declared_quantity": "5.000",
+      "photos": []
+    },
+    {
+      "ticket_id": "9acaf152-daf0-45aa-b230-3c1284b6d90b",
+      "ticket_no": "SY-20261209-896DBC3AB24F",
+      "declared_quantity": "15.000",
+      "photos": []
+    }
+  ]
+}
+=== after B13: full detail JSON (one ticket with photos, one without) ===
+status=200
+{
+  "manifest": {
+    "manifest_id": "7af9a2f0-605a-4a50-9542-4c8976f2b6b1",
+    "manifest_no": "IN-B13-EVID-2",
+    "status": "CONFIRMED"
+  },
+  "tickets": [
+    {
+      "assigned_bin_id": 1,
+      "declared_quantity": "5.000",
+      "inbound_line_id": "baac2807-2ce0-4e85-b777-a6c976a3fd45",
+      "location_path_snapshot": "RCV / RECV-01",
+      "on_hand_quantity": "0.000",
+      "pallet_count": 0,
+      "photos": [],
+      "received_quantity": "0.000",
+      "short_quantity": "5.000",
+      "shortage_status": "NONE",
+      "status": "EXPECTED",
+      "stock_lot_number": "4f545cb2-b034-4bdd-b86e-9591db78a5bd",
+      "ticket_id": "d5417b62-fc12-40fb-b954-25c772e291a5",
+      "ticket_no": "SY-20261209-7A7AB06D292C"
+    },
+    {
+      "assigned_bin_id": 1,
+      "declared_quantity": "15.000",
+      "inbound_line_id": "7b89225f-7f12-4db3-a3ca-ea7bd8dd3136",
+      "location_path_snapshot": "RCV / RECV-01",
+      "on_hand_quantity": "0.000",
+      "pallet_count": 0,
+      "photos": [
+        {
+          "content_type": "image/png",
+          "created_at": "2026-12-09T12:00:01+00:00",
+          "file_name": "托盘照片.png",
+          "file_size": 33,
+          "photo_id": "aa5852ca-f436-4912-ad60-bc2fc374e762",
+          "photo_kind": "PALLET",
+          "tag_suffix": "1-1",
+          "uploaded_by": "demo_shipyard_receiver"
+        },
+        {
+          "content_type": "image/png",
+          "created_at": "2026-12-09T12:00:02+00:00",
+          "file_name": "差异照片.png",
+          "file_size": 33,
+          "photo_id": "aa7081c7-63ff-4d74-8597-c7aad2952133",
+          "photo_kind": "DIFFERENCE",
+          "tag_suffix": "1-2",
+          "uploaded_by": "demo_shipyard_receiver"
+        }
+      ],
+      "received_quantity": "0.000",
+      "short_quantity": "15.000",
+      "shortage_status": "NONE",
+      "status": "EXPECTED",
+      "stock_lot_number": "0aee1d7d-d128-4dc5-ad47-90b2754cf110",
+      "ticket_id": "9acaf152-daf0-45aa-b230-3c1284b6d90b",
+      "ticket_no": "SY-20261209-896DBC3AB24F"
+    }
+  ]
+}
+without_photo_ticket=d5417b62-fc12-40fb-b954-25c772e291a5

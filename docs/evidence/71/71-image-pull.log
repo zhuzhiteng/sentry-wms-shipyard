@@ -1,0 +1,2 @@
+Error response from daemon: failed to resolve reference "mcr.microsoft.com/playwright:v1.66.0-noble": failed to do request: Head "https://mcr.microsoft.com/v2/playwright/manifests/v1.66.0-noble": EOF
+pull exit: 1

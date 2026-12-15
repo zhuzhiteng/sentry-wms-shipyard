@@ -1,0 +1,26 @@
+== 50-F 改动面（主干 ca54c6f..HEAD，仅 miniprogram/）==
+
+-- git diff --stat ca54c6f..HEAD -- miniprogram/ --
+ miniprogram/pages/outbound/task.js           | 330 ++++++++++++++++++-
+ miniprogram/pages/outbound/task.wxml         |  80 ++++-
+ miniprogram/pages/outbound/task.wxss         |  49 +++
+ miniprogram/tests/outbound-exception.test.js | 453 +++++++++++++++++++++++++++
+ miniprogram/utils/payload.js                 |  34 +-
+ 5 files changed, 931 insertions(+), 15 deletions(-)
+
+-- git diff --numstat ca54c6f..HEAD -- miniprogram/ --
+318	12	miniprogram/pages/outbound/task.js
+79	1	miniprogram/pages/outbound/task.wxml
+49	0	miniprogram/pages/outbound/task.wxss
+453	0	miniprogram/tests/outbound-exception.test.js
+32	2	miniprogram/utils/payload.js
+
+新增文件 miniprogram/tests/outbound-exception.test.js: 453 行（已入库，计入上面的 diff）
+
+-- 逐文件行数（ca54c6f -> HEAD） --
+miniprogram/pages/outbound/task.js: 457 -> 763 行
+miniprogram/pages/outbound/task.wxml: 113 -> 191 行
+miniprogram/pages/outbound/task.wxss: 152 -> 201 行
+miniprogram/utils/payload.js: 48 -> 78 行
+
+合计：4 个既有文件 +478/-15；新增测试文件 453 行；全批 5 文件 +931/-15。

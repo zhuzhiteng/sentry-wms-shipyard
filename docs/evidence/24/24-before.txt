@@ -1,0 +1,22 @@
+# B24 改动前：inventory 路由与迁移清单（HEAD 提交的原文）
+
+> 本批新增的三条路由在改动前的 inventory.py 里不存在，因此以下请求在改动前
+> 只会落到 Blueprint 的 404（`{"error":"not_found"}` 或 Flask 默认 404）：
+>   GET  /api/shipyard/inventory/bins
+>   GET  /api/shipyard/inventory/tickets/<uuid>/moves
+>   POST /api/shipyard/inventory/tickets/<uuid>/move
+
+$ git show HEAD:api/routes/shipyard/inventory.py | Select-String '@shipyard_bp'
+@shipyard_bp.get("/inventory/tickets")
+@shipyard_bp.get("/inventory/tickets/<uuid:ticket_id>")
+@shipyard_bp.get("/inventory/summary")
+
+$ git ls-tree --name-only HEAD db/migrations/ | Select-Object -Last 2
+db/migrations/090_shipyard_expected_arrival.sql
+db/migrations/091_shipyard_acceptance_sheets.sql
+
+$ docker exec sentry-db psql -U sentry -d sentry_test -tAc "SELECT to_regclass('public.shipyard_ticket_moves')"
+（空：改前该表不存在）
+
+# 票货表相关列（082 已有，本批不改）
+#   assigned_bin_id / location_path_snapshot / status / on_hand_quantity

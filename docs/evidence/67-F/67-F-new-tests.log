@@ -1,0 +1,39 @@
+### 区域类型（Zones）
+
+
+ RUN  v4.1.12 C:/Users/wang/IdeaProjects/sentry-wms-shipyard/admin
+
+ ✓ src/test/zones-quarantine-type.test.jsx (2 tests) 374ms
+
+ Test Files  1 passed (1)
+      Tests  2 passed (2)
+   Start at  18:16:33
+   Duration  3.19s (transform 223ms, setup 433ms, import 277ms, tests 374ms, environment 1.75s)
+
+
+### 差异单行质量判定 + 关单处置（ShipyardAcceptance）
+
+
+ RUN  v4.1.12 C:/Users/wang/IdeaProjects/sentry-wms-shipyard/admin
+
+ ✓ src/test/shipyard-acceptance.test.jsx (47 tests | 41 skipped) 1520ms
+     ✓ 待处理差异单的物料行有「修改」入口  497ms
+
+ Test Files  1 passed (1)
+      Tests  6 passed | 41 skipped (47)
+   Start at  18:17:01
+   Duration  4.07s (transform 357ms, setup 408ms, import 480ms, tests 1.52s, environment 1.37s)
+
+
+### 隔离两出口（ShipyardInventory）
+
+
+ RUN  v4.1.12 C:/Users/wang/IdeaProjects/sentry-wms-shipyard/admin
+
+ ✓ src/test/shipyard-inventory.test.jsx (61 tests | 56 skipped) 791ms
+
+ Test Files  1 passed (1)
+      Tests  5 passed | 56 skipped (61)
+   Start at  18:16:48
+   Duration  3.20s (transform 380ms, setup 371ms, import 554ms, tests 791ms, environment 1.22s)
+

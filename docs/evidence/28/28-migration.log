@@ -1,0 +1,36 @@
+# B28: migration 094 applied twice to sentry_test, then to sentry
+## run 1 (sentry_test)
+NOTICE:  relation "shipyard_count_sessions" already exists, skipping
+NOTICE:  relation "ix_shipyard_count_session_warehouse" already exists, skipping
+NOTICE:  relation "shipyard_count_lines" already exists, skipping
+NOTICE:  relation "ix_shipyard_count_line_count" already exists, skipping
+run1 exit=0
+## run 2 (sentry_test)
+NOTICE:  relation "shipyard_count_sessions" already exists, skipping
+NOTICE:  relation "ix_shipyard_count_session_warehouse" already exists, skipping
+NOTICE:  relation "shipyard_count_lines" already exists, skipping
+NOTICE:  relation "ix_shipyard_count_line_count" already exists, skipping
+run2 exit=0
+## applied to dev db sentry
+NOTICE:  relation "shipyard_count_sessions" already exists, skipping
+NOTICE:  relation "ix_shipyard_count_session_warehouse" already exists, skipping
+NOTICE:  relation "shipyard_count_lines" already exists, skipping
+NOTICE:  relation "ix_shipyard_count_line_count" already exists, skipping
+dev exit=0
+## constraints and indexes on sentry_test
+shipyard_count_line_expected => CHECK ((expected_quantity >= (0)::numeric))
+shipyard_count_lines_bin_id_fkey => FOREIGN KEY (bin_id) REFERENCES bins(bin_id)
+shipyard_count_lines_count_id_fkey => FOREIGN KEY (count_id) REFERENCES shipyard_count_sessions(count_id) ON DELETE CASCADE
+shipyard_count_lines_pkey => PRIMARY KEY (line_id)
+shipyard_count_lines_ticket_id_fkey => FOREIGN KEY (ticket_id) REFERENCES shipyard_cargo_tickets(ticket_id) ON DELETE RESTRICT
+shipyard_count_session_resolved => CHECK ((((status)::text = ANY ((ARRAY['DRAFT'::character varying, 'SUBMITTED'::character varying])::text[])) OR (resolved_at IS NOT NULL)))
+shipyard_count_session_status => CHECK (((status)::text = ANY ((ARRAY['DRAFT'::character varying, 'SUBMITTED'::character varying, 'APPROVED'::character varying, 'CANCELLED'::character varying])::text[])))
+shipyard_count_session_submitted => CHECK ((((status)::text = 'DRAFT'::text) OR ((status)::text = 'CANCELLED'::text) OR (submitted_at IS NOT NULL)))
+shipyard_count_sessions_pkey => PRIMARY KEY (count_id)
+shipyard_count_sessions_warehouse_id_fkey => FOREIGN KEY (warehouse_id) REFERENCES warehouses(warehouse_id)
+shipyard_count_sessions_zone_id_fkey => FOREIGN KEY (zone_id) REFERENCES zones(zone_id)
+uq_shipyard_count_line_ticket => UNIQUE (count_id, ticket_id)
+ix_shipyard_count_line_count => CREATE INDEX ix_shipyard_count_line_count ON public.shipyard_count_lines USING btree (count_id)
+ix_shipyard_count_session_warehouse => CREATE INDEX ix_shipyard_count_session_warehouse ON public.shipyard_count_sessions USING btree (warehouse_id, status, created_at)
+ledger_source_type => CHECK (((source_type)::text = ANY ((ARRAY['RECEIPT'::character varying, 'OUTBOUND'::character varying, 'ADJUSTMENT'::character varying, 'RESTOCK'::character varying])::text[])))
+ticket_on_hand => CHECK ((on_hand_quantity >= (0)::numeric))

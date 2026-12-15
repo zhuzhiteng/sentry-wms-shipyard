@@ -1,0 +1,52 @@
+B39 迁移 097 —— 在 sentry_test 与 sentry 各连跑两次（可重复执行）
+
+命令：
+  Get-Content db/migrations/097_shipyard_ticket_splits.sql -Raw | docker exec -i sentry-db psql -U sentry -d <db> -v ON_ERROR_STOP=1 -q
+
+sentry_test run=1 exit=0
+  NOTICE:  constraint "uq_shipyard_cargo_ticket_line" of relation "shipyard_cargo_tickets" does not exist, skipping
+  NOTICE:  column "part_index" of relation "shipyard_cargo_tickets" already exists, skipping
+  NOTICE:  column "split_from_ticket_id" of relation "shipyard_cargo_tickets" already exists, skipping
+  NOTICE:  relation "shipyard_ticket_splits" already exists, skipping
+  NOTICE:  relation "ix_shipyard_ticket_split_source" already exists, skipping
+  NOTICE:  relation "ix_shipyard_ticket_split_warehouse" already exists, skipping
+sentry_test run=2 exit=0
+  NOTICE:  constraint "uq_shipyard_cargo_ticket_line" of relation "shipyard_cargo_tickets" does not exist, skipping
+  NOTICE:  column "part_index" of relation "shipyard_cargo_tickets" already exists, skipping
+  NOTICE:  column "split_from_ticket_id" of relation "shipyard_cargo_tickets" already exists, skipping
+  NOTICE:  relation "shipyard_ticket_splits" already exists, skipping
+  NOTICE:  relation "ix_shipyard_ticket_split_source" already exists, skipping
+  NOTICE:  relation "ix_shipyard_ticket_split_warehouse" already exists, skipping
+sentry run=1 exit=0
+  NOTICE:  constraint "uq_shipyard_cargo_ticket_line" of relation "shipyard_cargo_tickets" does not exist, skipping
+  NOTICE:  column "part_index" of relation "shipyard_cargo_tickets" already exists, skipping
+  NOTICE:  column "split_from_ticket_id" of relation "shipyard_cargo_tickets" already exists, skipping
+  NOTICE:  relation "shipyard_ticket_splits" already exists, skipping
+  NOTICE:  relation "ix_shipyard_ticket_split_source" already exists, skipping
+  NOTICE:  relation "ix_shipyard_ticket_split_warehouse" already exists, skipping
+sentry run=2 exit=0
+  NOTICE:  constraint "uq_shipyard_cargo_ticket_line" of relation "shipyard_cargo_tickets" does not exist, skipping
+  NOTICE:  column "part_index" of relation "shipyard_cargo_tickets" already exists, skipping
+  NOTICE:  column "split_from_ticket_id" of relation "shipyard_cargo_tickets" already exists, skipping
+  NOTICE:  relation "shipyard_ticket_splits" already exists, skipping
+  NOTICE:  relation "ix_shipyard_ticket_split_source" already exists, skipping
+  NOTICE:  relation "ix_shipyard_ticket_split_warehouse" already exists, skipping
+
+约束与索引（sentry_test）：
+                   conname                   |                                    pg_get_constraintdef                                     
+---------------------------------------------+---------------------------------------------------------------------------------------------
+ shipyard_cargo_tickets_inbound_line_id_fkey | FOREIGN KEY (inbound_line_id) REFERENCES shipyard_inbound_lines(line_id) ON DELETE RESTRICT
+ uq_shipyard_cargo_ticket_line_part          | UNIQUE (inbound_line_id, part_index)
+(2 rows)
+
+             indexname              
+------------------------------------
+ ix_shipyard_ticket_split_source
+ ix_shipyard_ticket_split_warehouse
+ shipyard_ticket_splits_pkey
+ uq_shipyard_ticket_split_new
+(4 rows)
+
+
+注：第一次实际应用发生在 2026-12-11 15:19（sentry_test / sentry 各一次，均 exit=0），
+本文件记录的是随后的两次连跑；两次都 exit=0，因此迁移可重复执行。

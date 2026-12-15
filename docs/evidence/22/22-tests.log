@@ -1,0 +1,32 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.18, pytest-9.0.3, pluggy-1.7.0 -- /usr/local/bin/python
+cachedir: .pytest_cache
+rootdir: /app
+plugins: cov-7.1.0
+collecting ... collected 23 items
+
+tests/shipyard/test_manual_outbound_manifest.py::test_creates_parsed_manifest_with_one_line PASSED [  4%]
+tests/shipyard/test_manual_outbound_manifest.py::test_manifest_no_is_generated_when_omitted PASSED [  8%]
+tests/shipyard/test_manual_outbound_manifest.py::test_detail_endpoint_returns_creation_payload PASSED [ 13%]
+tests/shipyard/test_manual_outbound_manifest.py::test_manual_manifest_is_confirmable_with_the_existing_endpoint PASSED [ 17%]
+tests/shipyard/test_manual_outbound_manifest.py::test_manual_manifest_has_no_source_file PASSED [ 21%]
+tests/shipyard/test_manual_outbound_manifest.py::test_invalid_bodies_answer_422[payload0] PASSED [ 26%]
+tests/shipyard/test_manual_outbound_manifest.py::test_invalid_bodies_answer_422[payload1] PASSED [ 30%]
+tests/shipyard/test_manual_outbound_manifest.py::test_invalid_bodies_answer_422[payload2] PASSED [ 34%]
+tests/shipyard/test_manual_outbound_manifest.py::test_invalid_bodies_answer_422[payload3] PASSED [ 39%]
+tests/shipyard/test_manual_outbound_manifest.py::test_invalid_bodies_answer_422[payload4] PASSED [ 43%]
+tests/shipyard/test_manual_outbound_manifest.py::test_invalid_bodies_answer_422[payload5] PASSED [ 47%]
+tests/shipyard/test_manual_outbound_manifest.py::test_invalid_bodies_answer_422[payload6] PASSED [ 52%]
+tests/shipyard/test_manual_outbound_manifest.py::test_invalid_bodies_answer_422[payload7] PASSED [ 56%]
+tests/shipyard/test_manual_outbound_manifest.py::test_invalid_bodies_answer_422[payload8] PASSED [ 60%]
+tests/shipyard/test_manual_outbound_manifest.py::test_duplicate_manifest_no_answers_409 PASSED [ 65%]
+tests/shipyard/test_manual_outbound_manifest.py::test_malformed_warehouse_id_answers_400[abc] PASSED [ 69%]
+tests/shipyard/test_manual_outbound_manifest.py::test_malformed_warehouse_id_answers_400[] PASSED [ 73%]
+tests/shipyard/test_manual_outbound_manifest.py::test_malformed_warehouse_id_answers_400[True] PASSED [ 78%]
+tests/shipyard/test_manual_outbound_manifest.py::test_malformed_warehouse_id_answers_400[1.5] PASSED [ 82%]
+tests/shipyard/test_manual_outbound_manifest.py::test_missing_warehouse_id_answers_400 PASSED [ 86%]
+tests/shipyard/test_manual_outbound_manifest.py::test_unknown_warehouse_answers_400 PASSED [ 91%]
+tests/shipyard/test_manual_outbound_manifest.py::test_cross_warehouse_creation_is_denied PASSED [ 95%]
+tests/shipyard/test_manual_outbound_manifest.py::test_writes_one_audit_row PASSED [100%]
+
+============================== 23 passed in 6.66s ==============================

@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
+import { useTranslation } from 'react-i18next';
 import { api } from '../api.js';
 import { useWarehouse } from '../warehouse.jsx';
 import DataTable from '../components/DataTable.jsx';
@@ -32,20 +33,20 @@ const SUPPORTED_CHANNELS = [
 // rejected at create/PATCH time.
 const EVENT_TYPE_GROUPS = [
   {
-    group: 'Backorder events',
+    group: 'notifications.events.group.backorder',
     options: [
-      { value: 'backorder.opened',      label: 'backorder.opened',      desc: 'an item was shorted on an order' },
-      { value: 'backorder.fulfillable', label: 'backorder.fulfillable', desc: 'a backorder is ready to ship' },
-      { value: 'backorder.cancelled',   label: 'backorder.cancelled',   desc: 'a backorder was cancelled' },
+      { value: 'backorder.opened',      label: 'backorder.opened',      desc: 'notifications.events.desc.backorderOpened' },
+      { value: 'backorder.fulfillable', label: 'backorder.fulfillable', desc: 'notifications.events.desc.backorderFulfillable' },
+      { value: 'backorder.cancelled',   label: 'backorder.cancelled',   desc: 'notifications.events.desc.backorderCancelled' },
     ],
   },
   {
-    group: 'Dispatcher health alerts',
+    group: 'notifications.events.group.dispatcher',
     options: [
-      { value: 'dispatcher.delivery_stalled',     label: 'dispatcher.delivery_stalled',     desc: 'a webhook delivery is stuck in-flight' },
-      { value: 'dispatcher.dlq_growth',           label: 'dispatcher.dlq_growth',           desc: 'events are dead-lettering' },
-      { value: 'dispatcher.subscription_lagging', label: 'dispatcher.subscription_lagging', desc: 'a subscription is falling behind' },
-      { value: 'dispatcher.subscription_paused',  label: 'dispatcher.subscription_paused',  desc: 'a subscription auto-paused' },
+      { value: 'dispatcher.delivery_stalled',     label: 'dispatcher.delivery_stalled',     desc: 'notifications.events.desc.deliveryStalled' },
+      { value: 'dispatcher.dlq_growth',           label: 'dispatcher.dlq_growth',           desc: 'notifications.events.desc.dlqGrowth' },
+      { value: 'dispatcher.subscription_lagging', label: 'dispatcher.subscription_lagging', desc: 'notifications.events.desc.subscriptionLagging' },
+      { value: 'dispatcher.subscription_paused',  label: 'dispatcher.subscription_paused',  desc: 'notifications.events.desc.subscriptionPaused' },
     ],
   },
 ];
@@ -54,6 +55,7 @@ const DEFAULT_EVENT_FILTER = ['backorder.opened', 'backorder.fulfillable'];
 
 
 function EventFilterCheckboxes({ value, onChange, disabled = false }) {
+  const { t } = useTranslation();
   const set = new Set(value || []);
   const toggle = (optValue, checked) => {
     const next = new Set(set);
@@ -65,7 +67,7 @@ function EventFilterCheckboxes({ value, onChange, disabled = false }) {
       {EVENT_TYPE_GROUPS.map((grp) => (
         <div key={grp.group} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
           <div style={{ fontSize: 11, textTransform: 'uppercase', letterSpacing: 0.5, opacity: 0.6 }}>
-            {grp.group}
+            {t(grp.group)}
           </div>
           {grp.options.map((opt) => (
             <label key={opt.value} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13 }}>
@@ -76,7 +78,7 @@ function EventFilterCheckboxes({ value, onChange, disabled = false }) {
                 onChange={(e) => toggle(opt.value, e.target.checked)}
               />
               <span className="mono">{opt.label}</span>
-              {opt.desc && <span style={{ opacity: 0.55 }}>-- {opt.desc}</span>}
+              {opt.desc && <span style={{ opacity: 0.55 }}>-- {t(opt.desc)}</span>}
             </label>
           ))}
         </div>
@@ -87,8 +89,11 @@ function EventFilterCheckboxes({ value, onChange, disabled = false }) {
 
 
 function TestSendOutcome({ outcome }) {
+  const { t } = useTranslation();
   if (!outcome) return null;
   const ok = outcome.delivered;
+  const status = outcome.status_code || 200;
+  const errorKind = outcome.error_kind || t('notifications.test.unknown');
   return (
     <div
       role="status"
@@ -104,14 +109,15 @@ function TestSendOutcome({ outcome }) {
       }}
     >
       {ok
-        ? `Delivered (status ${outcome.status_code || 200}).`
-        : `Send failed: ${outcome.error_kind || 'unknown'}${outcome.status_code ? ` (status ${outcome.status_code})` : ''}${outcome.error_detail ? `\n${outcome.error_detail}` : ''}`}
+        ? t('notifications.test.delivered', { status })
+        : `${t('notifications.test.failed', { kind: errorKind })}${outcome.status_code ? ` ${t('notifications.test.status', { status: outcome.status_code })}` : ''}${outcome.error_detail ? `\n${outcome.error_detail}` : ''}`}
     </div>
   );
 }
 
 
 export default function Notifications() {
+  const { t } = useTranslation();
   const { warehouseId } = useWarehouse();
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -153,10 +159,10 @@ export default function Notifications() {
       setRows(data.notification_webhooks || []);
     } else {
       setRows([]);
-      setPageError('Failed to load notification webhooks.');
+      setPageError(t('notifications.loadFailed'));
     }
     setLoading(false);
-  }, [warehouseId]);
+  }, [warehouseId]);  // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => { load(); }, [load]);
 
@@ -185,15 +191,15 @@ export default function Notifications() {
 
   async function submitCreate() {
     if (!warehouseId) {
-      setCreateError('Pick a warehouse from the top bar first.');
+      setCreateError(t('notifications.form.errorWarehouse'));
       return;
     }
     if (!createForm.url) {
-      setCreateError('URL is required.');
+      setCreateError(t('notifications.form.errorUrl'));
       return;
     }
     if (!createForm.event_filter || createForm.event_filter.length === 0) {
-      setCreateError('Select at least one event type.');
+      setCreateError(t('notifications.form.errorEvents'));
       return;
     }
     setCreateSubmitting(true);
@@ -211,11 +217,11 @@ export default function Notifications() {
     if (!res?.ok) {
       let data = null;
       try { data = await res?.json(); } catch (_) { /* non-JSON */ }
-      setCreateError(data?.error || 'Failed to create webhook.');
+      setCreateError(data?.error || t('errors.generic'));
       return;
     }
     closeCreate();
-    flashSuccess('Notification webhook created.');
+    flashSuccess(t('notifications.toast.created'));
     load();
   }
 
@@ -227,7 +233,7 @@ export default function Notifications() {
     if (!res?.ok) {
       let data = null;
       try { data = await res?.json(); } catch (_) { /* non-JSON */ }
-      setPageError(data?.error || 'Failed to toggle webhook.');
+      setPageError(data?.error || t('errors.generic'));
       return;
     }
     load();
@@ -248,7 +254,7 @@ export default function Notifications() {
 
   async function submitRotate() {
     if (!rotateUrl) {
-      setRotateError('New URL is required.');
+      setRotateError(t('notifications.rotate.errorUrl'));
       return;
     }
     setRotateSubmitting(true);
@@ -261,11 +267,11 @@ export default function Notifications() {
     if (!res?.ok) {
       let data = null;
       try { data = await res?.json(); } catch (_) { /* non-JSON */ }
-      setRotateError(data?.error || 'Failed to rotate URL.');
+      setRotateError(data?.error || t('errors.generic'));
       return;
     }
     closeRotate();
-    flashSuccess('Webhook URL rotated.');
+    flashSuccess(t('notifications.toast.urlRotated'));
     load();
   }
 
@@ -285,7 +291,7 @@ export default function Notifications() {
         [row.webhook_id]: {
           delivered: false,
           error_kind: 'request_failed',
-          error_detail: outcome?.error || 'request failed',
+          error_detail: outcome?.error || t('notifications.test.requestFailed'),
         },
       }));
       return;
@@ -309,24 +315,24 @@ export default function Notifications() {
     );
     setDeleteSubmitting(false);
     if (!res?.ok) {
-      setPageError('Failed to delete webhook.');
+      setPageError(t('errors.generic'));
       closeDelete();
       return;
     }
     closeDelete();
-    flashSuccess('Webhook deleted.');
+    flashSuccess(t('notifications.toast.deleted'));
     load();
   }
 
   const columns = [
-    { key: 'webhook_id', label: 'ID', mono: true },
-    { key: 'channel_kind', label: 'Channel' },
-    { key: 'host_preview', label: 'Host',
+    { key: 'webhook_id', label: t('notifications.list.id'), mono: true },
+    { key: 'channel_kind', label: t('notifications.list.channel') },
+    { key: 'host_preview', label: t('notifications.list.host'),
       render: (r) => r.host_preview
         ? <span className="mono" style={{ fontSize: 12 }}>{r.host_preview}</span>
-        : <span style={{ color: 'var(--text-secondary)', fontSize: 12 }}>(decrypt failed)</span>,
+        : <span style={{ color: 'var(--text-secondary)', fontSize: 12 }}>{t('notifications.list.decryptFailed')}</span>,
     },
-    { key: 'event_filter', label: 'Events',
+    { key: 'event_filter', label: t('notifications.list.events'),
       render: (r) => (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           {(r.event_filter || []).map((e) => (
@@ -335,7 +341,7 @@ export default function Notifications() {
         </div>
       ),
     },
-    { key: 'enabled', label: 'Enabled',
+    { key: 'enabled', label: t('notifications.list.enabled'),
       render: (r) => (
         <label style={{ cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
           <input
@@ -343,14 +349,14 @@ export default function Notifications() {
             checked={r.enabled}
             onChange={(e) => { e.stopPropagation(); togglEnabled(r); }}
           />
-          <span style={{ fontSize: 12 }}>{r.enabled ? 'On' : 'Off'}</span>
+          <span style={{ fontSize: 12 }}>{r.enabled ? t('notifications.list.on') : t('notifications.list.off')}</span>
         </label>
       ),
     },
-    { key: 'created_at', label: 'Created',
+    { key: 'created_at', label: t('notifications.list.created'),
       render: (r) => r.created_at ? new Date(r.created_at).toLocaleString() : '-',
     },
-    { key: 'actions', label: 'Actions',
+    { key: 'actions', label: t('notifications.list.actions'),
       render: (r) => (
         <div onClick={(e) => e.stopPropagation()}>
           <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
@@ -358,15 +364,15 @@ export default function Notifications() {
               className="btn btn-sm"
               onClick={() => testSend(r)}
               disabled={!!testInFlight[r.webhook_id]}
-              title="Send a sample backorder.opened card to verify the channel"
+              title={t('notifications.list.testTitle')}
             >
-              {testInFlight[r.webhook_id] ? 'Sending...' : 'Test'}
+              {testInFlight[r.webhook_id] ? t('notifications.list.sending') : t('notifications.list.test')}
             </button>
             <button className="btn btn-sm" onClick={() => openRotate(r)}>
-              Rotate URL
+              {t('notifications.list.rotate')}
             </button>
             <button className="btn btn-sm btn-danger" onClick={() => openDelete(r)}>
-              Delete
+              {t('common.delete')}
             </button>
           </div>
           <TestSendOutcome outcome={testOutcomes[r.webhook_id]} />
@@ -377,18 +383,18 @@ export default function Notifications() {
 
   return (
     <div>
-      <PageHeader title="Notifications">
+      <PageHeader title={t('notifications.title')}>
         <button
           className="btn btn-primary"
           onClick={openCreate}
           disabled={!warehouseId}
         >
-          New Webhook
+          {t('notifications.newWebhook')}
         </button>
       </PageHeader>
       {!warehouseId && (
         <p style={{ fontSize: 13, color: 'var(--text-secondary)' }}>
-          Pick a warehouse from the top bar to manage its notification webhooks.
+          {t('notifications.warehousePrompt')}
         </p>
       )}
       {successBanner && (
@@ -416,23 +422,23 @@ export default function Notifications() {
           columns={columns}
           data={rows}
           loading={loading}
-          emptyMessage="No notification webhooks configured for this warehouse."
+          emptyMessage={t('notifications.list.empty')}
         />
       </div>
 
       {creating && (
         <Modal
-          title="New Notification Webhook"
+          title={t('notifications.form.title')}
           onClose={closeCreate}
           footer={
             <>
-              <button className="btn" onClick={closeCreate} disabled={createSubmitting}>Cancel</button>
+              <button className="btn" onClick={closeCreate} disabled={createSubmitting}>{t('common.cancel')}</button>
               <button
                 className="btn btn-primary"
                 onClick={submitCreate}
                 disabled={createSubmitting}
               >
-                {createSubmitting ? 'Creating...' : 'Create'}
+                {createSubmitting ? t('notifications.form.creating') : t('notifications.form.create')}
               </button>
             </>
           }
@@ -441,15 +447,11 @@ export default function Notifications() {
             <div className="form-error" style={{ marginBottom: 12 }}>{createError}</div>
           )}
           <p style={{ fontSize: 12, color: 'var(--text-secondary)', marginBottom: 12 }}>
-            URL is encrypted at rest and never returned by the API. The
-            value you enter here is the only chance to capture it
-            visually -- record it elsewhere if you need a backup.
-            "Rotate URL" later replaces the ciphertext but does not
-            expose the old value.
+            {t('notifications.form.note')}
           </p>
           <div className="form-row">
             <div className="form-group">
-              <label>Channel</label>
+              <label>{t('notifications.form.channel')}</label>
               <select
                 className="form-select"
                 value={createForm.channel_kind}
@@ -461,19 +463,19 @@ export default function Notifications() {
               </select>
             </div>
             <div className="form-group">
-              <label>Enabled</label>
+              <label>{t('notifications.form.enabled')}</label>
               <label style={{ display: 'flex', alignItems: 'center', gap: 8, paddingTop: 8 }}>
                 <input
                   type="checkbox"
                   checked={createForm.enabled}
                   onChange={(e) => setCreateForm({ ...createForm, enabled: e.target.checked })}
                 />
-                <span style={{ fontSize: 13 }}>Receive events immediately</span>
+                <span style={{ fontSize: 13 }}>{t('notifications.form.receiveImmediately')}</span>
               </label>
             </div>
           </div>
           <div className="form-group">
-            <label>URL</label>
+            <label>{t('notifications.form.url')}</label>
             <input
               className="form-input"
               type="url"
@@ -483,18 +485,18 @@ export default function Notifications() {
             />
           </div>
           <div className="form-group">
-            <label>Events</label>
+            <label>{t('notifications.form.events')}</label>
             <EventFilterCheckboxes
               value={createForm.event_filter}
               onChange={(v) => setCreateForm({ ...createForm, event_filter: v })}
             />
           </div>
           <div className="form-group">
-            <label>HMAC secret (optional)</label>
+            <label>{t('notifications.form.hmacSecret')}</label>
             <input
               className="form-input"
               type="text"
-              placeholder="Leave blank for Teams incoming webhooks."
+              placeholder={t('notifications.form.secretPlaceholder')}
               value={createForm.secret}
               onChange={(e) => setCreateForm({ ...createForm, secret: e.target.value })}
             />
@@ -504,17 +506,17 @@ export default function Notifications() {
 
       {rotating && (
         <Modal
-          title={`Rotate URL for webhook #${rotating.webhook_id}`}
+          title={t('notifications.rotate.title', { id: rotating.webhook_id })}
           onClose={closeRotate}
           footer={
             <>
-              <button className="btn" onClick={closeRotate} disabled={rotateSubmitting}>Cancel</button>
+              <button className="btn" onClick={closeRotate} disabled={rotateSubmitting}>{t('common.cancel')}</button>
               <button
                 className="btn btn-primary"
                 onClick={submitRotate}
                 disabled={rotateSubmitting}
               >
-                {rotateSubmitting ? 'Rotating...' : 'Rotate'}
+                {rotateSubmitting ? t('notifications.rotate.submitting') : t('notifications.rotate.submit')}
               </button>
             </>
           }
@@ -523,12 +525,10 @@ export default function Notifications() {
             <div className="form-error" style={{ marginBottom: 12 }}>{rotateError}</div>
           )}
           <p style={{ fontSize: 13, marginBottom: 12 }}>
-            Replaces the encrypted URL on this row. The previous value
-            is not recoverable from the UI; if you need it, take it
-            from your Teams admin before rotating.
+            {t('notifications.rotate.note')}
           </p>
           <div className="form-group">
-            <label>New URL</label>
+            <label>{t('notifications.rotate.newUrl')}</label>
             <input
               className="form-input"
               type="url"
@@ -542,26 +542,23 @@ export default function Notifications() {
 
       {deleting && (
         <Modal
-          title={`Delete webhook #${deleting.webhook_id}?`}
+          title={t('notifications.delete.title', { id: deleting.webhook_id })}
           onClose={closeDelete}
           footer={
             <>
-              <button className="btn" onClick={closeDelete} disabled={deleteSubmitting}>Cancel</button>
+              <button className="btn" onClick={closeDelete} disabled={deleteSubmitting}>{t('common.cancel')}</button>
               <button
                 className="btn btn-danger"
                 onClick={submitDelete}
                 disabled={deleteSubmitting}
               >
-                {deleteSubmitting ? 'Deleting...' : 'Delete'}
+                {deleteSubmitting ? t('notifications.delete.deleting') : t('common.delete')}
               </button>
             </>
           }
         >
           <p style={{ fontSize: 13 }}>
-            Backorder events for this warehouse will no longer reach this
-            destination. The integration_events outbox is unaffected; a
-            future polling worker could still replay if you re-create
-            the row.
+            {t('notifications.delete.note')}
           </p>
         </Modal>
       )}

@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, Navigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { useAuth } from '../auth.jsx';
 
 export default function Login() {
+  const { t } = useTranslation();
   const { user, login } = useAuth();
   const navigate = useNavigate();
   const [username, setUsername] = useState('');
@@ -35,17 +37,10 @@ export default function Login() {
     setError('');
     setLoading(true);
     try {
-      const userData = await login(username, password);
-      if (userData && userData.role !== 'ADMIN') {
-        // V-045: the login() context function already called /auth/logout
-        // to clear the cookies for non-admin users. Just surface the error.
-        setError('Not authorized, contact admin');
-        setLoading(false);
-        return;
-      }
+      await login(username, password);
       navigate('/');
     } catch (err) {
-      setError(err.message === 'Not authorized' ? 'Not authorized, contact admin' : 'Wrong Username/Password');
+      setError(err.message === 'Not authorized' ? t('errors.not_authorized_contact_admin') : t('errors.bad_credentials'));
       setPassword('');
     } finally {
       setLoading(false);
@@ -67,7 +62,7 @@ export default function Login() {
             <line x1="19" y1="16" x2="23.5" y2="16" stroke="#FCF4E3" strokeWidth="1" opacity="0.4"/>
             <line x1="19" y1="20" x2="23.5" y2="20" stroke="#FCF4E3" strokeWidth="1" opacity="0.4"/>
           </svg>
-          Sentry WMS
+          {t('login.brandName')}
         </div>
         {flashMessage && (
           <div
@@ -88,7 +83,7 @@ export default function Login() {
         {error && <div className="login-error">{error}</div>}
         <form onSubmit={handleSubmit}>
           <div className="form-group">
-            <label>Username</label>
+            <label>{t('login.username')}</label>
             <input
               className="form-input"
               type="text"
@@ -98,7 +93,7 @@ export default function Login() {
             />
           </div>
           <div className="form-group">
-            <label>Password</label>
+            <label>{t('login.password')}</label>
             <input
               className="form-input"
               type="password"
@@ -107,7 +102,7 @@ export default function Login() {
             />
           </div>
           <button className="btn btn-primary" type="submit" disabled={loading}>
-            {loading ? 'Signing in...' : 'Sign in'}
+            {loading ? t('login.signingIn') : t('login.signIn')}
           </button>
         </form>
       </div>

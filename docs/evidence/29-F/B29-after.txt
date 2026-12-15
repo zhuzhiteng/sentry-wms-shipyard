@@ -1,0 +1,24 @@
+B29 交付后实测（数字分轴）
+============================
+
+管理端测试     39 文件 / 351 项，全绿，exit=0（B29-test.log）
+               基线 338 → 351（+13 项；测试文件 22 → 35 项）
+               既有断言改动：0 处（只给 api mock 增补 put: vi.fn()，并新增 13 项用例）
+
+语言包叶子     中英各 2,361（+75），对称差 0（B29-i18n.txt）
+               新增命名空间 shipyardInventory.count.* = 75 个叶子
+
+构建 JS        1,027,755 → 1,050,372 B（+22,617 B，+2.20%）
+               gzip 261.80 → 266.54 kB
+               产物 index-D1MPOmTX.js → index-z8vDG51N.js
+构建 CSS       29,654 B 不变，hash 不变（index-C-_3DjPE.css）
+构建模块数     124 → 126（+2：两个新组件）
+页面行数       ShipyardInventory.jsx 770 → 1,018（+248）
+新组件         ShipyardCountCreateModal.jsx 171 行
+               ShipyardCountDetailModal.jsx 507 行
+测试文件       shipyard-inventory.test.jsx 644 → 1,000（+356，含 13 项用例）
+
+eslint         本批改动 4 个文件 exit=0；全仓 `eslint .` 仍有 63 errors / 20 warnings
+               （全部在未触碰的既有文件里，如 AuditLog/Dashboard/Zones…，B29-build.log）
+
+门禁档位       L1：零迁移、不改公共接口、0 处既有断言 → 未跑后端全量

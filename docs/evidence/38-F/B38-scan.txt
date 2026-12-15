@@ -1,0 +1,31 @@
+# B38 顺带盘点：其它「等容器/等调用就断言内容」的写法（只盘点，未修改）
+
+## 扫描口径
+
+1. `await ...findByRole('region'|'dialog')` 或 `findByTestId('*-container|*-section|*-panel')` 之后紧跟
+   `within(...).getBy*`；
+2. `await waitFor(() => expect(api.get).toHaveBeenCalled...)` 之后紧跟 `getBy*`；
+3. `await screen.findByText/ByRole(...)` 的下一行直接 `getBy*`（人工判别等的是"壳"还是"内容"）。
+
+## 结论一：本批修的两类写法，其它文件已无同类
+
+- `findByRole('region', ...)`：全仓库测试已 **0 处**（B38 全部改为 `findByTestId('acceptance-diff-totals')`
+  或按内容文案等待）。
+- `waitFor(() => expect(api.get).toHaveBeenCalled...)` 后直接读内容：剩 2 处（734 / 835 行），均在本批改过的
+  `shipyard-acceptance.test.jsx` 内，且紧随其后的内容断言已改为等渲染结果（741 / 840 行）。
+
+## 结论二：人工复核后判定为安全的相近写法（未改）
+
+| 文件:行 | 写法 | 判定 |
+| --- | --- | --- |
+| shipyard-acceptance.test.jsx:1056（及 1025/1069/1089/1112/1139/1166/1196 的标题等待） | 等 `findByTestId('receipt-exception-totals')` / 等 `差异单 IN-EX-1` 标题后再取明细 | **安全**：该弹窗标题由 `exceptionDetail?.manifest_no` 生成（ShipyardAcceptance.jsx:1452），加载态标题是「差异单 —」，标题命中即数据已到；totals 也在 `!loading && !error` 分支 |
+| shipyard-acceptance.test.jsx:334 | 等「上传结果」标题后取结果区内容 | **安全**：结果区与上传响应同一次 state 渲染 |
+| shipyard-inbound.test.jsx:398 | 等「入库清单预览」标题后取清单号输入框 | **低风险**：预览内容与标题同一次渲染；若将来预览改为二次请求需复查 |
+| shipyard-outbound.test.jsx:643 / 663 | 等「正式出库单 · OUT-PHOTO」标题后点「照片 2」 | **低风险**：照片列表随任务详情同一 payload 返回；若照片改为独立请求需复查 |
+| i18n-pages.test.jsx:111/125/139/155/170/182/194/238 | 等页面标题后取页头按钮 / 静态文案 | **安全**：页头动作在数据到达前就渲染 |
+| shipyard-inventory.test.jsx:1184 等 | 等列表行文本后点行内复选框 | **安全**：行与复选框同一渲染 |
+
+## 建议
+
+计划会话可考虑：给船厂页面统一一个「内容就绪」的显式等待约定（例如 totals testid、空态文案优先），
+把「等标题/等容器」当反模式写进前端测试规范；本批按边界不动其它文件。

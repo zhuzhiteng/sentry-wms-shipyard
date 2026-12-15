@@ -1,0 +1,33 @@
+批次 06-F 结果（B06 完成后，主干 c65f8a1 + 本批改动）
+新增来源：docs/evidence/06-F/B06-before.txt
+
+管理端测试：Test Files 36 / Tests 219（基线 36/217，新增 Items、Settings 两个 i18n 用例）
+  - 全部通过，含 i18n-keys（en/zh 叶子集合相等、无空值、无重复 key）
+  - 日志：docs/evidence/06-F/B06-test.log
+
+构建：dist/assets/index-*.js 844,393 B（基线 814,531 B，+29,862 B / +3.67%），gzip 220.92 kB（基线 211.40 kB）
+      dist/assets/index-*.css 28,755 B（无变化），gzip 6.04 kB
+      日志：docs/evidence/06-F/B06-build.log
+
+语言包：en / zh-CN 各 1,088 key（基线 708，+380），cross-missing 0
+  本批命名空间：settings 82、pos 69、items 29、bins 32、adjustments 34、
+                inboundActivity 30、integrations 30、vendors 30、
+                preferredBins 20、cycleCounts 24
+
+验收 grep（git grep -nE '>[A-Z][A-Za-z ]{6,}<' -- 本批十页）：
+
+admin/src/pages/Settings.jsx             0
+admin/src/pages/POSActivity.jsx          0
+admin/src/pages/Items.jsx                0
+admin/src/pages/Bins.jsx                 0
+admin/src/pages/Adjustments.jsx          0
+admin/src/pages/InboundActivity.jsx      0
+admin/src/pages/Integrations.jsx         0
+admin/src/pages/Vendors.jsx              0
+admin/src/pages/PreferredBins.jsx        0
+admin/src/pages/CycleCounts.jsx          0
+合计 0 行（基线 71 行）
+
+英文原文一致性：十个命名空间共 380 个 en 叶子，逐条回查 B05 主干源码，
+除 8 条因跨行折行/句中 <code> 拆分/由协议值派生（Card、Cash）外均逐字命中；
+上述 8 条已人工比对渲染文本一致（详见报告第五节）。

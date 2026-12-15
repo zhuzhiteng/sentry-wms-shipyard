@@ -236,6 +236,105 @@ OCR 服务未配置或暂时不可用时，照片和 `FAILED` 识别记录仍会
 确认后写 `shipyard_outbound_loading_confirmations`，状态变为 `LOADED`，记录装车人、
 装车时间、设备和备注。装车动作不改库存，不得与逐票出库合并。
 
+## 撤销装车
+
+`POST /api/shipyard/outbound/orders/<outbound_order_id>/unload`
+
+```json
+{ "reason": "装错车，车还没走" }
+```
+
+已装车（`LOADED`）的单据可撤销装车：装车确认记入 `voided_at/voided_by/void_reason`（**不删除**），
+单据状态回到 `OUTBOUND`，写审计。**只改单据状态与装车记录**，不动票货、不动库存、不写库存流水。
+撤完可以重新装车，历史保留两条记录（一条作废、一条有效）。
+
+- `reason` 必填 1–500 字；**不接受**任何位置声明/额外确认字段（多余字段 400）；
+- 非 `LOADED` 或装车已被撤销 → 409 `outbound_order_not_loaded`；
+- 只在车未离场或货能叫回时使用；撤装车**不自动撤销任何票**——要卸货请随后逐票「撤销出库」再处置。
+
+## 撤销出库
+
+`POST /api/shipyard/outbound/tasks/<task_id>/reverse`
+
+```json
+{ "reason": "现场发现拍错吊牌，货仍在 A-01-01" }
+```
+
+核销后的单个出库任务可撤销：任务 `OUTBOUND → REVERSED`，票货 `→ EXCEPTION`（待处置），并写一条
+`shipyard_outbound_reversals`（`UNIQUE(task_id)`，一条任务只能撤一次）。撤销**不改库存、不写库存流水**，
+也不改出库单与装车确认。无时间窗口、无审批环节；`reason` 必填 1–500 字，动作写审计。
+
+撤销后的处置由人工二选一：
+
+| 动作 | 路径 | 结果 |
+| --- | --- | --- |
+| 重新入库 | `POST /api/shipyard/outbound/reversals/<reversal_id>/restock` | 票货回 `IN_STOCK`，库存加回该任务的计划数量，写一条 `RESTOCK` 流水（`source_id` = 撤销单） |
+| 退回客户 | `POST /api/shipyard/outbound/reversals/<reversal_id>/return` | 票货置 `CANCELLED`，库存与流水均不动 |
+
+`GET /api/shipyard/outbound/reversals?warehouse_id=&status=&limit=&offset=` 返回撤销单列表，
+状态为 `ACTIVE` / `RESTOCKED` / `RETURNED`，按创建时间倒序；`pending_days` 供列表提示待处置天数。
+
+## 退回入库
+
+`POST /api/shipyard/outbound/orders/<outbound_order_id>/returns`
+
+```json
+{ "ticket_id": "...", "reason": "装错船，退回仓库", "idempotency_key": "..." }
+```
+
+已装车（`LOADED`）的出库单可按**票**整票退回：票货 `OUTBOUND → IN_STOCK`、库存加回、写一条正向
+`RETURN` 流水（`source_id` = 退回记录）、该票任务 `→ RETURNED`、该票全部托盘 `→ STORED`。
+出库单状态、装车确认与历史任务记录都不动（发过这一车是事实）。**退回数量不接受客户端传入**，
+取该票最近一条 `OUTBOUND` 流水的相反数。
+
+权限为主管 / `ADMIN` + 页面键 `shipyard-outbound`；`UNIQUE(outbound_order_id, ticket_id)`；
+`idempotency_key` 重放返回原记录。退回后该票可重新分配出库（一票一**活跃**任务，D-33）。
+
+| 错误 | 场景 |
+| --- | --- |
+| 409 `outbound_order_state_conflict` | 出库单不是 `LOADED` |
+| 409 `outbound_state_conflict` | 票状态不是 `OUTBOUND`，或退回后超过收货数量 |
+| 409 `outbound_return_exists` | 同一单同一票已退回 |
+| 409 `outbound_return_key_conflict` | 同一幂等键被用于另一张票（防御，正常流程不会出现） |
+| 404 `ticket_not_found` | 票不属于该出库单 |
+
+出库单详情新增顶层 `returns[]`（`return_id`/`ticket_id`/`ticket_no`/`quantity`/`reason`/
+`returned_by`/`created_at`）与逐票的 `returned` 标记。
+
+托盘口径：退回只把该票**确实出库**（`OUTBOUND`）的托盘恢复为 `STORED`；
+`EXCEPTION` 托（码头标了错件/破损）的标记会保留，`EXPECTED`/`RECEIVED` 的托不会被动。
+
+## 接收方签收
+
+`POST /api/shipyard/outbound/orders/<outbound_order_id>/handovers`（**multipart**）
+
+```text
+必填 received_by   1–100（btrim 后非空）—— 签收人姓名，自由文本，不需要系统账号
+可选 received_at   ISO8601（缺省 = 服务端 now；无偏移按 UTC 解释）
+可选 note          ≤500
+可选 file          ≤10 MiB，JPEG/PNG/WebP，必须是可解码真图（B62 口径），入库前烧水印
+```
+
+只有 **`LOADED`** 出库单可签收（否则 409 `outbound_order_state_conflict`，body 带 `status`/`expected`）；
+权限为主管 / 出库员 + 页面键 `shipyard-outbound`（`ADMIN` 放行）。成功 **201** 返回
+`{handover: {handover_id, received_by, received_at, note, photo|null, created_by, created_at}, photo|null}`。
+
+- 回单照片 `photo_kind='HANDOVER'`，**挂在单据上而不是票上**：`ticket_id` 为 `NULL`、`outbound_order_id` 有值
+  （迁移 105 的表级 CHECK 要求二者必有其一）；
+- **允许同一单多次补录**（第一次没拍清可再补），不加唯一约束、不做作废；`created_by` 是登记人账号，
+  `received_by` 是签收人姓名——两者不是同一个人；
+- 签收**不与退回入库/撤装车耦合**：已签收的单仍可退回或撤装车（签收是"货到了"，退回是"货回来了"）；
+- 出库单详情新增顶层 `handovers[]`（按 `received_at DESC, created_at DESC` 排序），
+  照片用既有 `GET /api/shipyard/outbound/photos/<photo_id>` 下载。
+
+| 错误 | 场景 |
+| --- | --- |
+| 409 `outbound_order_state_conflict` | 出库单不是 `LOADED` |
+| 415 `unsupported_file_type` | 照片无法解析 / 分辨率过大（**不写库**） |
+| 413 `file_too_large` | 超过 10 MiB |
+| 400 `received_by_required` / `received_by_too_long` / `note_too_long` / `invalid_received_at` | 表单校验 |
+| 404 `outbound_order_not_found` | 单据不存在或跨仓 |
+
 ## 微信小程序
 
 `miniprogram/` 提供：
@@ -252,7 +351,11 @@ HTTPS API 域名、微信 request/uploadFile 合法域名和真实 AppID。
 
 - 船厂库存仍以 `shipyard_cargo_tickets`/`shipyard_stock_ledger` 为权威账，尚未
   同步到 Sentry 通用 `items`/`inventory` 聚合表。
-- 当前没有主管异常强出、撤销装车和撤销出库审批流；相关入口保留为后续切片。
+- 出库侧已实现：**主管异常强出**（按托、三张照片，D-31）、**撤销出库**（无审批、不回退库存）、
+  **撤销装车**（软作废，可重新装车，D-26）、**退回入库**（按票，D-27/D-33）；
+  仍未做：撤销审批流（D-03）、码头交接签收与回单（开放问题 13/17）。
+- **一票一活跃任务**（D-33）：一张票在同一时刻最多一条 `PENDING`/`OUTBOUND`/`EXCEPTION` 任务，
+  历史任务（`REVERSED`/`RETURNED`）保留；退回或撤销回库后可再次出库。
 - 公网 OCR 会把吊牌原图发送到所配置的云服务，现场需知悉该数据流向；
 - 首期只接百度通用高精度文字识别，真实吊牌识别率需用现场样本验证和调优；
 - 当前自动化测试使用固定 OCR 结果，未使用真实百度凭据，不能把 mock 结果当成现场

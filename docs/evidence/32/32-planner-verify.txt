@@ -1,0 +1,32 @@
+B32 验收复核（计划会话独立复跑，2026-12-10）
+============================================
+
+一、范围
+git diff 22121f8..373d23f 中属于本批的：api/version.py、api/tests/test_engineering_version_and_headers.py、
+SECURITY_BACKLOG.md、docs/shipyard/baseline.md、docs/shipyard/backlog.md、docs/evidence/32/。
+未改 ErrorBoundary.jsx（V-020 已修复，见结论表）。
+
+二、门禁
+后端全量：3210 passed, 59 skipped, 11 warnings in 475.76 s（基线 3202/59，+8，与报告一致）。
+
+三、独立实测（dev 栈）
+- `GET /api/health` 200；
+- 响应头：X-Content-Type-Options=nosniff、X-Frame-Options=DENY、
+  Referrer-Policy=strict-origin-when-cross-origin、Content-Security-Policy 完整（default-src 'self' 起，
+  含 frame-ancestors 'none'、report-uri /api/csp-report）；
+- 明文 HTTP 下**无** Strict-Transport-Security（符合 V-048/V-051 的"仅 HTTPS 加 HSTS"设计）；
+- 登录响应 `Set-Cookie` 含 `sentry_auth`，且带 **HttpOnly**（V-045 的双 Cookie 方案已实现），
+  同时仍返回 body token（兼容旧客户端）；
+- `api/version.py` = `1.37.0-shipyard.1`，并附分叉策略注释。
+
+四、安全债结论表
+报告第三节给出 11 条（V-006/007/010/016/020/021/040/045/048/050/051）逐条 file:line 证据，
+其中 8 条已修复、1 条部分（V-021）、2 条接受风险（V-006、V-048）。
+复核抽查 4 条与代码一致：
+- V-045 → `api/routes/auth.py:156-160` 下发 HttpOnly + CSRF cookie（实测见上）；
+- V-050 → `api/app.py:389-401` 定义 CSP，430-448 挂到每个响应（实测见上）；
+- V-010 → `api/connectors/__init__.py:66-71` 重名抛错；
+- V-020 → `admin/src/components/ErrorBoundary.jsx:15-19` 只输出 message。
+
+五、结论
+版本号唯一维护点正确（Dockerfile 从 version.py 取），测试 8 项全绿；无返工项。

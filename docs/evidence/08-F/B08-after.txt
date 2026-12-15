@@ -1,0 +1,80 @@
+# B08 验收证据（批次 08-F）
+
+收集时间：2026-12-09
+对比基线：HEAD = 3b074a6（B07 已推送）
+
+## 1. 全仓可见英文清零
+
+### 1.1 JSX 文本 grep
+
+    git grep -nE '>[A-Z][A-Za-z ]{6,}<' -- admin/src/pages admin/src/components | wc -l
+
+- before（HEAD，见 B08-before.txt）：79 行 / 11 文件
+- after：**0**
+
+### 1.2 属性 grep（title/aria-label/placeholder/alt）
+
+    git grep -nE '(title|aria-label|placeholder|alt)="[A-Za-z]' -- admin/src
+
+- before（HEAD，见 B08-before.txt）：49 行 / 13 文件
+- after：**13 行**，全部为数据示例/协议示例，逐条列在报告第四节：
+  Channels.jsx:97 `amazon-fba`、:103 `Amazon FBA`、:108 `https://sink.example.com/availability`、
+  :113 `TST-001, TST-002`、:118 `reels, waders`；
+  Notifications.jsx:482/537 `https://outlook.office.com/webhook/...`；
+  Tokens.jsx:418 `fabric-prod`、:558 `receipt.completed, ship.confirmed`、:567 `events.poll, snapshot.inventory`；
+  Webhooks.jsx:388 `ship.confirmed`、:1264 `fabric-prod`、:1293 `https://example.com/webhooks/sentry`
+
+### 1.3 补充扫描（这三类不在计划给定 grep 内，本批一并扫过）
+
+    git grep -nE '(label|header|desc|emptyText|confirmText)="[A-Za-z]' -- admin/src/pages admin/src/components   -> 0
+    git grep -nE "\{'[A-Z]" -- admin/src/pages admin/src/components                                             -> 0
+    git grep -nE 'aria-label=\{' -- admin/src/pages admin/src/components                                       -> 全部为 t(...) 或变量
+
+补扫发现并修掉的共享层残留（计划只点名了 DataTable 与 Login，实际还有一处）：
+
+- `components/Modal.jsx:17-18` 的 `Back to ${backLabel}` / `Back`（属性里，前两项 grep 都抓不到）
+  → 新增 `common.back` / `common.backTo`，Modal 走 `t()`。
+
+## 2. 语言包
+
+- 叶子 key：1466 → **1846**（+380 = 15 个新命名空间 375 条 + `login.brandName` 1 条 + `errors` 新增 2 条 + `common.back`/`backTo` 2 条）
+- en / zh-CN 叶子 key 集合完全相等，交叉缺失 **0**
+- `i18n-keys.test.js`：通过（叶子对齐、无空值、无重复键、en 兜底探测）
+- en 回流校验：396 条非纯缩写英文值与 `git show HEAD:<源文件>` 空白归一后逐字比对，**373 条命中**；
+  未命中的 23 条均已核对为预期：
+  - `errors.*` 17 条为 B03 既有键（值来自共享错误映射，不在 Login.jsx 里）
+  - `login.signIn` / `login.signingIn` 2 条为 B03 既有键（Login.jsx 早已走 key）
+  - `salesOrderModal.revert.revertStatus{Only,Unpack,Unship,UnpackUnship}` 4 条在 HEAD 里是运行时拼接
+    （` The revert will just change the status${...}${...}.`），4 种组合的拼接结果与新 key 的 en 值逐字相同
+- `en == zh` 的叶子 41 条，全部是缩写/专名（SKU/UPC/MPN/RMA/ID/URL/HTTP/DLQ/POS/中文/English/Sentry WMS/
+  fabric-prod-main/fabric/Logo URL），见 `.run/b08-fidelity.mjs` 输出
+
+## 3. 测试
+
+    docker run --rm -v "$PWD/admin:/app" -v sentry-admin-node-modules:/app/node_modules -w /app -e CI=1 \
+      node:20-alpine sh -c "npm test"
+
+- 基线：36 文件 / 221 项
+- 本批：**36 文件 / 224 项全绿**（+3 用例：SalesOrders、SalesOrderModal、DataTable 分页）
+- 全文见 B08-test.log（含 per-file 计数）
+
+## 4. 构建
+
+    npm run build
+
+- JS：876,763 → **913,915 B**（+37,152，+4.24%；gzip 229.09 → 236.90 kB）
+- CSS：28,755 B 不变
+- 全文见 B08-build.log
+
+## 5. CI 门禁（本批唯一非 admin 改动）
+
+- `.github/workflows/test.yml` 新增一个 step：`Run admin (React SPA) tests`，
+  `working-directory: admin`，`run: npm ci --ignore-scripts` + `npm test`
+- YAML 解析校验（js-yaml，node:20-alpine）：
+
+      yaml parse: OK
+      "working-directory": "admin",
+      "run": "npm ci --ignore-scripts\nnpm test\n"
+
+- 该命令在本地等价环境（node:20-alpine + 干净卷）实跑：见 B08-ci.log
+- 其余 workflow 未改；未改 api/、db/、miniprogram/

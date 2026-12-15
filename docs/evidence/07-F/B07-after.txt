@@ -1,0 +1,32 @@
+批次 07-F 结果（B07 完成后，主干 39826a5 + 本批改动）
+新增来源：docs/evidence/07-F/B07-before.txt
+
+管理端测试：Test Files 36 / Tests 221（基线 36/219，新增 PurchaseOrders、Receiving 两个 i18n 用例）
+  - 全部通过，含 i18n-keys（en/zh 叶子集合相等、无空值、无重复 key）
+  - 日志：docs/evidence/07-F/B07-test.log
+
+构建：dist/assets/index-BlCudXyx.js 876,763 B（基线 844,393 B，+32,370 B / +3.83%），gzip 229.09 kB（基线 220.92 kB）
+      dist/assets/index-CsB4SIRc.css 28,755 B（无变化），gzip 6.04 kB
+      日志：docs/evidence/07-F/B07-build.log
+
+语言包：en / zh-CN 各 1,466 key（基线 1,088，+378），cross-missing 0
+  本批命名空间：transferOrders 73、purchaseOrders 48、receiving 60、rma 46、
+                backorders 32、picking 33、pickingPrint 28、pickingBatches 26、
+                interWarehouseTransfers 32
+
+验收 grep（git grep -nE '>[A-Z][A-Za-z ]{6,}<' -- 本批九页）：
+
+admin/src/pages/TransferOrders.jsx           0
+admin/src/pages/PurchaseOrders.jsx           0
+admin/src/pages/Receiving.jsx                0
+admin/src/pages/RMA.jsx                      0
+admin/src/pages/Backorders.jsx               0
+admin/src/pages/PickingTickets.jsx           0
+admin/src/pages/PickingTicketPrint.jsx       0
+admin/src/pages/PickingBatches.jsx           0
+admin/src/pages/InterWarehouseTransfers.jsx  0
+合计 0 行（基线 76 行）
+
+英文原文一致性：九个命名空间共 378 个 en 叶子，逐条回查 B06 主干源码，
+空白归一后 378/378 逐字命中（含跨行折行的长句），即英文渲染严格不变。
+zh 与 en 同形的叶子仅 11 个，全部是缩写/标识：SKU、UPC、MPN、RMA、ID。

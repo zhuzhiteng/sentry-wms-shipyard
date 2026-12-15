@@ -1,0 +1,13 @@
+B47 admin build (npx vite build, node:20-alpine)
+
+dist/index.html                     0.77 kB │ gzip:   0.52 kB
+dist/assets/index-C-_3DjPE.css     29.65 kB │ gzip:   6.18 kB
+dist/assets/index-BSTHcyCw.js   1,137.23 kB │ gzip: 283.71 kB
+✓ built in 1.45s
+
+local dist sizes (bytes):
+index-BSTHcyCw.js  1137233
+index-C-_3DjPE.css   29654
+
+baseline (B45): JS 1131017 B, CSS 29654 B (index-C-_3DjPE.css)
+delta: JS +6216 B (+0.55%), CSS 0 B (same hash)

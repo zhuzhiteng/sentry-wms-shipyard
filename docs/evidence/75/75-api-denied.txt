@@ -1,0 +1,5 @@
+receiver_get_inventory_status=403
+receiver_data_unchanged=true
+viewer_split_status=403
+viewer_original_ticket_unchanged=true
+viewer_no_new_ticket=true

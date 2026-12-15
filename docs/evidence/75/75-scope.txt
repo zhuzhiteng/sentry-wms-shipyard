@@ -1,0 +1,16 @@
+B75 change scope
+
+Code commits: faaf5b4 (role matrix) + 957a149 (reuse shared gate fixture)
+git status --short (after code commits, before evidence commit):
+ ?? docs/evidence/75/
+
+Tracked diff stat (b1d1025..957a149 -- admin/e2e):
+ admin/e2e/api.js        |  53 ++++++--
+ admin/e2e/fixtures.js   |   5 +-
+ admin/e2e/roles.spec.js | 312 ++++++++++++++++++++++++++++++++++++++++++++++++
+ 3 files changed, 360 insertions(+), 10 deletions(-)
+
+Boundary: only admin/e2e/api.js, admin/e2e/fixtures.js, new
+admin/e2e/roles.spec.js, and docs/evidence/75/. No product code, playwright
+config, run.ps1, api/, db/, miniprogram/, dependency, permission template or
+migration changed. The existing 4 E2E assertions were not edited.

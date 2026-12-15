@@ -1,0 +1,95 @@
+B35 语言包实测
+========================================
+中文叶子：2486
+英文叶子：2486
+对称差：0
+新增 shipyardReports.* key：68
+另加 nav.shipyard-reports / fallback.shipyardReports：+2
+本批新增合计：70
+
+逐 key 对照（zh | en）：
+shipyardReports.aging.columns.createdAt | 创建时间 | Created
+shipyardReports.aging.columns.manifestNo | 清单号 | Manifest
+shipyardReports.aging.columns.manufacturer | 厂家 | Manufacturer
+shipyardReports.aging.columns.materialLines | 物料行 | Material lines
+shipyardReports.aging.columns.openDays | 未关闭天数 | Days open
+shipyardReports.aging.columns.rejectedQuantity | 不合格数量 | Rejected qty
+shipyardReports.aging.empty | 暂无未关闭差异单 | No open receipt exceptions
+shipyardReports.aging.multiManufacturer | 多厂家 | Multiple manufacturers
+shipyardReports.aging.noManufacturer | 未归属 | Unassigned
+shipyardReports.byShip.columns.onHand | 在库件数 | On hand
+shipyardReports.byShip.columns.pallets | 托盘数 | Pallets
+shipyardReports.byShip.columns.shipNo | 船号 | Ship no.
+shipyardReports.byShip.columns.tickets | 票数 | Tickets
+shipyardReports.byShip.empty | 暂无在库票货 | No tickets in stock
+shipyardReports.byShip.totals | 合计：票 {{tickets}} · 托盘 {{pallets}} · 在库 {{onHand}} | Total: {{tickets}} tickets · {{pallets}} pallets · {{onHand}} on hand
+shipyardReports.count.adjustments | 调整流水条数 | Adjustment ledger entries
+shipyardReports.count.sessions | 盘点单数 | Count sessions
+shipyardReports.count.title | 盘点（近 30 天） | Counts (last 30 days)
+shipyardReports.count.varianceLines | 差异行数 | Variance lines
+shipyardReports.count.varianceQuantity | 差异数量合计 | Variance qty total
+shipyardReports.errors.generic | 报表加载失败 → 请点「重试」；持续失败请联系管理员。 | Could not load this report → press Retry; contact an admin if it keeps failing.
+shipyardReports.outbound.inProgressOrders | 进行中单 | In-progress orders
+shipyardReports.outbound.loadedOrders | 已装车单 | Loaded orders
+shipyardReports.outbound.outboundOrders | 已出库单 | Outbound orders
+shipyardReports.outbound.partialOrders | 部分出库单 | Partial orders
+shipyardReports.outbound.pendingTasks | 待出库任务 | Pending tasks
+shipyardReports.outbound.shortageLines | 缺货行 | Shortage lines
+shipyardReports.quality.columns.late | 迟到票数 | Late
+shipyardReports.quality.columns.manufacturer | 厂家 | Manufacturer
+shipyardReports.quality.columns.mismatches | 错件次数 | Label mismatches
+shipyardReports.quality.columns.onTime | 准时票数 | On time
+shipyardReports.quality.columns.onTimeRate | 准时率 | On-time rate
+shipyardReports.quality.columns.shortageQuantity | 少件数量 | Short qty
+shipyardReports.quality.columns.shortageTickets | 少件票数 | Tickets short
+shipyardReports.quality.columns.tickets | 到货票数 | Tickets received
+shipyardReports.quality.empty | 暂无厂家质量数据 | No manufacturer quality data
+shipyardReports.quality.title | 厂家质量 | Manufacturer quality
+shipyardReports.receiving.openExceptions | 未关闭差异单 | Open receipt exceptions
+shipyardReports.receiving.partialReplenishmentTickets | 部分补货票数 | Partially replenished
+shipyardReports.receiving.pendingTickets | 待收货票数 | Pending tickets
+shipyardReports.receiving.receivedToday | 今日已收票数 | Received today
+shipyardReports.receiving.shortageTickets | 缺件票数 | Tickets with shortage
+shipyardReports.sections.aging | 异常老化 | Exception aging
+shipyardReports.sections.byShip | 按船号库存 | Inventory by ship
+shipyardReports.sections.countQuality | 盘点与质量 | Counts and quality
+shipyardReports.sections.outbound | 今日出库 | Outbound today
+shipyardReports.sections.receiving | 今日收货 | Receiving today
+shipyardReports.sections.undelivered | 未到货 | Undelivered
+shipyardReports.title | 船厂报表 | Shipyard reports
+shipyardReports.undelivered.columns.declaredQuantity | 计划量 | Declared
+shipyardReports.undelivered.columns.deliveryNoteNo | 送货单号 | Delivery note
+shipyardReports.undelivered.columns.engineeringNo | 工程号 | Engineering no.
+shipyardReports.undelivered.columns.expectedArrivalDate | 预计到货日 | Expected arrival
+shipyardReports.undelivered.columns.itemName | 品名 | Item
+shipyardReports.undelivered.columns.manifestNo | 清单号 | Manifest
+shipyardReports.undelivered.columns.manufacturer | 厂家 | Manufacturer
+shipyardReports.undelivered.columns.materialCode | 物料 | Material
+shipyardReports.undelivered.columns.overdueDays | 逾期天数 | Days overdue
+shipyardReports.undelivered.columns.pendingQuantity | 欠交 | Pending
+shipyardReports.undelivered.columns.receivedQuantity | 已到量 | Received
+shipyardReports.undelivered.columns.shipNo | 船号 | Ship no.
+shipyardReports.undelivered.columns.unit | 单位 | Unit
+shipyardReports.undelivered.empty | 暂无未到货清单 | No undelivered lines
+shipyardReports.undelivered.loadMore | 加载更多（已显示 {{loaded}} 行） | Load more ({{loaded}} rows shown)
+shipyardReports.undelivered.overdueDays | {{days}} 天 | {{days}} d
+shipyardReports.undelivered.summary | 未到 {{tickets}} 票 · 未到数量 {{quantity}} · 超时未到 {{overdue}} 票 | {{tickets}} tickets pending · {{quantity}} pending qty · {{overdue}} overdue
+shipyardReports.updatedAt | 更新时间：{{asOf}} | Updated {{asOf}}
+shipyardReports.warehouseRequired | 请先在顶部选择仓库。 | Select a warehouse at the top first.
+nav.shipyard-reports | 船厂报表 | Shipyard reports
+fallback.shipyardReports | 报表 | Reports
+
+禁用词扫描（本批新增 key）：
+  库区: 0
+  仓位: 0
+  存放位置: 0
+  货位: 0
+
+错误提示下一步（→）检查：
+  shipyardReports.errors.generic: zh=True en=True
+
+页面 / 测试 / 接线引用：
+  shipyardReports.title: page=True
+  shipyardReports.sections.receiving: page=True
+  shipyardReports.undelivered.columns.manifestNo: page=True
+  shipyardReports.quality.columns.onTimeRate: page=True

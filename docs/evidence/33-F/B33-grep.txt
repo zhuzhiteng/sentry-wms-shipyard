@@ -1,0 +1,33 @@
+# B33 禁用词与体积/行数核对
+
+## 禁用词（本批改动文件）
+
+[库区] 0
+[仓位] 0
+[存放位置] 0
+[存放库位] 0
+[货位] 0
+[波次] 0
+
+## 新增 shipyardAcceptance.exception.* 段内的禁用词
+
+[库区] 0
+[仓位] 0
+[存放位置] 0
+[存放库位] 0
+[货位] 0
+[波次] 0
+
+## 既有通用 zones.* 段（非本批改动，沿用 B31 判定不动）
+
+库区: 11 行，全部位于通用 zones.* 段
+
+## 行数
+
+admin/src/pages/ShipyardAcceptance.jsx: 2044 行
+admin/src/test/shipyard-acceptance.test.jsx: 1189 行
+
+## 构建产物（admin/dist/assets）
+
+index-C-_3DjPE.css: 29654 B
+index-WSOBQQ1l.js: 1074597 B

@@ -1,0 +1,8 @@
+ M admin/package-lock.json
+ M admin/package.json
+?? admin/e2e/
+?? admin/playwright.config.js
+?? docs/evidence/71/
+?? tools/e2e_ui/
+
+Boundary: admin/ (package.json, package-lock.json, playwright.config.js, e2e/) and tools/e2e_ui/ only; no api/, db/, miniprogram/ or product source changes; no runtime dependency added; no CI integration; only one read-only smoke spec.

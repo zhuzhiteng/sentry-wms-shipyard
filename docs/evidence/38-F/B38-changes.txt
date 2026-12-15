@@ -1,0 +1,38 @@
+# B38 改动：等待目标对照（只改等待方式，不改断言口径）
+
+## 1. admin/src/test/shipyard-acceptance.test.jsx（6 处）
+
+| # | 用例 | 原来等什么 | 现在等什么 |
+| --- | --- | --- | --- |
+| 1 | 点击对比入库清单请求差异端点并渲染 totals、三类差异行与中文徽标 | `findByRole('region', { name: '与入库清单差异' })`（region 在 `diffLoading` 期间就渲染），随后 `within(diff).getByTestId('acceptance-diff-totals')` | `findByTestId('acceptance-diff-totals')`（只在 `!diffLoading && !diffError && diffData` 分支出现），再 `getByRole('region', ...)` 取容器 |
+| 2 | 差异数量按契约字符串原样渲染，不做数字格式化 | 同上 region | `findByText('-2.000')`（差异行的数量本身），再取 region |
+| 3 | 未匹配入库清单时展示空态与 warnings 原文，不渲染清单号 | 同上 region | `findByText('未匹配入库清单')`（该用例的空态文案，与 totals 同一渲染分支），再取 region 与 totals |
+| 4 | 差异端点对 sheet_id 做 encodeURIComponent | `findByRole('region', ...)` 直接当内容断言（region 在加载态就有） | `findByTestId('acceptance-diff-totals')` 等 diff 真正渲染，再断言 region 存在 |
+| 5 | 修正保存成功后差异被重新拉取 | `findByRole('region', ...)` 后 `waitFor(diffCalls 长度 1)` | `findByTestId('acceptance-diff-totals')` 后计数；保存后的第二次请求计数不变 |
+| 6 | 关闭弹窗后迟到的差异响应不会串到下一次打开 | `findByRole('region', ...)` 后立刻 `within(diff).getByText('IN-002')` | `findByText('IN-002')`（第二次响应渲染出的清单号），再取 region 做后续断言 |
+
+## 2. admin/src/test/tokens-scope-checkboxes.test.jsx（helper 1 处，覆盖 12 个用例）
+
+| 原来等什么 | 现在等什么 |
+| --- | --- |
+| `openModal` 只 `waitFor` 到 `apiGetMock` 被以 `/admin/scope-catalog` 与 `/admin/warehouses` 调用过（调用≠渲染），返回后调用处立刻 `getByRole('checkbox', ...)` | 在原有调用断言之后，再 `waitFor` 到**两处渲染结果**：仓库仓库复选框 `APT-LAB`（来自 `/admin/warehouses`）与 inbound 资源复选框 `sales_orders`（来自 `/admin/scope-catalog`）。两处都出现即证明两个响应都已 resolve 且弹窗已重渲染；调用处断言原样保留 |
+
+## 3. 断言数量（`expect(` 计数，改动前 → 改动后）
+
+| 文件 | 前 | 后 | 说明 |
+| --- | --- | --- | --- |
+| shipyard-acceptance.test.jsx | 178 | 178 | 只换等待目标，断言条数不变 |
+| tokens-scope-checkboxes.test.jsx | 38 | 40 | helper 里新增 2 条渲染等待；调用处断言未动 |
+| 合计 | 216 | 218 | 未减少 |
+
+用例数：acceptance 41 → 41、tokens 12 → 12、全量 393 → 393（无 skip、无删除）。
+
+## 4. 改动规模
+
+```
+admin/src/test/shipyard-acceptance.test.jsx     | 29 +++++++++++++++++++------
+ admin/src/test/tokens-scope-checkboxes.test.jsx |  7 ++++++
+ 2 files changed, 29 insertions(+), 7 deletions(-)
+```
+
+产品代码零改动：`git diff --stat` 只含上述两个测试文件。

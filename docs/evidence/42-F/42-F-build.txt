@@ -1,0 +1,22 @@
+B42 · 构建体积
+========================
+
+命令：docker run --rm -v admin:/app ... node:20-alpine sh -c 'npm run build'
+日期：2026-12-11
+
+dist/index.html                     0.77 kB │ gzip:   0.52 kB
+dist/assets/index-C-_3DjPE.css     29.65 kB │ gzip:   6.18 kB
+dist/assets/index-C-Sx7FBe.js   1,125.77 kB │ gzip: 280.79 kB
+✓ built in 1.17s
+
+| 项 | 基线（B37 记录） | 本批 | 差 |
+| --- | --- | --- | --- |
+| JS 字节 | 1,121,149 B | 1,125,770 B | +4,621 B（+0.41%） |
+| JS gzip | 279.94 kB | 280.79 kB | +0.85 kB |
+| CSS 文件 | 未改 | index-C-_3DjPE.css，29.65 kB | 0 |
+
+CSS：本批 git diff 不含任何 .css / 样式文件（见 42-F-changes.txt 的 diffstat），
+所以 CSS 内容哈希必然与改动前相同，构建产物文件名不变。
+JS 增量来自：页面新增弹窗与错误映射 + 19 个中英 key 的文案。
+
+基线字节数出处：docs/evidence/B37-size.txt（`1,121,149 B`，279.94 kB）。

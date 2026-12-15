@@ -1,4 +1,5 @@
 import { useState, useEffect, Fragment } from 'react';
+import { useTranslation } from 'react-i18next';
 import { api } from '../api.js';
 import DataTable from '../components/DataTable.jsx';
 import PageHeader from '../components/PageHeader.jsx';
@@ -11,6 +12,7 @@ import Modal from '../components/Modal.jsx';
 const RECEIVABLE_PO_STATUSES = new Set(['OPEN', 'PARTIAL']);
 
 export default function Receiving() {
+  const { t } = useTranslation();
   const [pos, setPos] = useState([]);
   const [selected, setSelected] = useState(null);
   const [detail, setDetail] = useState(null);
@@ -162,7 +164,7 @@ export default function Receiving() {
       if (!res?.ok) {
         let data = null;
         try { data = await res?.json(); } catch (_) { /* non-JSON */ }
-        setUnreceiveError(data?.error || 'Failed to reverse receipt');
+        setUnreceiveError(data?.error || t('receiving.error.unreceiveFailed'));
         return;
       }
       closeUnreceive();
@@ -185,11 +187,11 @@ export default function Receiving() {
     const qty = parseInt(draft.qty, 10);
     const binId = parseInt(draft.bin_id ?? defaultBinId, 10);
     if (isNaN(qty) || qty <= 0) {
-      updateDraft(line.po_line_id, { error: 'Enter a positive quantity' });
+      updateDraft(line.po_line_id, { error: t('receiving.error.positiveQty') });
       return;
     }
     if (!binId) {
-      updateDraft(line.po_line_id, { error: 'Pick a bin' });
+      updateDraft(line.po_line_id, { error: t('receiving.error.pickBin') });
       return;
     }
     updateDraft(line.po_line_id, { saving: true, error: '' });
@@ -211,16 +213,16 @@ export default function Receiving() {
       const data = await res?.json();
       updateDraft(line.po_line_id, {
         saving: false,
-        error: data?.error || 'Failed to receive',
+        error: data?.error || t('receiving.error.receiveFailed'),
       });
     }
   }
 
   const columns = [
-    { key: 'po_number', label: 'PO Number', mono: true },
-    { key: 'vendor_name', label: 'Vendor' },
-    { key: 'expected_date', label: 'Expected Date', mono: true, render: (r) => r.expected_date || '-' },
-    { key: 'status', label: 'Status', render: (r) => <StatusTag status={r.status} /> },
+    { key: 'po_number', label: t('receiving.columns.poNumber'), mono: true },
+    { key: 'vendor_name', label: t('receiving.columns.vendor') },
+    { key: 'expected_date', label: t('receiving.columns.expectedDate'), mono: true, render: (r) => r.expected_date || '-' },
+    { key: 'status', label: t('receiving.columns.status'), render: (r) => <StatusTag status={r.status} /> },
   ];
 
   const po = detail?.purchase_order;
@@ -228,62 +230,61 @@ export default function Receiving() {
 
   return (
     <div>
-      <PageHeader title="Receiving" />
+      <PageHeader title={t('receiving.title')} />
       <div className="filter-bar">
         <select className="form-select" style={{ width: 140 }} value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
-          <option value="active">Open / Partial</option>
-          <option value="all">All</option>
-          <option value="OPEN">Open</option>
-          <option value="PARTIAL">Partial</option>
-          <option value="RECEIVED">Received</option>
-          <option value="CLOSED">Closed</option>
+          <option value="active">{t('receiving.filter.openPartial')}</option>
+          <option value="all">{t('receiving.filter.all')}</option>
+          <option value="OPEN">{t('receiving.filter.open')}</option>
+          <option value="PARTIAL">{t('receiving.filter.partial')}</option>
+          <option value="RECEIVED">{t('receiving.filter.received')}</option>
+          <option value="CLOSED">{t('receiving.filter.closed')}</option>
         </select>
       </div>
-      <DataTable rowKey="po_id" columns={columns} data={pos} onRowClick={viewPO} emptyMessage="No purchase orders" />
+      <DataTable rowKey="po_id" columns={columns} data={pos} onRowClick={viewPO} emptyMessage={t('receiving.empty')} />
 
       {selected && detail && (
         <Modal
-          title={`PO ${po?.po_number || selected.po_number}`}
+          title={t('receiving.modal.title', { po: po?.po_number || selected.po_number })}
           onClose={closeDetail}
-          footer={<button className="btn" onClick={closeDetail}>Close</button>}
+          footer={<button className="btn" onClick={closeDetail}>{t('common.close')}</button>}
           size="wide"
         >
           <section className="section">
-            <div className="section-title">PO Summary</div>
+            <div className="section-title">{t('receiving.summary.title')}</div>
             <div className="detail-grid detail-grid-2col" style={{ marginBottom: 0 }}>
-              <span className="detail-label">Vendor</span><span>{po?.vendor_name || '-'}</span>
-              <span className="detail-label">Status</span><span><StatusTag status={po?.status} /></span>
-              <span className="detail-label">Expected Date</span><span className="mono">{po?.expected_date || '-'}</span>
-              <span className="detail-label">Warehouse</span><span className="mono">{po?.warehouse_id ?? '-'}</span>
+              <span className="detail-label">{t('receiving.summary.vendor')}</span><span>{po?.vendor_name || '-'}</span>
+              <span className="detail-label">{t('receiving.summary.status')}</span><span><StatusTag status={po?.status} /></span>
+              <span className="detail-label">{t('receiving.summary.expectedDate')}</span><span className="mono">{po?.expected_date || '-'}</span>
+              <span className="detail-label">{t('receiving.summary.warehouse')}</span><span className="mono">{po?.warehouse_id ?? '-'}</span>
             </div>
           </section>
 
           <section className="section" style={{ marginBottom: 0 }}>
-            <div className="section-title">Line Items</div>
+            <div className="section-title">{t('receiving.lines.title')}</div>
             {!canReceive && (
               <p style={{
                 fontSize: 12, color: 'var(--text-secondary)',
                 marginBottom: 8, fontStyle: 'italic',
               }}>
-                PO status is {po?.status}; receiving is disabled until the
-                PO is OPEN or PARTIAL.
+                {t('receiving.lines.receivingDisabled', { status: po?.status })}
               </p>
             )}
             {(detail.lines || []).length > 0 ? (
               <table className="lines-table">
                 <thead>
                   <tr>
-                    <th>SKU</th>
-                    <th>UPC</th>
-                    <th>MPN</th>
-                    <th>Item</th>
-                    <th style={{ textAlign: 'right' }}>Ordered</th>
-                    <th style={{ textAlign: 'right' }}>Received</th>
-                    <th style={{ textAlign: 'right' }}>Remaining</th>
+                    <th>{t('receiving.lines.sku')}</th>
+                    <th>{t('receiving.lines.upc')}</th>
+                    <th>{t('receiving.lines.mpn')}</th>
+                    <th>{t('receiving.lines.item')}</th>
+                    <th style={{ textAlign: 'right' }}>{t('receiving.lines.ordered')}</th>
+                    <th style={{ textAlign: 'right' }}>{t('receiving.lines.received')}</th>
+                    <th style={{ textAlign: 'right' }}>{t('receiving.lines.remaining')}</th>
                     {canReceive && (
                       <>
-                        <th style={{ width: 90, textAlign: 'right' }}>Qty</th>
-                        <th style={{ width: 220 }}>Bin</th>
+                        <th style={{ width: 90, textAlign: 'right' }}>{t('receiving.lines.qty')}</th>
+                        <th style={{ width: 220 }}>{t('receiving.lines.bin')}</th>
                         <th style={{ width: 110 }}></th>
                       </>
                     )}
@@ -319,10 +320,12 @@ export default function Receiving() {
                                   padding: 0,
                                 }}
                                 title={isExpanded
-                                  ? 'Hide receipt history'
-                                  : 'Show receipt history (with Unreceive)'}
+                                  ? t('receiving.receipts.hideTitle')
+                                  : t('receiving.receipts.showTitle')}
                               >
-                                {isExpanded ? 'Hide' : 'Show'} receipts ({lineReceipts.length})
+                                {isExpanded
+                                  ? t('receiving.receipts.hide', { n: lineReceipts.length })
+                                  : t('receiving.receipts.show', { n: lineReceipts.length })}
                               </button>
                             )}
                           </td>
@@ -367,7 +370,7 @@ export default function Receiving() {
                                   disabled={!lineReceivable || draft.saving}
                                   onClick={() => receiveLine(l)}
                                 >
-                                  {draft.saving ? 'Receiving...' : 'Receive'}
+                                  {draft.saving ? t('receiving.receive.saving') : t('receiving.receive.action')}
                                 </button>
                               </td>
                             </>
@@ -385,19 +388,19 @@ export default function Receiving() {
                                 {r.received_at ? new Date(r.received_at).toLocaleString() : '-'}
                               </span>
                               {' - '}
-                              <strong>{r.quantity_received}</strong> units to bin{' '}
+                              <strong>{r.quantity_received}</strong> {t('receiving.receipts.unitsToBin')}{' '}
                               <span className="mono">{r.bin_code}</span>
-                              {r.received_by ? <> by <strong>{r.received_by}</strong></> : null}
-                              {r.lot_number ? <> (lot {r.lot_number})</> : null}
-                              {r.serial_number ? <> (serial {r.serial_number})</> : null}
+                              {r.received_by ? <> {t('receiving.receipts.by')} <strong>{r.received_by}</strong></> : null}
+                              {r.lot_number ? <> {t('receiving.receipts.lot', { lot: r.lot_number })}</> : null}
+                              {r.serial_number ? <> {t('receiving.receipts.serial', { serial: r.serial_number })}</> : null}
                             </td>
                             <td style={{ textAlign: 'right' }}>
                               <button
                                 className="btn btn-sm btn-danger"
                                 onClick={() => openUnreceive(r)}
-                                title="Reverse this receipt"
+                                title={t('receiving.receipts.reverseTitle')}
                               >
-                                Unreceive
+                                {t('receiving.receipts.unreceive')}
                               </button>
                             </td>
                           </tr>
@@ -409,7 +412,7 @@ export default function Receiving() {
                     <tr key={`err-${lineId}`}>
                       <td colSpan={canReceive ? 10 : 7}>
                         <div className="form-error" style={{ fontSize: 12, padding: '4px 0' }}>
-                          Line {lineId}: {d.error}
+                          {t('receiving.lines.lineError', { line: lineId, error: d.error })}
                         </div>
                       </td>
                     </tr>
@@ -417,7 +420,7 @@ export default function Receiving() {
                 </tbody>
               </table>
             ) : (
-              <p style={{ fontSize: 13, color: 'var(--text-secondary)' }}>No line items</p>
+              <p style={{ fontSize: 13, color: 'var(--text-secondary)' }}>{t('receiving.lines.empty')}</p>
             )}
           </section>
         </Modal>
@@ -429,7 +432,7 @@ export default function Receiving() {
           audit row + the receipt.cancelled event payload. */}
       {unreceiving && (
         <Modal
-          title={`Unreceive: ${unreceiving.sku}`}
+          title={t('receiving.unreceive.title', { sku: unreceiving.sku })}
           onClose={closeUnreceive}
           footer={
             <>
@@ -437,13 +440,13 @@ export default function Receiving() {
                 className="btn"
                 onClick={closeUnreceive}
                 disabled={unreceiveSubmitting}
-              >Cancel</button>
+              >{t('common.cancel')}</button>
               <button
                 className="btn btn-danger"
                 onClick={submitUnreceive}
                 disabled={unreceiveSubmitting}
               >
-                {unreceiveSubmitting ? 'Reversing...' : 'Unreceive'}
+                {unreceiveSubmitting ? t('receiving.unreceive.submitting') : t('receiving.unreceive.action')}
               </button>
             </>
           }
@@ -452,32 +455,30 @@ export default function Receiving() {
             <div className="form-error" style={{ marginBottom: 12 }}>{unreceiveError}</div>
           )}
           <p style={{ fontSize: 13, marginBottom: 12 }}>
-            Reverse <strong>{unreceiving.quantity_received}</strong> units of{' '}
+            {t('receiving.unreceive.body.reverse')} <strong>{unreceiving.quantity_received}</strong>{' '}
+            {t('receiving.unreceive.body.unitsOf')}{' '}
             <span className="mono">{unreceiving.sku}</span>{' '}
-            ({unreceiving.item_name}) received to bin{' '}
+            {t('receiving.unreceive.body.item', { item: unreceiving.item_name })}{' '}
+            {t('receiving.unreceive.body.receivedToBin')}{' '}
             <span className="mono">{unreceiving.bin_code}</span>
             {unreceiving.received_at ? (
-              <> on {new Date(unreceiving.received_at).toLocaleString()}</>
+              <> {t('receiving.unreceive.body.on', { when: new Date(unreceiving.received_at).toLocaleString() })}</>
             ) : null}
             {unreceiving.received_by ? (
-              <> by <strong>{unreceiving.received_by}</strong></>
-            ) : null}.
+              <> {t('receiving.unreceive.body.by')} <strong>{unreceiving.received_by}</strong></>
+            ) : null}
+            {t('receiving.unreceive.body.end')}
           </p>
           <p style={{ fontSize: 12, color: 'var(--text-secondary)', marginBottom: 12 }}>
-            Inventory decrements from the warehouse pool (preferring the
-            receipt's original bin; falls through to other bins holding
-            this item if the goods have already been put away).
-            The PO line counter and PO status update in step, and a
-            receipt.cancelled event fires so a downstream subscriber
-            reverses the inbound count.
+            {t('receiving.unreceive.note')}
           </p>
           <div className="form-group">
-            <label>Reason (optional, audit-logged)</label>
+            <label>{t('receiving.unreceive.reason')}</label>
             <input
               className="form-input"
               value={unreceiveReason}
               onChange={(e) => setUnreceiveReason(e.target.value)}
-              placeholder="e.g. double scan"
+              placeholder={t('receiving.unreceive.reasonPlaceholder')}
               maxLength={500}
               disabled={unreceiveSubmitting}
             />

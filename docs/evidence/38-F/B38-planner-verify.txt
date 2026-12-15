@@ -1,0 +1,29 @@
+B38 验收复核（计划会话独立复跑，2026-12-11）
+============================================
+
+一、范围
+git diff a39b72a..HEAD 只有两个测试文件（shipyard-acceptance.test.jsx、tokens-scope-checkboxes.test.jsx）
+与 docs/evidence/38-F/；产品代码（`admin/src/` 其余文件、`api/`、`db/`）零改动。
+
+二、稳定性复跑
+- 两个文件一起连跑 **10 次**：每次都 `Tests 53 passed (53)`（acceptance 41 + tokens 12），0 失败。
+- 全量 `npx vitest run` 连跑 **3 次**：每次 `41 files / 393 tests` 全绿。
+
+三、断言数量（防"靠放宽断言变绿"）
+| 文件 | 改动前 | 改动后 |
+| --- | --- | --- |
+| shipyard-acceptance.test.jsx | 178 个 `expect(` | 178 |
+| tokens-scope-checkboxes.test.jsx | 38 | **40**（helper 里新增 2 个等待断言） |
+用例总数仍是 393，无 skip、无删除。
+
+四、根因确认（与任务书第一节一致）
+- acceptance：`<section aria-label>` 加载态即渲染，totals 要等 `diffData`；测试原来等 region 就取 totals。
+- tokens：`openModal` 原来只等两个 GET「被调用」，没等 resolve 与重渲染。
+修复只改等待目标（等内容出现），未改产品行为。
+
+五、同类风险盘点
+报告 `B38-scan.txt` 列出了其它测试里「等容器/等调用就断言内容」的写法，本批未改；
+计划会话留档，若后面再现 flake 再按同样口径处理。
+
+六、结论
+两处偶发已消除（10×2 与 3×全量均绿），断言未减，无返工项。

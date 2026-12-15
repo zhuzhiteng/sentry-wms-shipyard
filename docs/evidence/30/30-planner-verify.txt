@@ -1,0 +1,33 @@
+B30 验收复核（计划会话独立复跑，2026-12-10）
+============================================
+
+一、范围
+git diff a95ae4f..HEAD 中属于本批的只有 api/、db/、docs/evidence/30/；无 admin/、无 miniprogram/。
+既有文件只改：constants.py、errors.py、schemas/shipyard.py、acceptance.py（+5 行钩子）、
+receipts.py（+5 行钩子）、routes/__init__.py、conftest.py；未改既有端点响应与库表。
+
+二、门禁
+后端全量：3202 passed, 59 skipped, 11 warnings in 350.27 s（基线 3187/59，+15，与报告一致）。
+
+三、迁移 095（sentry_test 连跑两次）
+run1 exit=0（NOTICE: ix_shipyard_receipt_exception_line_exception already exists）
+run2 exit=0（同上）
+索引核验：两表共 6 个索引/唯一索引存在。
+
+四、Live 端点复核（dev 栈）
+[OK] GET /inbound/receipt-exceptions?warehouse_id=1 → 200，total=4（3 CLOSED / 1 OPEN）
+[OK] 缺 warehouse_id → 400 invalid_warehouse_id；status=ZZ → 400 invalid_status
+[OK] GET 详情未知 id → 404 receipt_exception_not_found
+[OK] viewer 关闭 → 403 role_forbidden
+[OK] GET 详情 → 200：material_lines 1 / ticket_lines 1，
+     totals = planned 10.000 / accepted 7.000 / rejected 1.000 / received 4.000 / short_delivery 6.000
+[OK] 关闭已关闭的单 → 409 receipt_exception_state_conflict
+[OK] POST backfill → 200 {"created":0,"scanned":8}（幂等，未重复建单）
+
+五、与报告的差异
+- 端点数为 4（列表/详情/关闭/回填），任务书写「5」是笔误；接受。
+- `received_quantity` 存累计实收（分批到货口径），接受。
+- 开发库留有 4 张演示差异单（3 CLOSED / 1 OPEN，含回填补建的 `IN-B09-EVID-...`），按报告说明保留供复核。
+
+六、结论
+数字与报告逐项一致；无需要返工项。

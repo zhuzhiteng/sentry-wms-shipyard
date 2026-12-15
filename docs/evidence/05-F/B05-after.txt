@@ -1,0 +1,21 @@
+批次 05-F 完成后实测（2026-12-09）
+环境：docker node:20-alpine；npm test / npm run build
+
+[2m Test Files [22m [1m[32m36 passed[39m[22m[90m (36)[39m
+[2m      Tests [22m [1m[32m217 passed[39m[22m[90m (217)[39m
+[2m   Duration [22m 12.51s[2m (transform 26.18s, setup 11.29s, import 36.50s, tests 35.57s, environment 75.97s)[22m
+
+dist/assets/index-CsB4SIRc.css   28.75 kB │ gzip:   6.04 kB
+dist/assets/index-DD0elomA.js   814.53 kB │ gzip: 211.40 kB
+[32m✓ built in 733ms[39m
+
+构建字节数：JS 814,531 B（781,061 → +33,470，+4.29%）；CSS 28,755 B（不变）
+gzip：JS 202.89 → 211.40 kB
+
+语言包：en 708 key / zh-CN 708 key（340 + 367）
+新增命名空间：webhooks 149、consumerGroups 55、tokens 63、notifications 59、channels 41
+双向缺 key = 0（node .run/b05-merge.mjs 合并时校验）
+
+验收 grep（五个页面）：
+  git grep -nE '>[A-Z][A-Za-z ]{6,}<' -- Webhooks/ConsumerGroups/Tokens/Notifications/Channels → 0 行
+  剩余英文 placeholder 均为数据示例（amazon-fba、fabric-prod、receipt.completed 等）

@@ -1,0 +1,5 @@
+# 容器内编译 + 路由导入
+# 命令：docker exec sentry-api sh -c 'cd /app && python -m compileall -q ... && python -c "import routes.shipyard.formal_outbound"'
+IMPORT_OK True
+CONTAINER_COMPILE_OK
+EXIT=0

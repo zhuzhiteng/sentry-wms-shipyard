@@ -1,0 +1,18 @@
+# 镜像构建（两次尝试均失败，原因在 pip 下载阶段，与本批代码无关）
+# 命令：docker compose build api
+#
+# 第一次（15:56）失败于：
+#   26.94 WARNING: Retrying ... ReadTimeoutError ... pypi.org ... (read timeout=15)
+#   76.09 ERROR: Could not find a version that satisfies the requirement flask-cors==6.0.2 (from versions: none)
+#   76.09 ERROR: No matching distribution found for flask-cors==6.0.2
+#   failed to solve: process "/bin/sh -c pip install --no-cache-dir -r requirements.txt" ... exit code: 1
+#
+# 第二次（16:00，网络空闲后重试）失败于另一个包：
+#   95.22 ERROR: Could not find a version that satisfies the requirement sqlalchemy==2.0.36 (from versions: none)
+#   95.23 ERROR: No matching distribution found for sqlalchemy==2.0.36
+#   failed to solve: process "/bin/sh -c pip install --no-cache-dir -r requirements.txt" ... exit code: 1
+#
+# 两次都停在 Dockerfile:28（COPY api/requirements.txt 之后的 pip install），
+# 尚未 COPY 本批代码，因此不是本批引入的失败；容器内依赖已装齐，改以
+# 63-compile.txt 的 compileall + import 作为编译检查（B61/B62 同）。
+BUILD_EXIT=1

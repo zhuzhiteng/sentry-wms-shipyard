@@ -1,0 +1,26 @@
+B70 改动前基线（2026-12-15，分支 wang）
+
+head_commit=8e198de5917c08ffec7083620a9ff1c55293a87d
+head_subject=docs(shipyard): D-47 错件在识别阶段即记录，时间线对照，不做页面
+（任务书前序写 6e2f86b；其后计划会话提交了 8e198de 的 D-47 契约文档，代码基线相同）
+
+错件记录写入点（改动前）：
+- 只有确认被拒路径：api/routes/shipyard/receipts.py:113-116
+  PalletValidationError.label_mismatch -> try_record_label_mismatch（独立会话）。
+- 识别接口 receipt_service.recognize_ticket_label_photo（:672 起）只写
+  shipyard_photos 与 shipyard_label_recognitions，不写错件记录。
+  HEAD 的 receipt_service.py 中 record_label_mismatch 命中数 = 0。
+- HEAD 的 label_mismatch_service.py 中 photo_id/recognition_id 命中数 = 0。
+
+表结构（改动前，db/schema.sql 的 shipyard_label_mismatches）：
+warehouse_id / ticket_id / manifest_id / ship_no / manufacturer_name /
+scanned_fields / expected_fields / actor / created_at
+—— 没有 photo_id，没有 recognition_id，没有部分唯一索引。
+
+迁移：
+- db/migrations/ 最新为 106_shipyard_quarantine.sql；
+- HEAD 中不存在 107_shipyard_label_mismatch_recognition.sql。
+
+测试基线（前序 B68/B69 验收）：
+- 后端全量：3442 passed, 59 skipped, 11 warnings in 374.30s（docs/evidence/68/68-gate.log）
+- 船厂套件：424 passed in 75.84s（docs/evidence/68/68-shipyard.txt）

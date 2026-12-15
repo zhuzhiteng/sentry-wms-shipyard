@@ -1,0 +1,207 @@
+=== run 1 ===
+
+ RUN  v4.1.12 /app
+
+ ✓ src/test/tokens-scope-checkboxes.test.jsx (12 tests) 4824ms
+     ✓ opens modal and fires the two catalog fetches  817ms
+     ✓ renders a checkbox for every warehouse, every event_type, every endpoint  352ms
+     ✓ All button selects every option for its list  377ms
+     ✓ submits the correct array payload  646ms
+     ✓ short-circuits with an error when no direction is set  539ms
+     ✓ advanced toggle reveals free-text inputs and submits from them  321ms
+     ✓ toggling advanced on then off hydrates checkboxes from the pasted text  349ms
+     ✓ submits an inbound-only token with source_system + inbound_resources  329ms
+     ✓ refuses a half-configured inbound (source_system without inbound_resources)  348ms
+     ✓ mapping_override flag carried in the submit payload  372ms
+
+ Test Files  1 passed (1)
+      Tests  12 passed (12)
+   Start at  06:19:18
+   Duration  7.98s (transform 735ms, setup 582ms, import 641ms, tests 4.82s, environment 1.57s)
+
+=== run 2 ===
+
+ RUN  v4.1.12 /app
+
+ ✓ src/test/tokens-scope-checkboxes.test.jsx (12 tests) 4916ms
+     ✓ opens modal and fires the two catalog fetches  806ms
+     ✓ renders a checkbox for every warehouse, every event_type, every endpoint  338ms
+     ✓ All button selects every option for its list  392ms
+     ✓ submits the correct array payload  676ms
+     ✓ short-circuits with an error when no direction is set  503ms
+     ✓ advanced toggle reveals free-text inputs and submits from them  319ms
+     ✓ toggling advanced on then off hydrates checkboxes from the pasted text  352ms
+     ✓ submits an inbound-only token with source_system + inbound_resources  365ms
+     ✓ refuses a half-configured inbound (source_system without inbound_resources)  378ms
+     ✓ mapping_override flag carried in the submit payload  398ms
+
+ Test Files  1 passed (1)
+      Tests  12 passed (12)
+   Start at  06:19:27
+   Duration  7.94s (transform 705ms, setup 548ms, import 605ms, tests 4.92s, environment 1.51s)
+
+=== run 3 ===
+
+ RUN  v4.1.12 /app
+
+ ✓ src/test/tokens-scope-checkboxes.test.jsx (12 tests) 4807ms
+     ✓ opens modal and fires the two catalog fetches  722ms
+     ✓ renders a checkbox for every warehouse, every event_type, every endpoint  307ms
+     ✓ All button selects every option for its list  391ms
+     ✓ submits the correct array payload  618ms
+     ✓ short-circuits with an error when no direction is set  540ms
+     ✓ advanced toggle reveals free-text inputs and submits from them  331ms
+     ✓ toggling advanced on then off hydrates checkboxes from the pasted text  349ms
+     ✓ submits an inbound-only token with source_system + inbound_resources  317ms
+     ✓ refuses a half-configured inbound (source_system without inbound_resources)  369ms
+     ✓ mapping_override flag carried in the submit payload  432ms
+
+ Test Files  1 passed (1)
+      Tests  12 passed (12)
+   Start at  06:19:37
+   Duration  7.78s (transform 709ms, setup 561ms, import 596ms, tests 4.81s, environment 1.42s)
+
+=== run 4 ===
+
+ RUN  v4.1.12 /app
+
+ ✓ src/test/tokens-scope-checkboxes.test.jsx (12 tests) 4956ms
+     ✓ opens modal and fires the two catalog fetches  776ms
+     ✓ renders a checkbox for every warehouse, every event_type, every endpoint  300ms
+     ✓ All button selects every option for its list  359ms
+     ✓ submits the correct array payload  660ms
+     ✓ short-circuits with an error when no direction is set  485ms
+     ✓ advanced toggle reveals free-text inputs and submits from them  338ms
+     ✓ toggling advanced on then off hydrates checkboxes from the pasted text  361ms
+     ✓ submits an inbound-only token with source_system + inbound_resources  484ms
+     ✓ refuses a half-configured inbound (source_system without inbound_resources)  397ms
+     ✓ mapping_override flag carried in the submit payload  399ms
+
+ Test Files  1 passed (1)
+      Tests  12 passed (12)
+   Start at  06:19:46
+   Duration  8.20s (transform 736ms, setup 616ms, import 581ms, tests 4.96s, environment 1.69s)
+
+=== run 5 ===
+
+ RUN  v4.1.12 /app
+
+ ✓ src/test/tokens-scope-checkboxes.test.jsx (12 tests) 4749ms
+     ✓ opens modal and fires the two catalog fetches  772ms
+     ✓ renders a checkbox for every warehouse, every event_type, every endpoint  337ms
+     ✓ All button selects every option for its list  376ms
+     ✓ submits the correct array payload  641ms
+     ✓ short-circuits with an error when no direction is set  467ms
+     ✓ advanced toggle reveals free-text inputs and submits from them  339ms
+     ✓ toggling advanced on then off hydrates checkboxes from the pasted text  326ms
+     ✓ submits an inbound-only token with source_system + inbound_resources  311ms
+     ✓ refuses a half-configured inbound (source_system without inbound_resources)  360ms
+     ✓ mapping_override flag carried in the submit payload  422ms
+
+ Test Files  1 passed (1)
+      Tests  12 passed (12)
+   Start at  06:19:56
+   Duration  7.67s (transform 695ms, setup 568ms, import 559ms, tests 4.75s, environment 1.47s)
+
+=== run 6 ===
+
+ RUN  v4.1.12 /app
+
+ ✓ src/test/tokens-scope-checkboxes.test.jsx (12 tests) 5136ms
+     ✓ opens modal and fires the two catalog fetches  844ms
+     ✓ renders a checkbox for every warehouse, every event_type, every endpoint  312ms
+     ✓ All button selects every option for its list  385ms
+     ✓ submits the correct array payload  675ms
+     ✓ short-circuits with an error when no direction is set  495ms
+     ✓ advanced toggle reveals free-text inputs and submits from them  335ms
+     ✓ toggling advanced on then off hydrates checkboxes from the pasted text  376ms
+     ✓ submits an inbound-only token with source_system + inbound_resources  357ms
+     ✓ refuses a half-configured inbound (source_system without inbound_resources)  423ms
+     ✓ mapping_override flag carried in the submit payload  441ms
+
+ Test Files  1 passed (1)
+      Tests  12 passed (12)
+   Start at  06:20:05
+   Duration  8.12s (transform 716ms, setup 584ms, import 580ms, tests 5.14s, environment 1.50s)
+
+=== run 7 ===
+
+ RUN  v4.1.12 /app
+
+ ✓ src/test/tokens-scope-checkboxes.test.jsx (12 tests) 4622ms
+     ✓ opens modal and fires the two catalog fetches  733ms
+     ✓ All button selects every option for its list  350ms
+     ✓ submits the correct array payload  545ms
+     ✓ short-circuits with an error when no direction is set  494ms
+     ✓ advanced toggle reveals free-text inputs and submits from them  309ms
+     ✓ toggling advanced on then off hydrates checkboxes from the pasted text  360ms
+     ✓ submits an inbound-only token with source_system + inbound_resources  381ms
+     ✓ refuses a half-configured inbound (source_system without inbound_resources)  356ms
+     ✓ mapping_override flag carried in the submit payload  370ms
+
+ Test Files  1 passed (1)
+      Tests  12 passed (12)
+   Start at  06:20:15
+   Duration  7.61s (transform 715ms, setup 548ms, import 612ms, tests 4.62s, environment 1.43s)
+
+=== run 8 ===
+
+ RUN  v4.1.12 /app
+
+ ✓ src/test/tokens-scope-checkboxes.test.jsx (12 tests) 4527ms
+     ✓ opens modal and fires the two catalog fetches  719ms
+     ✓ All button selects every option for its list  359ms
+     ✓ submits the correct array payload  577ms
+     ✓ short-circuits with an error when no direction is set  478ms
+     ✓ toggling advanced on then off hydrates checkboxes from the pasted text  334ms
+     ✓ submits an inbound-only token with source_system + inbound_resources  334ms
+     ✓ refuses a half-configured inbound (source_system without inbound_resources)  365ms
+     ✓ mapping_override flag carried in the submit payload  401ms
+
+ Test Files  1 passed (1)
+      Tests  12 passed (12)
+   Start at  06:20:24
+   Duration  7.31s (transform 699ms, setup 539ms, import 556ms, tests 4.53s, environment 1.39s)
+
+=== run 9 ===
+
+ RUN  v4.1.12 /app
+
+ ✓ src/test/tokens-scope-checkboxes.test.jsx (12 tests) 4720ms
+     ✓ opens modal and fires the two catalog fetches  698ms
+     ✓ renders a checkbox for every warehouse, every event_type, every endpoint  362ms
+     ✓ All button selects every option for its list  361ms
+     ✓ submits the correct array payload  680ms
+     ✓ short-circuits with an error when no direction is set  475ms
+     ✓ advanced toggle reveals free-text inputs and submits from them  340ms
+     ✓ toggling advanced on then off hydrates checkboxes from the pasted text  352ms
+     ✓ submits an inbound-only token with source_system + inbound_resources  334ms
+     ✓ refuses a half-configured inbound (source_system without inbound_resources)  383ms
+     ✓ mapping_override flag carried in the submit payload  387ms
+
+ Test Files  1 passed (1)
+      Tests  12 passed (12)
+   Start at  06:20:33
+   Duration  7.61s (transform 683ms, setup 528ms, import 579ms, tests 4.72s, environment 1.47s)
+
+=== run 10 ===
+
+ RUN  v4.1.12 /app
+
+ ✓ src/test/tokens-scope-checkboxes.test.jsx (12 tests) 4768ms
+     ✓ opens modal and fires the two catalog fetches  826ms
+     ✓ renders a checkbox for every warehouse, every event_type, every endpoint  372ms
+     ✓ All button selects every option for its list  373ms
+     ✓ submits the correct array payload  660ms
+     ✓ short-circuits with an error when no direction is set  473ms
+     ✓ advanced toggle reveals free-text inputs and submits from them  321ms
+     ✓ toggling advanced on then off hydrates checkboxes from the pasted text  322ms
+     ✓ submits an inbound-only token with source_system + inbound_resources  316ms
+     ✓ refuses a half-configured inbound (source_system without inbound_resources)  366ms
+     ✓ mapping_override flag carried in the submit payload  377ms
+
+ Test Files  1 passed (1)
+      Tests  12 passed (12)
+   Start at  06:20:42
+   Duration  7.63s (transform 692ms, setup 564ms, import 544ms, tests 4.77s, environment 1.40s)
+

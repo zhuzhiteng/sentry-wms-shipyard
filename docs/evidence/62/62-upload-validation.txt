@@ -1,0 +1,27 @@
+
+=== A. 坏图（PNG 魔数 + IHDR，无 IDAT/IEND，共 16 字节）===
+ensure_decodable -> UnsupportedImageError: 照片无法解析，请重新拍摄或换一张
+POST /api/shipyard/inbound/acceptance-sheets -> 415
+{
+  "error": "unsupported_file_type",
+  "message": "照片无法解析，请重新拍摄或换一张"
+}
+shipyard_acceptance_sheets 行数 before=0 after=0
+POST /api/shipyard/inbound/tickets/<id>/label-recognition -> 415
+{
+  "error": "unsupported_file_type",
+  "message": "照片无法解析，请重新拍摄或换一张"
+}
+shipyard_photos 行数 before=0 after=0
+
+=== B. 合法 320x240 PNG 走真实上传路径（水印前/后）===
+上传字节 781 / 尺寸 (320, 240) / sha256[:16] 080b3ffd7a4b7d58
+入库字节 4051 / 尺寸 (320, 240) / sha256[:16] e27947a4a3d58e5a
+字节相同? False   尺寸相同? True
+库内 file_sha256[:16] = e27947a4a3d58e5a
+
+=== C. 带 orientation=6 的 JPEG 400x300（转正前/后）===
+上传: 尺寸 (400, 300) orientation=6 字节 2565 sha256[:16] ecaab8ceb4d67e22
+入库: 尺寸 (300, 400) orientation=None 字节 6831 sha256[:16] 7645513abce35548
+.
+1 passed in 5.98s

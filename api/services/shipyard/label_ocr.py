@@ -106,6 +106,16 @@ class LabelOcrResult:
     confidence: float | None
 
 
+@dataclass(frozen=True)
+class TextOcrResult:
+    """Raw OCR text without any label-field interpretation."""
+
+    provider: str
+    raw_text: str
+    raw_lines: list[str]
+    confidence: float | None
+
+
 def _normalized_key(value: str) -> str:
     compact = re.sub(r"\s+", "", value or "").casefold()
     return _FIELD_ALIASES.get(compact, "")
@@ -165,7 +175,7 @@ def _baidu_access_token(*, force_refresh: bool = False) -> str:
     secret_key = (os.getenv("BAIDU_OCR_SECRET_KEY") or "").strip()
     if not api_key or not secret_key:
         raise OcrUnavailableError(
-            "吊牌 OCR 尚未配置",
+            "OCR 尚未配置",
             {"required_env": ["BAIDU_OCR_API_KEY", "BAIDU_OCR_SECRET_KEY"]},
         )
 
@@ -268,5 +278,27 @@ def recognize_label_image(content: bytes) -> LabelOcrResult:
         raw_text=raw_text,
         raw_lines=raw_lines,
         fields=parse_label_text(raw_text),
+        confidence=confidence,
+    )
+
+
+def recognize_text_image(content: bytes) -> TextOcrResult:
+    """Recognize arbitrary text from an image without label field parsing.
+
+    Acceptance sheets carry their own layout, so the caller keeps the raw
+    lines and runs its own parser instead of the pallet-label one.
+    """
+
+    provider = _provider()
+    if provider != "baidu":
+        raise OcrUnavailableError(
+            "不支持的 OCR 服务",
+            {"provider": provider},
+        )
+    raw_text, raw_lines, confidence = _baidu_recognize(content)
+    return TextOcrResult(
+        provider=provider,
+        raw_text=raw_text,
+        raw_lines=raw_lines,
         confidence=confidence,
     )

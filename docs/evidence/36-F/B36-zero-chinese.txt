@@ -1,0 +1,16 @@
+# B36 反证：船厂出库页 / 设置页非注释中文字符归零
+#
+# 码点范围（汉字 + 中日韩标点 + 全角字符）：
+#   \u4e00-\u9fff  \u3000-\u303f  \uff01-\uff5e
+#
+# 正向对照：改动前的 HEAD 版本，证明该检查确实能命中中文
+#   git grep -cP "[\x{4e00}-\x{9fff}]" HEAD -- <两份文件>
+HEAD:admin/src/pages/ShipyardOutbound.jsx:85
+HEAD:admin/src/pages/ShipyardSettings.jsx:55
+
+# 工作区检查：改动后
+#   git grep -nP "[\x{4e00}-\x{9fff}\x{3000}-\x{303f}\x{ff01}-\x{ff5e}]" -- <两份文件>
+#   -> 无输出，退出码 1（git grep 无命中即 1）
+
+# 结论：两份页面源码中汉字 / 中日韩标点 / 全角字符命中 0 行。
+# 整文件（含注释）同样是 0，因此无需再区分注释行。

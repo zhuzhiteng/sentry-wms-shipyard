@@ -1,0 +1,189 @@
+=== 「照片可选也能提交」 ===
+test('a photo is optional: the photo-less branch posts multipart without a file part', async () => {
+  const { page, state } = setup();
+  await page.openOrder('order-load');
+  page.openHandover();
+  page.data.handoverReceivedBy = ' 张三 ';
+  page.data.handoverNote = '  车牌 鲁B-12345  ';
+
+  await page.submitHandover();
+
+  const [posted] = handoverRequests(state);
+  assert.ok(posted, 'handover request');
+  assert.match(
+    posted.header['content-type'],
+    /^multipart\/form-data; boundary=wxhandover/,
+  );
+  const body = decodeBody(posted);
+  assert.match(posted.header['content-type'], new RegExp(body.split('\r\n')[0].slice(2)));
+  assert.ok(body.includes('name="received_by"'));
+  assert.ok(body.includes('\r\n\r\n张三\r\n'));
+  assert.ok(body.includes('name="note"'));
+  assert.ok(body.includes('车牌 鲁B-12345'));
+  assert.equal(body.includes('name="file"'), false);
+  assert.equal(body.includes('received_at'), false);
+  assert.equal(state.uploads.length, 0);
+  assert.equal(posted.method, 'POST');
+});
+
+
+=== 「提交中防重复」 ===
+test('a second tap while submitting does not send another handover', async () => {
+  let release;
+  const gate = new Promise((resolve) => { release = resolve; });
+  const { page, state } = setup({ post: async () => gate });
+  await page.openOrder('order-load');
+  page.openHandover();
+  page.data.handoverReceivedBy = '张三';
+
+  const first = page.submitHandover();
+  await settle();
+  await page.submitHandover();
+  release({});
+  await first;
+
+  assert.equal(handoverRequests(state).length, 1);
+});
+
+
+=== 「415 两种消息分别提示」 ===
+test('a 415 splits the two backend photo messages', async () => {
+  const resolution = setup({
+    post: async () => {
+      const error = new Error('照片分辨率过大（12000×9000），请压缩后重试');
+      error.statusCode = 415;
+      throw error;
+    },
+  });
+  await resolution.page.openOrder('order-load');
+  resolution.page.openHandover();
+  resolution.page.data.handoverReceivedBy = '张三';
+  await resolution.page.submitHandover();
+  assert.equal(
+    resolution.page.data.handoverError,
+    '回单照片分辨率过大，请压缩后重拍',
+  );
+
+  const undecodable = setup({
+    post: async () => {
+      const error = new Error('照片无法解析，请重新拍摄或换一张');
+      error.statusCode = 415;
+      throw error;
+    },
+  });
+  await undecodable.page.openOrder('order-load');
+  undecodable.page.openHandover();
+  undecodable.page.data.handoverReceivedBy = '张三';
+  await undecodable.page.submitHandover();
+  assert.equal(
+    undecodable.page.data.handoverError,
+    '回单照片无法解析，请重拍或换一张',
+  );
+});
+
+
+=== 新增用例输出（tests/outbound-handover.test.js） ===
+ok 5 - a photo is optional: the photo-less branch posts multipart without a file part
+ok 7 - a second tap while submitting does not send another handover
+ok 10 - a 415 splits the two backend photo messages
+
+全量：node --test（11 个测试文件）= 85 项全绿；本文件 12 项。
+========== 返工补充：时间固定北京时间 ==========
+
+=== miniprogram/utils/time.js（新文件，全文） ===
+// The mini program always shows Beijing time, no matter what time zone the
+// device (or the test process) reports. We deliberately do NOT use
+// toLocaleString with `timeZone: 'Asia/Shanghai'`: iOS WeChat ships an
+// incomplete Intl implementation and silently ignores that option on some
+// models, which would leave the display on the device time zone.
+const BEIJING_OFFSET_MS = 8 * 60 * 60 * 1000;
+
+function pad(value) {
+  return String(value).padStart(2, '0');
+}
+
+// `value` is any Date-parsable ISO-8601 string. The backend serialises its
+// TIMESTAMPTZ columns with an explicit offset (or `Z`), so the moment is
+// unambiguous and only the display zone is fixed here.
+function formatBeijing(value) {
+  if (!value) return '';
+  const time = new Date(value).getTime();
+  if (Number.isNaN(time)) return value;
+  const shifted = new Date(time + BEIJING_OFFSET_MS);
+  return `${pad(shifted.getUTCMonth() + 1)}-${pad(shifted.getUTCDate())} `
+    + `${pad(shifted.getUTCHours())}:${pad(shifted.getUTCMinutes())}`;
+}
+
+module.exports = { formatBeijing };
+
+=== pages/outbound/index.js:decorateDetail（统一走 formatBeijing） ===
+function decorateDetail(data) {
+  const loading = data.order.loading
+    ? {
+      ...data.order.loading,
+      loaded_at_text: formatBeijing(data.order.loading.loaded_at),
+    }
+
+=== tests/time.test.js（新文件，全文） ===
+const test = require('node:test');
+const assert = require('node:assert/strict');
+
+const { formatBeijing } = require('../utils/time');
+
+test('a UTC timestamp is shifted to Beijing time', () => {
+  // 07:20Z is 15:20 in Beijing; a device (or CI) running in UTC must still see
+  // 15:20, which is exactly what the fixed +8 shift guarantees.
+  assert.equal(formatBeijing('2026-12-14T07:20:00Z'), '12-14 15:20');
+});
+
+test('a timestamp that already carries +08:00 is left at the same wall clock', () => {
+  assert.equal(formatBeijing('2026-12-14T15:20:00+08:00'), '12-14 15:20');
+});
+
+test('a UTC evening timestamp rolls over to the next Beijing day', () => {
+  assert.equal(formatBeijing('2026-12-14T23:30:00Z'), '12-15 07:30');
+});
+
+test('month, day, hour and minute are all zero padded', () => {
+  assert.equal(formatBeijing('2026-01-05T00:05:00Z'), '01-05 08:05');
+});
+
+test('empty and unparsable values are passed through, never shown as now', () => {
+  assert.equal(formatBeijing(''), '');
+  assert.equal(formatBeijing(null), '');
+  assert.equal(formatBeijing(undefined), '');
+  assert.equal(formatBeijing('not-a-date'), 'not-a-date');
+});
+
+=== tests/outbound-handover.test.js:固定北京时间用例 ===
+test('timestamps render in Beijing time even when the process runs in another zone', async () => {
+  const { page } = setup({
+    details: loadedDetail({
+      tasks: [{
+        task_id: 'task-1',
+        status: 'OUTBOUND',
+        confirmation: { outbound_by: '李四', outbound_at: '2026-12-14T06:05:00Z' },
+      }],
+      handovers: [handoverRecord({ received_at: '2026-12-14T07:20:00Z' })],
+    }),
+  });
+  await page.openOrder('order-load');
+  await settle();
+
+  assert.equal(page.data.selectedOrder.tasks[0].outbound_at_text, '12-14 14:05');
+  assert.equal(page.data.selectedOrder.handovers[0].time_text, '12-14 15:20');
+  assert.equal(page.data.latestHandoverText, '已签收：张三 · 12-14 15:20');
+  assert.equal(page.data.selectedOrder.order.loading.loaded_at_text, '12-14 15:00');
+});
+
+
+=== 反证：同一条 2026-12-14T07:20:00Z 在 TZ=UTC 下 ===
+TZ=UTC
+old local formatter -> 12-14 07:20   ← 返工前（按设备时区）
+formatBeijing       -> 12-14 15:20   ← 返工后（固定北京时间）
+
+=== 三时区全量复跑（12 个测试文件 / 91 项） ===
+TZ=Asia/Shanghai     # tests 91  # pass 91  # fail 0
+TZ=UTC               # tests 91  # pass 91  # fail 0
+TZ=America/New_York  # tests 91  # pass 91  # fail 0
+（日志：64-F-suite.log / tz-UTC.log / tz-America-New_York.log）

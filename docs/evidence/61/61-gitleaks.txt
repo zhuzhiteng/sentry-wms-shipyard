@@ -1,0 +1,10 @@
+B61 gitleaks 全历史复扫（代码提交 622fd5a、证据提交 607adef 之后）。
+
+命令：docker run --rm -v "${PWD}:/repo" zricethezav/gitleaks:v8.21.2 detect --source /repo --redact --exit-code 1
+
+--- 原文 ---
+    ░    gitleaks
+6:53AM INF 992 commits scanned.
+6:53AM INF scan completed in 25.3s
+6:53AM INF no leaks found
+exit=0

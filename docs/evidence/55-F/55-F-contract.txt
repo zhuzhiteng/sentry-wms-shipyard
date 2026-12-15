@@ -1,0 +1,122 @@
+# B55 契约对拍（B53/B54 已上线的退回入库）
+
+=== 后端路由（api/routes/shipyard/formal_outbound.py:611-635） ===
+  611| @shipyard_bp.post("/outbound/orders/<uuid:outbound_order_id>/returns")
+  612| @require_auth
+  613| @require_shipyard_roles(*FORMAL_OUTBOUND_EDIT_ROLES)
+  614| @require_admin_or_page_permission(OUTBOUND_PAGE)
+  615| @validate_body(CreateOutboundReturnRequest)
+  616| @with_db
+  617| def create_shipyard_outbound_return(outbound_order_id, validated):
+  618|     # D-27: the return lives on the order detail page, but only the ticket
+  619|     # moves -- the order, loading confirmation, task and pallets stay as they
+  620|     # are, so the warehouse check has to go through the order header.
+  621|     current = get_outbound_order_payload(
+  622|         g.db,
+  623|         outbound_order_id=str(outbound_order_id),
+  624|     )
+  625|     ok, denied = check_warehouse_access(current["order"]["warehouse_id"])
+  626|     if not ok:
+  627|         return denied
+  628|     return jsonify(
+  629|         create_outbound_return(
+  630|             g.db,
+  631|             outbound_order_id=str(outbound_order_id),
+  632|             validated=validated,
+  633|             returned_by=g.current_user["username"],
+  634|         )
+  635|     )
+
+=== 请求体 schema（api/schemas/shipyard.py:322-343） ===
+  322| class CreateOutboundReturnRequest(BaseModel):
+  323|     """Put one whole ticket of a loaded order back into stock (退回入库, B53).
+  324| 
+  325|     The quantity is never accepted from the caller: it is derived from the
+  326|     ticket's latest OUTBOUND ledger row (D-27), so a return can only undo the
+  327|     movement the system itself recorded.
+  328|     """
+  329| 
+  330|     model_config = ConfigDict(extra="forbid")
+  331| 
+  332|     ticket_id: UUID
+  333|     reason: str = Field(..., min_length=1, max_length=500)
+  334|     idempotency_key: str = Field(..., min_length=8, max_length=128)
+  335|     client_device_id: str | None = Field(None, max_length=128)
+  336| 
+  337|     @field_validator("reason", "idempotency_key", mode="before")
+  338|     @classmethod
+  339|     def strip_return_required(cls, value: str) -> str:
+  340|         return _strip_required_text(value)
+  341| 
+  342|     @field_validator("client_device_id")
+  343|     @classmethod
+
+=== 错误码（api/services/shipyard/errors.py:170-186） ===
+  170| class OutboundOrderStateConflictError(ShipyardStateError):
+  171|     """D-27: only a LOADED order can take a ticket back into stock."""
+  172| 
+  173|     code = "outbound_order_state_conflict"
+  174| 
+  175| 
+  176| class OutboundReturnExistsError(ShipyardConflictError):
+  177|     """The same ticket was already returned on this outbound order."""
+  178| 
+  179|     code = "outbound_return_exists"
+  180| 
+  181| 
+  182| class OutboundReturnKeyReuseError(ShipyardConflictError):
+  183|     """An idempotency key was reused for a different ticket on the same order."""
+  184| 
+  185|     code = "outbound_return_key_conflict"
+  186| 
+
+=== 409 details 合并进 body（api/routes/shipyard/__init__.py:37-43） ===
+   37| @shipyard_bp.errorhandler(ShipyardServiceError)
+   38| def _service_error(exc):
+   39|     body = {
+   40|         "error": exc.code,
+   41|         "message": exc.message,
+   42|     }
+   43|     body.update(exc.details)
+
+=== 详情新增 returns[] / returned（api/services/shipyard/outbound_manifest_service.py:1741-1752、1801、1912） ===
+ 1741|     return_payloads = [
+ 1742|         {
+ 1743|             "return_id": str(row.return_id),
+ 1744|             "ticket_id": str(row.ticket_id),
+ 1745|             "ticket_no": row.ticket_no,
+ 1746|             "quantity": _decimal_text(row.quantity),
+ 1747|             "reason": row.reason,
+ 1748|             "returned_by": row.returned_by,
+ 1749|             "created_at": _iso(row.created_at),
+ 1750|         }
+ 1751|         for row in returns
+ 1752|     ]
+ 1801|                 "returned": str(task.ticket_id) in returned_ticket_ids,
+ 1912|         "returns": return_payloads,
+
+=== 前端提交体（admin/src/pages/ShipyardOutbound.jsx:813-821） ===
+  813|     try {
+  814|       const response = await api.post(
+  815|         `/shipyard/outbound/orders/${orderId}/returns`,
+  816|         {
+  817|           ticket_id: returnTicketId,
+  818|           reason,
+  819|           idempotency_key: returnKey || newReturnIdempotencyKey(),
+  820|         },
+  821|       );
+
+=== 字段对拍表 ===
+后端 ticket_id (UUID, 必填)        -> 前端 body.ticket_id（取自详情 tasks[].ticket_id）        ✓
+后端 reason (1-500, strip, 必填)   -> 前端 reason.trim() + 码点 1..500 本地先拦                ✓
+后端 idempotency_key (8-128, 必填) -> 前端 crypto.randomUUID()（36 字符），无则时间戳回退      ✓
+后端 client_device_id (可选)       -> 前端不发（任务书要求 body 只三键；extra=forbid 也不会漏） ✓
+后端 200 {return, ticket}          -> 前端只用 response.ok 判定，随后重拉详情与列表             ✓
+409 outbound_order_state_conflict  -> return.errors.notLoaded（按 body.error 判）              ✓
+409 outbound_return_exists         -> return.errors.alreadyReturned                            ✓
+409 outbound_state_conflict        -> return.errors.ticketState                                 ✓
+409 outbound_return_key_conflict   -> 多出的错误类（key 被同单不同票复用）落 generic             ✓（见报告偏差）
+404 outbound_order_not_found       -> return.errors.orderNotFound                                ✓
+404 ticket_not_found               -> return.errors.ticketNotFound                               ✓
+403 role_forbidden                 -> return.errors.forbidden                                    ✓
+400 validation_error               -> return.errors.invalid                                      ✓

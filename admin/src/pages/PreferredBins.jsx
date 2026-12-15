@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { api } from '../api.js';
 import { useWarehouse } from '../warehouse.jsx';
 import DataTable from '../components/DataTable.jsx';
@@ -6,6 +7,7 @@ import PageHeader from '../components/PageHeader.jsx';
 import Modal from '../components/Modal.jsx';
 
 export default function PreferredBins() {
+  const { t } = useTranslation();
   const { warehouseId } = useWarehouse();
   const [rows, setRows] = useState([]);
   const [search, setSearch] = useState('');
@@ -51,14 +53,14 @@ export default function PreferredBins() {
     if (res?.ok) {
       setShowAdd(false);
       setMessageIsError(false);
-      setMessage('Preferred bin added');
+      setMessage(t('preferredBins.added'));
       load();
     } else {
       const data = await res?.json();
       // A Staging / PickableStaging bin is rejected here. Show it
       // as an error, not a green success banner.
       setMessageIsError(true);
-      setMessage(data?.error || 'Failed to add');
+      setMessage(data?.error || t('preferredBins.addFailed'));
     }
   }
 
@@ -73,12 +75,12 @@ export default function PreferredBins() {
       // Surface the failure instead of silently leaving the old value.
       const data = await res?.json();
       setMessageIsError(true);
-      setMessage(data?.error || 'Failed to update priority');
+      setMessage(data?.error || t('preferredBins.priorityUpdateFailed'));
     }
   }
 
   async function deletePB(pbId) {
-    if (!confirm('Delete this preferred bin?')) return;
+    if (!confirm(t('preferredBins.confirmDelete'))) return;
     const res = await api.delete(`/admin/preferred-bins/${pbId}`);
     if (res?.ok) load();
   }
@@ -105,11 +107,11 @@ export default function PreferredBins() {
   }
 
   const columns = [
-    { key: 'sku', label: 'SKU', mono: true },
-    { key: 'item_name', label: 'Item Name' },
-    { key: 'bin_code', label: 'Preferred Bin', mono: true },
-    { key: 'zone_name', label: 'Zone', render: (r) => r.zone_name || '-' },
-    { key: 'priority', label: 'Priority', render: (r) => {
+    { key: 'sku', label: t('preferredBins.columns.sku'), mono: true },
+    { key: 'item_name', label: t('preferredBins.columns.itemName') },
+    { key: 'bin_code', label: t('preferredBins.columns.preferredBin'), mono: true },
+    { key: 'zone_name', label: t('preferredBins.columns.zone'), render: (r) => r.zone_name || '-' },
+    { key: 'priority', label: t('preferredBins.columns.priority'), render: (r) => {
       if (editingId === r.preferred_bin_id) {
         return (
           <span style={{ display: 'flex', gap: 4 }}>
@@ -122,7 +124,7 @@ export default function PreferredBins() {
               style={{ width: 50, padding: '2px 6px', fontSize: 13 }}
               onKeyDown={(e) => e.key === 'Enter' && savePriority(r.preferred_bin_id)}
             />
-            <button className="btn btn-sm" onClick={() => savePriority(r.preferred_bin_id)}>OK</button>
+            <button className="btn btn-sm" onClick={() => savePriority(r.preferred_bin_id)}>{t('preferredBins.ok')}</button>
           </span>
         );
       }
@@ -135,17 +137,17 @@ export default function PreferredBins() {
         </span>
       );
     }},
-    { key: 'updated_at', label: 'Updated', mono: true, render: (r) => r.updated_at ? new Date(r.updated_at).toLocaleDateString() : '-' },
+    { key: 'updated_at', label: t('preferredBins.columns.updated'), mono: true, render: (r) => r.updated_at ? new Date(r.updated_at).toLocaleDateString() : '-' },
     { key: 'actions', label: '', render: (r) => (
-      <button className="btn btn-sm btn-danger" onClick={(e) => { e.stopPropagation(); deletePB(r.preferred_bin_id); }}>Delete</button>
+      <button className="btn btn-sm btn-danger" onClick={(e) => { e.stopPropagation(); deletePB(r.preferred_bin_id); }}>{t('common.delete')}</button>
     )},
   ];
 
   return (
     <div>
-      <PageHeader title="Preferred Bins">
-        <button className="btn" onClick={exportCSV}>Export CSV</button>
-        <button className="btn btn-primary" onClick={openAdd}>Add Preferred Bin</button>
+      <PageHeader title={t('preferredBins.title')}>
+        <button className="btn" onClick={exportCSV}>{t('common.exportCsv')}</button>
+        <button className="btn btn-primary" onClick={openAdd}>{t('preferredBins.add')}</button>
       </PageHeader>
 
       {message && (
@@ -155,45 +157,45 @@ export default function PreferredBins() {
       <div className="filter-bar">
         <input
           className="form-input"
-          placeholder="Search by SKU or item name..."
+          placeholder={t('preferredBins.searchPlaceholder')}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
       </div>
 
-      <DataTable rowKey="preferred_bin_id" columns={columns} data={rows} emptyMessage="No preferred bins configured" />
+      <DataTable rowKey="preferred_bin_id" columns={columns} data={rows} emptyMessage={t('preferredBins.empty')} />
 
       {showAdd && (
         <Modal
-          title="Add Preferred Bin"
+          title={t('preferredBins.add')}
           onClose={() => setShowAdd(false)}
           footer={
             <>
-              <button className="btn" onClick={() => setShowAdd(false)}>Cancel</button>
-              <button className="btn btn-primary" onClick={saveAdd} disabled={!addForm.item_id || !addForm.bin_id}>Save</button>
+              <button className="btn" onClick={() => setShowAdd(false)}>{t('common.cancel')}</button>
+              <button className="btn btn-primary" onClick={saveAdd} disabled={!addForm.item_id || !addForm.bin_id}>{t('common.save')}</button>
             </>
           }
         >
           <div className="form-group">
-            <label>Item</label>
+            <label>{t('preferredBins.form.item')}</label>
             <select className="form-select" value={addForm.item_id} onChange={(e) => setAddForm({ ...addForm, item_id: e.target.value })}>
-              <option value="">Select item...</option>
+              <option value="">{t('preferredBins.form.selectItem')}</option>
               {items.map((it) => (
                 <option key={it.item_id} value={it.item_id}>{it.sku} - {it.item_name}</option>
               ))}
             </select>
           </div>
           <div className="form-group">
-            <label>Bin</label>
+            <label>{t('preferredBins.form.bin')}</label>
             <select className="form-select" value={addForm.bin_id} onChange={(e) => setAddForm({ ...addForm, bin_id: e.target.value })}>
-              <option value="">Select bin...</option>
+              <option value="">{t('preferredBins.form.selectBin')}</option>
               {bins.map((b) => (
                 <option key={b.bin_id} value={b.bin_id}>{b.bin_code} - {b.zone_name || ''}</option>
               ))}
             </select>
           </div>
           <div className="form-group">
-            <label>Priority</label>
+            <label>{t('preferredBins.form.priority')}</label>
             <input className="form-input" type="number" min="1" value={addForm.priority} onChange={(e) => setAddForm({ ...addForm, priority: e.target.value })} style={{ width: 80 }} />
           </div>
         </Modal>

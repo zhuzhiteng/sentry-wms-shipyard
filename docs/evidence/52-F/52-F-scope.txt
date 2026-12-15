@@ -1,0 +1,28 @@
+# B52 改动面（git status --porcelain / 越界检查）
+
+=== git status --porcelain ===
+ M admin/src/components/OutboundReverseModal.jsx
+ M admin/src/i18n/en.json
+ M admin/src/i18n/zh-CN.json
+ M admin/src/test/shipyard-outbound.test.jsx
+?? docs/evidence/52-F/
+
+=== git diff --stat ===
+ admin/src/components/OutboundReverseModal.jsx |  5 +++
+ admin/src/i18n/en.json                        |  1 +
+ admin/src/i18n/zh-CN.json                     |  1 +
+ admin/src/test/shipyard-outbound.test.jsx     | 56 +++++++++++++++++++++++++++
+ 4 files changed, 63 insertions(+)
+
+=== 越界检查：本批是否触碰 api/ db/ miniprogram/ ===
+git diff --name-only 全部路径：
+admin/src/components/OutboundReverseModal.jsx
+admin/src/i18n/en.json
+admin/src/i18n/zh-CN.json
+admin/src/test/shipyard-outbound.test.jsx
+
+非 admin/ 的改动条数：0
+
+=== 本批是否改样式（CSS 判定）===
+git diff --name-only 中 *.css/*.wxss 条数：0
+构建产物 CSS 文件名 index-C-_3DjPE.css 与基线同 hash。

@@ -1,0 +1,162 @@
+=== run 1 ===
+
+ RUN  v4.1.12 /app
+
+ ✓ src/test/shipyard-acceptance.test.jsx (41 tests) 8373ms
+     ✓ 上传带 warehouse_id、file 与指定 manifest_id，并展示 warnings、匹配入库清单与 OCR 状态  781ms
+     ✓ 修改单个字段后 PATCH 只带该字段，成功后更新详情并退出编辑态  372ms
+     ✓ 修改明细数量后 PATCH 带完整 items，数量为 number  314ms
+     ✓ 422 显示中文错误、保持编辑态并保留输入，不回显后端 message  339ms
+     ✓ 关闭并从同一张单重新打开后，迟到的保存响应不覆盖新会话  480ms
+     ✓ 修正保存成功后差异被重新拉取  342ms
+     ✓ 关闭弹窗后迟到的差异响应不会串到下一次打开  308ms
+
+ Test Files  1 passed (1)
+      Tests  41 passed (41)
+   Start at  06:17:03
+   Duration  11.71s (transform 911ms, setup 609ms, import 757ms, tests 8.37s, environment 1.62s)
+
+=== run 2 ===
+
+ RUN  v4.1.12 /app
+
+ ✓ src/test/shipyard-acceptance.test.jsx (41 tests) 7778ms
+     ✓ 上传带 warehouse_id、file 与指定 manifest_id，并展示 warnings、匹配入库清单与 OCR 状态  744ms
+     ✓ 修改单个字段后 PATCH 只带该字段，成功后更新详情并退出编辑态  311ms
+     ✓ 422 显示中文错误、保持编辑态并保留输入，不回显后端 message  307ms
+     ✓ 关闭并从同一张单重新打开后，迟到的保存响应不覆盖新会话  446ms
+     ✓ 修正保存成功后差异被重新拉取  301ms
+
+ Test Files  1 passed (1)
+      Tests  41 passed (41)
+   Start at  06:17:16
+   Duration  10.94s (transform 877ms, setup 567ms, import 733ms, tests 7.78s, environment 1.52s)
+
+=== run 3 ===
+
+ RUN  v4.1.12 /app
+
+ ✓ src/test/shipyard-acceptance.test.jsx (41 tests) 7736ms
+     ✓ 上传带 warehouse_id、file 与指定 manifest_id，并展示 warnings、匹配入库清单与 OCR 状态  743ms
+     ✓ 修改单个字段后 PATCH 只带该字段，成功后更新详情并退出编辑态  356ms
+     ✓ 422 显示中文错误、保持编辑态并保留输入，不回显后端 message  317ms
+     ✓ 关闭并从同一张单重新打开后，迟到的保存响应不覆盖新会话  445ms
+     ✓ 修正保存成功后差异被重新拉取  314ms
+
+ Test Files  1 passed (1)
+      Tests  41 passed (41)
+   Start at  06:17:29
+   Duration  10.91s (transform 833ms, setup 524ms, import 708ms, tests 7.74s, environment 1.57s)
+
+=== run 4 ===
+
+ RUN  v4.1.12 /app
+
+ ✓ src/test/shipyard-acceptance.test.jsx (41 tests) 8194ms
+     ✓ 上传带 warehouse_id、file 与指定 manifest_id，并展示 warnings、匹配入库清单与 OCR 状态  714ms
+     ✓ 修改单个字段后 PATCH 只带该字段，成功后更新详情并退出编辑态  381ms
+     ✓ 422 显示中文错误、保持编辑态并保留输入，不回显后端 message  319ms
+     ✓ 修正说明超过 500 码点时阻止提交并提示中文错误  301ms
+     ✓ 关闭并从同一张单重新打开后，迟到的保存响应不覆盖新会话  565ms
+     ✓ 修正保存成功后差异被重新拉取  357ms
+
+ Test Files  1 passed (1)
+      Tests  41 passed (41)
+   Start at  06:17:41
+   Duration  11.27s (transform 862ms, setup 559ms, import 696ms, tests 8.19s, environment 1.45s)
+
+=== run 5 ===
+
+ RUN  v4.1.12 /app
+
+ ✓ src/test/shipyard-acceptance.test.jsx (41 tests) 7834ms
+     ✓ 上传带 warehouse_id、file 与指定 manifest_id，并展示 warnings、匹配入库清单与 OCR 状态  901ms
+     ✓ 修改单个字段后 PATCH 只带该字段，成功后更新详情并退出编辑态  350ms
+     ✓ 关闭并从同一张单重新打开后，迟到的保存响应不覆盖新会话  494ms
+     ✓ 修正保存成功后差异被重新拉取  301ms
+
+ Test Files  1 passed (1)
+      Tests  41 passed (41)
+   Start at  06:17:54
+   Duration  11.22s (transform 1.04s, setup 605ms, import 955ms, tests 7.83s, environment 1.49s)
+
+=== run 6 ===
+
+ RUN  v4.1.12 /app
+
+ ✓ src/test/shipyard-acceptance.test.jsx (41 tests) 7654ms
+     ✓ 上传带 warehouse_id、file 与指定 manifest_id，并展示 warnings、匹配入库清单与 OCR 状态  730ms
+     ✓ 修改单个字段后 PATCH 只带该字段，成功后更新详情并退出编辑态  358ms
+     ✓ 修改明细数量后 PATCH 带完整 items，数量为 number  302ms
+     ✓ 422 显示中文错误、保持编辑态并保留输入，不回显后端 message  327ms
+     ✓ 关闭并从同一张单重新打开后，迟到的保存响应不覆盖新会话  423ms
+     ✓ 修正保存成功后差异被重新拉取  369ms
+
+ Test Files  1 passed (1)
+      Tests  41 passed (41)
+   Start at  06:18:07
+   Duration  10.71s (transform 872ms, setup 563ms, import 734ms, tests 7.65s, environment 1.44s)
+
+=== run 7 ===
+
+ RUN  v4.1.12 /app
+
+ ✓ src/test/shipyard-acceptance.test.jsx (41 tests) 7914ms
+     ✓ 上传带 warehouse_id、file 与指定 manifest_id，并展示 warnings、匹配入库清单与 OCR 状态  770ms
+     ✓ 修改单个字段后 PATCH 只带该字段，成功后更新详情并退出编辑态  353ms
+     ✓ 422 显示中文错误、保持编辑态并保留输入，不回显后端 message  342ms
+     ✓ 修正说明超过 500 码点时阻止提交并提示中文错误  300ms
+     ✓ 关闭并从同一张单重新打开后，迟到的保存响应不覆盖新会话  434ms
+
+ Test Files  1 passed (1)
+      Tests  41 passed (41)
+   Start at  06:18:20
+   Duration  11.01s (transform 872ms, setup 558ms, import 738ms, tests 7.91s, environment 1.48s)
+
+=== run 8 ===
+
+ RUN  v4.1.12 /app
+
+ ✓ src/test/shipyard-acceptance.test.jsx (41 tests) 7765ms
+     ✓ 上传带 warehouse_id、file 与指定 manifest_id，并展示 warnings、匹配入库清单与 OCR 状态  776ms
+     ✓ 修改单个字段后 PATCH 只带该字段，成功后更新详情并退出编辑态  333ms
+     ✓ 422 显示中文错误、保持编辑态并保留输入，不回显后端 message  314ms
+     ✓ 关闭并从同一张单重新打开后，迟到的保存响应不覆盖新会话  417ms
+     ✓ 修正保存成功后差异被重新拉取  318ms
+
+ Test Files  1 passed (1)
+      Tests  41 passed (41)
+   Start at  06:18:32
+   Duration  10.94s (transform 901ms, setup 557ms, import 778ms, tests 7.77s, environment 1.50s)
+
+=== run 9 ===
+
+ RUN  v4.1.12 /app
+
+ ✓ src/test/shipyard-acceptance.test.jsx (41 tests) 7688ms
+     ✓ 上传带 warehouse_id、file 与指定 manifest_id，并展示 warnings、匹配入库清单与 OCR 状态  747ms
+     ✓ 修改单个字段后 PATCH 只带该字段，成功后更新详情并退出编辑态  332ms
+     ✓ 关闭并从同一张单重新打开后，迟到的保存响应不覆盖新会话  443ms
+     ✓ 修正保存成功后差异被重新拉取  344ms
+
+ Test Files  1 passed (1)
+      Tests  41 passed (41)
+   Start at  06:18:45
+   Duration  10.92s (transform 951ms, setup 616ms, import 800ms, tests 7.69s, environment 1.50s)
+
+=== run 10 ===
+
+ RUN  v4.1.12 /app
+
+ ✓ src/test/shipyard-acceptance.test.jsx (41 tests) 7927ms
+     ✓ 上传带 warehouse_id、file 与指定 manifest_id，并展示 warnings、匹配入库清单与 OCR 状态  755ms
+     ✓ 修改单个字段后 PATCH 只带该字段，成功后更新详情并退出编辑态  312ms
+     ✓ 422 显示中文错误、保持编辑态并保留输入，不回显后端 message  345ms
+     ✓ 关闭并从同一张单重新打开后，迟到的保存响应不覆盖新会话  461ms
+     ✓ 修正保存成功后差异被重新拉取  315ms
+
+ Test Files  1 passed (1)
+      Tests  41 passed (41)
+   Start at  06:18:58
+   Duration  11.25s (transform 923ms, setup 591ms, import 779ms, tests 7.93s, environment 1.60s)
+

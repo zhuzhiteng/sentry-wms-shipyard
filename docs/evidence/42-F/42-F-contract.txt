@@ -1,0 +1,58 @@
+B42 · 与 41 的契约对拍
+========================
+
+后端实现（B41，已合并）逐字段核对；下表路径均相对仓库根。
+
+一、端点与鉴权
+--------------------------------------------
+| 项 | 后端 | 前端 |
+| --- | --- | --- |
+| 路径 | `POST /shipyard/outbound/orders/<uuid:outbound_order_id>/unload`（api/routes/shipyard/formal_outbound.py:470） | `api.post('/shipyard/outbound/orders/${orderId}/unload', { reason })` |
+| 业务角色 | `require_shipyard_roles(*FORMAL_OUTBOUND_EDIT_ROLES)`，常量 `("SHIPYARD_MANAGER",)`（formal_outbound.py:64）；helper 对 `role == "ADMIN"` 放行（api/routes/shipyard/__init__.py:23） | `OUTBOUND_WRITE_ROLES = ['ADMIN','SHIPYARD_MANAGER']`（页面既有常量，未改） |
+| 页面权限 | `require_admin_or_page_permission("shipyard-outbound")`（formal_outbound.py:63、473） | 无（页面本身受该权限控制） |
+| 跨仓 | `check_warehouse_access` → 403 | 403 → 本地中文 |
+
+二、请求体
+--------------------------------------------
+后端 `UnloadOutboundOrderRequest`（api/schemas/shipyard.py:273）：
+- `model_config = ConfigDict(extra="forbid")` → 多余字段被拒（400 `extra_forbidden`）；
+- `reason: str = Field(..., min_length=1, max_length=500)` + 去首尾空白。
+
+前端提交体严格为 `{ reason }`，且 reason 已 trim：
+
+    const [path, body] = api.post.mock.calls.at(-1);
+    expect(path).toBe('/shipyard/outbound/orders/order-load/unload');
+    expect(Object.keys(body)).toEqual(['reason']);
+
+测试原文见 admin/src/test/shipyard-outbound.test.jsx「提交撤销装车只发 reason…」。
+不发送任何位置/货位字段（D-26：不要求声明货在哪）。
+
+三、响应与状态
+--------------------------------------------
+- 200 → `{ order, unload }`；`order.status` 回到 `OUTBOUND`、`order.loading` 为 null
+  （api/services/shipyard/outbound_turnover_service.py:1258 起）。
+- 前端成功后：关弹窗 → `refreshFormalWorkspace()`（重拉单据详情 + 单据列表）→ 提示
+  「装车已撤销，单据回到已出库。」；刷新失败时不提示成功（沿用 handleReversed 规则）。
+
+四、错误码对拍
+--------------------------------------------
+| 后端 | 前端文案 key | 前端展示 |
+| --- | --- | --- |
+| 409 `outbound_order_not_loaded`，details.status 非 OUTBOUND | unload.errors.notLoaded | 该单据当前不是已装车 → 刷新后查看单据状态。 |
+| 409 `outbound_order_not_loaded`，details.status == OUTBOUND | unload.errors.alreadyUnloaded | 该次装车已被撤销 → 刷新后查看单据状态。 |
+| 404 `outbound_order_not_found` | unload.errors.notFound | 出库单不存在 → 刷新后重试。 |
+| 403 `role_forbidden` / 跨仓 | unload.errors.forbidden | 当前账号没有撤销装车的权限 → 联系管理员开通权限。 |
+| 其它（含 400 校验） | unload.errors.generic | 撤销装车失败 → 稍后重试。 |
+
+- 错误码来源：api/services/shipyard/errors.py:131（`OutboundOrderNotLoadedError`，409，
+  details `{"status": order.status}`）；
+- 错误体把 details 平铺进 body（api/routes/shipyard/__init__.py:37-44），所以前端能用
+  `body.status` 区分「已撤销」与「本来就没装车」；
+- 后端原文（`message`）一律不渲染，测试断言 `queryByText(/order is not loaded/)` 为 null。
+
+五、数据来源
+--------------------------------------------
+弹窗展示的装车人 / 装车时间 / 原装车备注取自单据详情 `order.loading`
+（api/services/shipyard/outbound_manifest_service.py:1697-1707）：
+`loading.loaded_by`、`loading.loaded_at`、`loading.notes`；未装车时 `loading` 为 null。
+前端只读这三项 + `order.outbound_order_no`，不引入新字段。

@@ -1,0 +1,48 @@
+B45 改动范围（只 admin/ + docs/evidence/45-F/）
+
+git diff --stat -- admin/
+ admin/src/components/TicketBatchMoveModal.jsx |  65 +++++++-
+ admin/src/components/TicketMoveModal.jsx      |  58 ++++++-
+ admin/src/i18n/en.json                        |  12 ++
+ admin/src/i18n/zh-CN.json                     |  12 ++
+ admin/src/pages/ShipyardInventory.jsx         |  47 +++++-
+ admin/src/test/shipyard-inventory.test.jsx    | 232 ++++++++++++++++++++++++++
+ 6 files changed, 416 insertions(+), 10 deletions(-)
+
+git diff --numstat -- admin/
+61	4	admin/src/components/TicketBatchMoveModal.jsx
+54	4	admin/src/components/TicketMoveModal.jsx
+12	0	admin/src/i18n/en.json
+12	0	admin/src/i18n/zh-CN.json
+45	2	admin/src/pages/ShipyardInventory.jsx
+232	0	admin/src/test/shipyard-inventory.test.jsx
+
+行数（HEAD → 现在）
+admin/src/pages/ShipyardInventory.jsx          1146 → 1189
+admin/src/components/TicketMoveModal.jsx        254 → 304
+admin/src/components/TicketBatchMoveModal.jsx   536 → 593
+admin/src/test/shipyard-inventory.test.jsx     1219 → 1451
+admin/src/i18n/zh-CN.json                      3483 → 3495
+admin/src/i18n/en.json                         3483 → 3495
+
+禁用词扫描（库区/仓位/存放位置/存放库位/货位/波次）
+本批新增行（git diff -U0 的 + 行，共 422 行）命中：0
+本批改动的 6 个文件整文件复扫：11 处命中，全部在 zh-CN.json:1940-1964 的通用 `zones.*` 段
+（`"zones": {` 起于 1939 行），属 31-F 已知范围外项（31-F 报告已注明「zones.* 11 处『库区』按任务书不动」），
+不是 B45 新增；B45 新增的 `shipyardInventory.temporary.*` 10 个 key 命中 0。
+逐条命中位置：
+zh-CN.json:1940
+zh-CN.json:1941
+zh-CN.json:1942
+zh-CN.json:1943
+zh-CN.json:1945
+zh-CN.json:1946
+zh-CN.json:1953
+zh-CN.json:1954
+zh-CN.json:1959
+zh-CN.json:1960
+zh-CN.json:1964
+命中数=11
+
+依赖：package.json / package-lock.json 未改（git status 无该两项）
+未动：共享组件（DataTable/Modal 等）、App.css、api/、db/、miniprogram/

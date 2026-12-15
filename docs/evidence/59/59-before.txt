@@ -1,0 +1,23 @@
+# B59 gitleaks 修改前（wang 8635d93，.gitleaks.toml 未改）
+# gitleaks v8.21.2 (docker image zricethezav/gitleaks:v8.21.2)
+# cmd: docker run --rm -v "<repo>:/repo" zricethezav/gitleaks:v8.21.2 detect --source /repo --redact --exit-code 1
+# exit=1, findings=10
+
+RuleID               Commit           File                                       Line
+generic-api-key      32a38f2c         api/tests/shipyard/test_shipyard_pickup.py line  249
+generic-api-key      00258f33         deploy/shipyard-production.env.example     line   17
+generic-api-key      00258f33         deploy/shipyard-production.env.example     line   19
+generic-api-key      00258f33         deploy/shipyard-production.env.example     line   20
+generic-api-key      7695faa4         docs/evidence/49/49-after.txt              line   42
+generic-api-key      7695faa4         docs/evidence/49/49-after.txt              line  189
+generic-api-key      7695faa4         docs/evidence/49/49-after.txt              line  260
+generic-api-key      93a80115         docs/evidence/50-F/50-F-contract.txt       line  112
+generic-api-key      7b0fc197         docs/evidence/54/54-after.txt              line  249
+generic-api-key      7b0fc197         docs/evidence/54/54-after.txt              line  718
+
+# gitleaks summary tail:
+    ░    gitleaks
+
+2:57AM INF 983 commits scanned.
+2:57AM INF scan completed in 18.7s
+2:57AM WRN leaks found: 10

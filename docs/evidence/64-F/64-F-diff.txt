@@ -1,0 +1,595 @@
+warning: in the working copy of 'miniprogram/pages/outbound/index.js', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'miniprogram/pages/outbound/index.wxml', LF will be replaced by CRLF the next time Git touches it
+diff --git a/miniprogram/pages/outbound/index.js b/miniprogram/pages/outbound/index.js
+index f98ee55..ce603d0 100644
+--- a/miniprogram/pages/outbound/index.js
++++ b/miniprogram/pages/outbound/index.js
+@@ -1,5 +1,6 @@
+-const { request } = require('../../utils/request');
+-const { requireSession } = require('../../utils/session');
++const { request, upload } = require('../../utils/request');
++const { getApiBase, requireSession } = require('../../utils/session');
++const { formatBeijing } = require('../../utils/time');
+ const {
+   clearSubmissionKey,
+   getOrCreateSubmissionKey,
+@@ -31,6 +32,108 @@ function loadingSubmissionScope(session, orderId) {
+   return `loading-submit:${session.user.username}:${orderId}`;
+ }
+ 
++// D-36: whoever hands the goods over may also record the receiver's signature;
++// the backend allows the same roles as the rest of the mobile outbound flow.
++const HANDOVER_ROLES = ['SHIPYARD_MANAGER', 'OUTBOUND'];
++
++function canRecordHandover(session) {
++  const role = session && session.user ? session.user.role : '';
++  return HANDOVER_ROLES.includes(role);
++}
++
++// One decorator for both entry paths (`openOrder` and the loading confirmation
++// response) so every timestamp on this page — loading time, task confirmation
++// time and handover time — goes through the same Beijing formatter.
++function decorateDetail(data) {
++  const loading = data.order.loading
++    ? {
++      ...data.order.loading,
++      loaded_at_text: formatBeijing(data.order.loading.loaded_at),
++    }
++    : data.order.loading;
++  const tasks = (data.tasks || []).map((task) => ({
++    ...task,
++    status_label: STATUS_LABELS[task.status] || task.status,
++    status_class: statusClass(task.status),
++    suffix_text: (task.expected_tag_suffixes || []).join('、'),
++    can_outbound: task.status === 'PENDING',
++    batch_text: (task.pallets || [])[0]?.batch_no || '—',
++    outbound_at_text: task.confirmation
++      ? formatBeijing(task.confirmation.outbound_at)
++      : '',
++  }));
++  const handovers = (data.handovers || []).map((item) => ({
++    ...item,
++    time_text: formatBeijing(item.received_at),
++    has_photo: Boolean(item.photo && item.photo.photo_id),
++    local_path: '',
++  }));
++  return { ...data, order: { ...data.order, loading }, tasks, handovers };
++}
++
++// The handover endpoint only accepts multipart/form-data (it answers 415 to
++// JSON and form-urlencoded), yet D-36 makes the reply-slip photo optional and
++// `wx.uploadFile` cannot send a file-less multipart body. So the photo branch
++// keeps using wx.uploadFile, and the photo-less branch assembles the multipart
++// body itself and posts those bytes with wx.request.
++function utf8Bytes(text) {
++  const bytes = [];
++  for (const character of text) {
++    const code = character.codePointAt(0);
++    if (code < 0x80) {
++      bytes.push(code);
++    } else if (code < 0x800) {
++      bytes.push(0xc0 | (code >> 6), 0x80 | (code & 0x3f));
++    } else if (code < 0x10000) {
++      bytes.push(
++        0xe0 | (code >> 12),
++        0x80 | ((code >> 6) & 0x3f),
++        0x80 | (code & 0x3f),
++      );
++    } else {
++      bytes.push(
++        0xf0 | (code >> 18),
++        0x80 | ((code >> 12) & 0x3f),
++        0x80 | ((code >> 6) & 0x3f),
++        0x80 | (code & 0x3f),
++      );
++    }
++  }
++  return new Uint8Array(bytes);
++}
++
++function handoverMultipart(fields) {
++  const boundary = `wxhandover${Date.now().toString(16)}${Math.random().toString(16).slice(2)}`;
++  const lines = [];
++  Object.keys(fields).forEach((name) => {
++    lines.push(
++      `--${boundary}`,
++      `Content-Disposition: form-data; name="${name}"`,
++      '',
++      fields[name],
++    );
++  });
++  lines.push(`--${boundary}--`, '');
++  return { boundary, body: utf8Bytes(lines.join('\r\n')).buffer };
++}
++
++function handoverErrorMessage(error) {
++  const statusCode = error.statusCode || 0;
++  const message = error.message || '';
++  if (statusCode === 409) return '单据未装车，刷新后重试';
++  if (statusCode === 413) return '回单照片超过 10 MB，请压缩后重拍';
++  if (statusCode === 415) {
++    if (message.includes('分辨率')) return '回单照片分辨率过大，请压缩后重拍';
++    if (message.includes('仅支持')) return '回单照片只支持 JPEG、PNG 或 WebP';
++    return '回单照片无法解析，请重拍或换一张';
++  }
++  if (statusCode === 403) return '当前账号没有签收权限，请联系主管';
++  if (statusCode === 404) return '出库单不存在，刷新后重试';
++  if (statusCode === 400) return '签收信息不完整，请检查后重试';
++  if (statusCode === 0) return '网络连接失败，请检查网络后重试';
++  return '登记签收失败，请稍后重试';
++}
++
+ Page({
+   data: {
+     session: null,
+@@ -43,6 +146,14 @@ Page({
+     busy: false,
+     loadingUncertain: false,
+     loading: false,
++    canHandover: false,
++    latestHandoverText: '',
++    handoverVisible: false,
++    handoverReceivedBy: '',
++    handoverNote: '',
++    handoverPhotoPath: '',
++    handoverError: '',
++    handoverBusy: false,
+   },
+ 
+   onLoad() {
+@@ -97,15 +208,11 @@ Page({
+       const data = await request({
+         path: `/shipyard/outbound/mobile/orders/${orderId}`,
+       });
+-      const tasks = (data.tasks || []).map((task) => ({
+-        ...task,
+-        status_label: STATUS_LABELS[task.status] || task.status,
+-        status_class: statusClass(task.status),
+-        suffix_text: (task.expected_tag_suffixes || []).join('、'),
+-        can_outbound: task.status === 'PENDING',
+-        batch_text: (task.pallets || [])[0]?.batch_no || '—',
+-      }));
+-      const selectedOrder = { ...data, tasks };
++      const selectedOrder = decorateDetail(data);
++      const { handovers } = selectedOrder;
++      const latestHandoverText = handovers.length
++        ? `已签收：${handovers[0].received_by} · ${handovers[0].time_text}`
++        : '';
+       const loadingScope = loadingSubmissionScope(
+         this.data.session,
+         data.order.outbound_order_id,
+@@ -121,7 +228,11 @@ Page({
+         selectedOrder,
+         selectedOrderId: selectedOrder.order.outbound_order_id,
+         loadingUncertain,
++        canHandover: canRecordHandover(this.data.session)
++          && data.order.status === 'LOADED',
++        latestHandoverText,
+       });
++      this.downloadHandoverPhotos(handovers);
+       this.applyFilter(this.data.filter, selectedOrder);
+     } catch (error) {
+       wx.showToast({ title: error.message, icon: 'none' });
+@@ -161,6 +272,170 @@ Page({
+     });
+   },
+ 
++  // Reply-slip photos are served by an authenticated endpoint, and <image>
++  // cannot send an Authorization header: download each photo once and keep the
++  // temporary path for the thumbnail and the preview.
++  async downloadHandoverPhotos(handovers) {
++    const session = this.data.session;
++    const pending = (handovers || []).filter(
++      (item) => item.photo && item.photo.photo_id,
++    );
++    if (!pending.length) return;
++    const paths = {};
++    for (const item of pending) {
++      try {
++        const result = await new Promise((resolve, reject) => {
++          wx.downloadFile({
++            url: `${getApiBase()}/shipyard/outbound/photos/${item.photo.photo_id}`,
++            header: session ? { Authorization: `Bearer ${session.token}` } : {},
++            success: resolve,
++            fail: reject,
++          });
++        });
++        if (result.statusCode === 200 && result.tempFilePath) {
++          paths[item.handover_id] = result.tempFilePath;
++        }
++      } catch {
++        // A missing thumbnail must not hide the record itself.
++      }
++    }
++    const order = this.data.selectedOrder;
++    if (!order || !Object.keys(paths).length) return;
++    this.setData({
++      selectedOrder: {
++        ...order,
++        handovers: order.handovers.map((item) => (
++          paths[item.handover_id]
++            ? { ...item, local_path: paths[item.handover_id] }
++            : item
++        )),
++      },
++    });
++  },
++
++  openHandover() {
++    const order = this.data.selectedOrder;
++    if (!order || !this.data.canHandover || this.data.handoverBusy) return;
++    this.setData({
++      handoverVisible: true,
++      handoverReceivedBy: '',
++      handoverNote: '',
++      handoverPhotoPath: '',
++      handoverError: '',
++    });
++  },
++
++  closeHandover() {
++    if (this.data.handoverBusy) return;
++    this.setData({
++      handoverVisible: false,
++      handoverReceivedBy: '',
++      handoverNote: '',
++      handoverPhotoPath: '',
++      handoverError: '',
++    });
++  },
++
++  onReceivedByInput(event) {
++    this.setData({ handoverReceivedBy: event.detail.value, handoverError: '' });
++  },
++
++  onNoteInput(event) {
++    this.setData({ handoverNote: event.detail.value, handoverError: '' });
++  },
++
++  async chooseHandoverPhoto() {
++    if (this.data.handoverBusy) return;
++    try {
++      const media = await wx.chooseMedia({
++        count: 1,
++        mediaType: ['image'],
++        sourceType: ['camera', 'album'],
++        sizeType: ['compressed'],
++      });
++      const filePath = media.tempFiles[0].tempFilePath;
++      this.setData({ handoverPhotoPath: filePath, handoverError: '' });
++    } catch (error) {
++      if (error.errMsg && error.errMsg.includes('cancel')) return;
++      this.setData({ handoverError: '选择照片失败，请重试' });
++    }
++  },
++
++  clearHandoverPhoto() {
++    if (this.data.handoverBusy) return;
++    this.setData({ handoverPhotoPath: '' });
++  },
++
++  // Back-filling a signature is deliberately not idempotent (D-36: every call
++  // adds a new record), so there is no submission key here. Repeats are
++  // prevented by the busy flag plus the one-shot layer instead.
++  async submitHandover() {
++    const order = this.data.selectedOrder;
++    if (!order || this.data.handoverBusy) return;
++    const receivedBy = (this.data.handoverReceivedBy || '').trim();
++    const note = (this.data.handoverNote || '').trim();
++    if (!receivedBy) {
++      this.setData({ handoverError: '请填写签收人姓名' });
++      return;
++    }
++    if (receivedBy.length > 100) {
++      this.setData({ handoverError: '签收人姓名最多 100 个字，请缩短后重试' });
++      return;
++    }
++    if (note.length > 500) {
++      this.setData({ handoverError: '备注最多 500 个字，请缩短后重试' });
++      return;
++    }
++    const fields = { received_by: receivedBy };
++    if (note) fields.note = note;
++    const orderId = order.order.outbound_order_id;
++    const path = `/shipyard/outbound/orders/${orderId}/handovers`;
++    this.setData({ handoverBusy: true, handoverError: '' });
++    try {
++      if (this.data.handoverPhotoPath) {
++        await upload({
++          path,
++          filePath: this.data.handoverPhotoPath,
++          formData: fields,
++          timeout: 45000,
++        });
++      } else {
++        const { boundary, body } = handoverMultipart(fields);
++        await request({
++          path,
++          method: 'POST',
++          header: { 'content-type': `multipart/form-data; boundary=${boundary}` },
++          data: body,
++          timeout: 45000,
++        });
++      }
++      this.setData({
++        handoverVisible: false,
++        handoverReceivedBy: '',
++        handoverNote: '',
++        handoverPhotoPath: '',
++      });
++      wx.showToast({ title: '已登记签收', icon: 'success' });
++      await this.openOrder(orderId);
++      await this.loadOrders();
++    } catch (error) {
++      this.setData({ handoverError: handoverErrorMessage(error) });
++    } finally {
++      this.setData({ handoverBusy: false });
++    }
++  },
++
++  previewHandoverPhoto(event) {
++    const handoverId = event.currentTarget.dataset.id;
++    const order = this.data.selectedOrder;
++    if (!order) return;
++    const record = (order.handovers || []).find(
++      (item) => item.handover_id === handoverId,
++    );
++    if (!record || !record.local_path) return;
++    wx.previewImage({ current: record.local_path, urls: [record.local_path] });
++  },
++
+   confirmLoading() {
+     const order = this.data.selectedOrder;
+     if (!order || order.order.status !== 'OUTBOUND') return;
+@@ -193,21 +468,19 @@ Page({
+           });
+           clearSubmissionKey(submissionScope);
+           wx.showToast({ title: '装车已确认', icon: 'success' });
++          const selectedOrder = decorateDetail(data);
++          const { handovers } = selectedOrder;
+           this.setData({
+-            selectedOrder: {
+-              ...data,
+-              tasks: data.tasks.map((task) => ({
+-                ...task,
+-                status_label: STATUS_LABELS[task.status] || task.status,
+-                status_class: statusClass(task.status),
+-                suffix_text: (task.expected_tag_suffixes || []).join('、'),
+-                can_outbound: task.status === 'PENDING',
+-                batch_text: (task.pallets || [])[0]?.batch_no || '—',
+-              })),
+-            },
++            selectedOrder,
+             selectedOrderId: data.order.outbound_order_id,
+             loadingUncertain: false,
++            canHandover: canRecordHandover(this.data.session)
++              && data.order.status === 'LOADED',
++            latestHandoverText: handovers.length
++              ? `已签收：${handovers[0].received_by} · ${handovers[0].time_text}`
++              : '',
+           });
++          this.downloadHandoverPhotos(handovers);
+           await this.loadOrders();
+         } catch (error) {
+           if (isAmbiguousSubmissionError(error)) {
+diff --git a/miniprogram/pages/outbound/index.wxml b/miniprogram/pages/outbound/index.wxml
+index 8475a49..d473dd6 100644
+--- a/miniprogram/pages/outbound/index.wxml
++++ b/miniprogram/pages/outbound/index.wxml
+@@ -72,7 +72,7 @@
+         {{item.can_outbound ? '开始整票出库' : '查看核销记录'}}
+       </button>
+       <view wx:if="{{item.confirmation}}" class="confirmation">
+-        {{item.confirmation.outbound_by}} · {{item.confirmation.outbound_at}}
++        {{item.confirmation.outbound_by}} · {{item.confirmation.outbound_at_text}}
+       </view>
+     </view>
+ 
+@@ -84,11 +84,92 @@
+         {{loadingUncertain ? '重试确认整单装车' : '确认整单装车'}}
+       </button>
+     </view>
+-    <view wx:elif="{{selectedOrder.order.status === 'LOADED'}}" class="loading-done">
+-      已由 {{selectedOrder.order.loading.loaded_by}} 于 {{selectedOrder.order.loading.loaded_at}} 确认装车
++    <view wx:elif="{{selectedOrder.order.status === 'LOADED'}}">
++      <view class="loading-done">
++        已由 {{selectedOrder.order.loading.loaded_by}} 于 {{selectedOrder.order.loading.loaded_at_text}} 确认装车
++      </view>
++      <view wx:if="{{latestHandoverText}}" class="handover-latest">{{latestHandoverText}}</view>
++      <view wx:if="{{canHandover}}" class="sticky-actions">
++        <button class="button-primary" bindtap="openHandover" disabled="{{handoverBusy}}">
++          登记签收
++        </button>
++      </view>
+     </view>
+     <view wx:elif="{{selectedOrder.summary.shortage_line_count > 0}}" class="notice">
+       该出库单仍有库存缺口，补齐前不能确认整单装车。
+     </view>
++
++    <block wx:if="{{selectedOrder.handovers && selectedOrder.handovers.length}}">
++      <view class="section-title">签收记录</view>
++      <view
++        wx:for="{{selectedOrder.handovers}}"
++        wx:key="handover_id"
++        class="card handover-card"
++      >
++        <view class="row-start">
++          <view class="grow">
++            <view class="title">{{item.received_by}}</view>
++            <view class="subtitle">{{item.time_text}} · 登记人 {{item.created_by}}</view>
++          </view>
++          <view
++            wx:if="{{item.has_photo}}"
++            class="chip {{item.local_path ? 'chip-success' : ''}}"
++            data-id="{{item.handover_id}}"
++            bindtap="previewHandoverPhoto"
++          >
++            回单照片
++          </view>
++        </view>
++        <view wx:if="{{item.note}}" class="subtitle handover-note">{{item.note}}</view>
++      </view>
++    </block>
+   </block>
++
++  <view wx:if="{{handoverVisible}}" class="picker-mask">
++    <view class="handover-sheet">
++      <view class="picker-title">登记签收</view>
++      <view class="picker-copy">签收时间按提交时的系统时间记录，不需要手填；回单照片可选。</view>
++      <view class="field">
++        <view class="label">签收人</view>
++        <input
++          class="input"
++          value="{{handoverReceivedBy}}"
++          maxlength="100"
++          placeholder="填写签收人姓名"
++          bindinput="onReceivedByInput"
++          disabled="{{handoverBusy}}"
++        />
++      </view>
++      <view class="field">
++        <view class="label">备注（可选）</view>
++        <textarea
++          class="textarea"
++          value="{{handoverNote}}"
++          maxlength="500"
++          placeholder="可填写车牌、异常或缺件说明"
++          bindinput="onNoteInput"
++          disabled="{{handoverBusy}}"
++        />
++      </view>
++      <view class="field">
++        <view class="label">回单照片（可选）</view>
++        <view wx:if="{{handoverPhotoPath}}" class="handover-photo-row">
++          <image class="handover-thumb" src="{{handoverPhotoPath}}" mode="aspectFill" />
++          <button class="button-secondary handover-remove" bindtap="clearHandoverPhoto" disabled="{{handoverBusy}}">
++            移除照片
++          </button>
++        </view>
++        <button wx:else class="button-secondary" bindtap="chooseHandoverPhoto" disabled="{{handoverBusy}}">
++          拍照或从相册选
++        </button>
++      </view>
++      <view wx:if="{{handoverError}}" class="notice">{{handoverError}}</view>
++      <view class="picker-actions">
++        <button class="button-secondary" bindtap="closeHandover" disabled="{{handoverBusy}}">取消</button>
++        <button class="button-primary" bindtap="submitHandover" loading="{{handoverBusy}}" disabled="{{handoverBusy}}">
++          提交签收
++        </button>
++      </view>
++    </view>
++  </view>
+ </view>
+diff --git a/miniprogram/pages/outbound/index.wxss b/miniprogram/pages/outbound/index.wxss
+index 8fbc964..e770e84 100644
+--- a/miniprogram/pages/outbound/index.wxss
++++ b/miniprogram/pages/outbound/index.wxss
+@@ -92,3 +92,82 @@
+   background: #e5f5ec;
+   text-align: center;
+ }
++
++.handover-latest {
++  margin-top: 18rpx;
++  padding: 16rpx 18rpx;
++  border-radius: 12rpx;
++  color: #17613a;
++  background: #e5f5ec;
++  font-size: 24rpx;
++  text-align: center;
++}
++
++.handover-card {
++  margin-top: 18rpx;
++}
++
++.handover-note {
++  margin-top: 12rpx;
++}
++
++.picker-mask {
++  position: fixed;
++  inset: 0;
++  z-index: 50;
++  display: flex;
++  align-items: flex-end;
++  background: rgba(18, 31, 40, 0.48);
++}
++
++.handover-sheet {
++  width: 100%;
++  max-height: 88vh;
++  overflow-y: auto;
++  padding: 34rpx 28rpx calc(28rpx + env(safe-area-inset-bottom));
++  border-radius: 28rpx 28rpx 0 0;
++  background: #fff;
++  box-sizing: border-box;
++}
++
++.picker-title {
++  color: #163b54;
++  font-size: 36rpx;
++  font-weight: 700;
++}
++
++.picker-copy {
++  margin-top: 12rpx;
++  color: #5c6e7a;
++  font-size: 24rpx;
++  line-height: 1.55;
++}
++
++.handover-photo-row {
++  display: flex;
++  gap: 18rpx;
++  align-items: center;
++  margin-top: 12rpx;
++}
++
++.handover-thumb {
++  width: 168rpx;
++  height: 126rpx;
++  border-radius: 12rpx;
++  background: #eef2f5;
++}
++
++.handover-remove {
++  flex: 1;
++}
++
++.picker-actions {
++  display: flex;
++  gap: 18rpx;
++  margin-top: 26rpx;
++}
++
++.picker-actions .button-secondary,
++.picker-actions .button-primary {
++  flex: 1;
++}
+=== new file: miniprogram/utils/time.js ===
+// The mini program always shows Beijing time, no matter what time zone the
+// device (or the test process) reports. We deliberately do NOT use
+// toLocaleString with `timeZone: 'Asia/Shanghai'`: iOS WeChat ships an
+// incomplete Intl implementation and silently ignores that option on some
+// models, which would leave the display on the device time zone.
+const BEIJING_OFFSET_MS = 8 * 60 * 60 * 1000;
+
+function pad(value) {
+  return String(value).padStart(2, '0');
+}
+
+// `value` is any Date-parsable ISO-8601 string (with `Z`, with an offset, or
+// without a zone — the last one is read by Date as local time, matching how the
+// backend serialises naive timestamps).
+function formatBeijing(value) {
+  if (!value) return '';
+  const time = new Date(value).getTime();
+  if (Number.isNaN(time)) return value;
+  const shifted = new Date(time + BEIJING_OFFSET_MS);
+  return `${pad(shifted.getUTCMonth() + 1)}-${pad(shifted.getUTCDate())} `
+    + `${pad(shifted.getUTCHours())}:${pad(shifted.getUTCMinutes())}`;
+}
+
+module.exports = { formatBeijing };
+=== new files: miniprogram/tests/outbound-handover.test.js, miniprogram/tests/time.test.js （内容见仓库） ===

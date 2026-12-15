@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { api } from '../api.js';
 import Modal from './Modal.jsx';
 
@@ -7,6 +8,7 @@ import Modal from './Modal.jsx';
 // the return SO (order_type=return) linked to the parent. No goods move here --
 // the warehouse receives against the RMA later (the RMA page).
 export default function CreateRmaModal({ so, lines, onClose, onCreated }) {
+  const { t } = useTranslation();
   const returnableLines = (lines || []).filter((l) => (l.quantity_shipped || 0) > 0);
 
   // selection keyed by so_line_id -> quantity to return. Seeded to the full
@@ -47,7 +49,7 @@ export default function CreateRmaModal({ so, lines, onClose, onCreated }) {
       }
     }
     if (body.lines.length === 0) {
-      setError('Select at least one line to return');
+      setError(t('createRma.selectAtLeastOneLine'));
       return;
     }
     if (memo.trim()) body.memo = memo.trim();
@@ -58,25 +60,25 @@ export default function CreateRmaModal({ so, lines, onClose, onCreated }) {
       onCreated?.(await res.json());
     } else {
       const data = await res?.json();
-      setError(data?.error || 'Failed to create RMA');
+      setError(data?.error || t('createRma.createFailed'));
       setSaving(false);
     }
   }
 
   return (
     <Modal
-      title={`Create RMA for ${so.so_number}`}
+      title={t('createRma.title', { soNumber: so.so_number })}
       onClose={onClose}
       size="wide"
       footer={
         <>
-          <button className="btn" onClick={onClose} disabled={saving}>Cancel</button>
+          <button className="btn" onClick={onClose} disabled={saving}>{t('common.cancel')}</button>
           <button
             className="btn btn-primary"
             onClick={submit}
             disabled={saving || returnableLines.length === 0}
           >
-            {saving ? 'Creating...' : 'Create RMA'}
+            {saving ? t('createRma.creating') : t('createRma.submit')}
           </button>
         </>
       }
@@ -84,7 +86,7 @@ export default function CreateRmaModal({ so, lines, onClose, onCreated }) {
       {error && <div className="form-error">{error}</div>}
       {returnableLines.length === 0 ? (
         <p style={{ fontSize: 13, color: 'var(--text-secondary)' }}>
-          No shipped lines to return.
+          {t('createRma.noShippedLines')}
         </p>
       ) : (
         <table className="lines-table">
@@ -92,9 +94,9 @@ export default function CreateRmaModal({ so, lines, onClose, onCreated }) {
             <tr>
               <th style={{ width: 36 }}></th>
               <th>SKU</th>
-              <th>Item</th>
-              <th style={{ textAlign: 'right' }}>Shipped</th>
-              <th style={{ width: 100, textAlign: 'right' }}>Return Qty</th>
+              <th>{t('createRma.item')}</th>
+              <th style={{ textAlign: 'right' }}>{t('createRma.shipped')}</th>
+              <th style={{ width: 100, textAlign: 'right' }}>{t('createRma.returnQty')}</th>
             </tr>
           </thead>
           <tbody>
@@ -140,12 +142,12 @@ export default function CreateRmaModal({ so, lines, onClose, onCreated }) {
       {returnableLines.length > 0 && (
         <div style={{ marginTop: 16 }}>
           <label style={{ display: 'block', fontSize: 13, color: 'var(--text-secondary)', marginBottom: 4 }}>
-            Note (optional)
+            {t('createRma.noteOptional')}
           </label>
           <textarea
             className="form-input"
             rows={2}
-            placeholder="Operator note on this RMA"
+            placeholder={t('createRma.notePlaceholder')}
             value={memo}
             data-testid="create-rma-memo"
             onChange={(e) => setMemo(e.target.value)}

@@ -1,0 +1,69 @@
+# B17 交付前基线（批次 17-F / 到货验收单上传与复核页）
+
+采集时间：2026-12-09 17:52（Asia/Shanghai）｜分支 `wang`｜基线 `ea69b27`（含 B16 `016b244`，本地待推送）
+
+## 1. 基线数字（B15 交付值，用于本批对比）
+
+```
+管理端测试   38 文件 / 267 项
+语言包       en 2069 leaf / zh-CN 2069 leaf
+构建产物     JS 966,106 B（gzip 248.67 kB） / CSS 29,654 B
+```
+
+## 2. 相关代码现状（带 文件:行号）
+
+```
+验收单上传端点（B16 交付）
+  api/routes/shipyard/acceptance.py:55   POST /inbound/acceptance-sheets
+    multipart：warehouse_id（必填）/ file（JPEG/PNG/WebP，≤10 MB）/ manifest_id（可选 UUID）
+    201 → {sheet, matched_manifest|null, warnings[]}
+    写角色 SHIPYARD_MANAGER/RECEIVER + 页面键 inbound（:32、:57-58）
+
+验收单列表
+  api/routes/shipyard/acceptance.py:117  GET /inbound/acceptance-sheets?warehouse_id=&limit=&offset=
+    → {sheets[], total, limit, offset}；列表项含 item_count，不含 parsed（service:264-305），created_at DESC
+
+验收单详情与原图
+  api/routes/shipyard/acceptance.py:158  GET /inbound/acceptance-sheets/<sheet_id>
+  api/routes/shipyard/acceptance.py:171  GET /inbound/acceptance-sheets/<sheet_id>/file（Cookie 认证）
+
+解析结构（service:46-70、acceptance_parser.py:11-39）
+  sheet.parsed = {fields{}, items[], warnings[]}
+  fields 规范键 9：acceptance_no / delivery_note_no / supplier / delivered_by /
+                   engineering_no / project_no / buyer / po_no / urgent
+  items  规范键 10：material_code / item_name / item_spec / unit / supplied_quantity /
+                   ordered_quantity / qualified_quantity / unqualified_quantity /
+                   unqualified_reason / storage_location
+
+错误码
+  duplicate_acceptance_sheet(409, errors.py:145) / unsupported_file_type(415) /
+  unsupported_media_type(415) / file_too_large(413) / invalid_manifest_id(400) / 403
+
+清单下拉数据源
+  api/routes/shipyard/inbound.py:44      GET /inbound/manifests?warehouse_id=&limit=
+    → {manifests[]}，元素含 manifest_id / manifest_no / status / expected_arrival_date 等
+
+管理端现状
+  admin/src/App.jsx:114                  已有 /shipyard-inbound 路由，无验收单路由
+  admin/src/components/Sidebar.jsx:40     inbound 分组 receiving 之后无验收单入口
+  admin/src/pages/ShipyardInbound.jsx    可复用的上传/清单加载/notice 模式（:105-153、:168-183）
+```
+
+## 3. 复现方式
+
+```powershell
+git log --oneline -1          # ea69b27
+git status --porcelain        # 交付前仅另一会话的 docs/shipyard/backlog.md
+docker run --rm -v "${PWD}\admin:/app" -v "sentry-admin-node-modules:/app/node_modules" `
+  -w /app -e CI=1 node:20-alpine sh -c "npm test"
+# 基线：38 文件 / 267 项通过
+```
+
+## 4. 本批判据（任务书 17-F 第三节）
+
+1. `git status` 只有 `admin/` 与 `docs/evidence/17-F/`；
+2. 测试 ≥273 项全绿（基线 267 + 至少 6），`i18n-keys` 通过；
+3. 构建成功，产物与 966,106 B 对比；
+4. `git grep -nE '>[A-Z][A-Za-z ]{6,}<' -- admin/src/pages/ShipyardAcceptance.jsx` 为 0；
+5. 默认中文下为中文，切 EN 后新增文案为英文，语言包集合相等；
+6. 既有断言一条不改。

@@ -1,0 +1,23 @@
+B40 验收复核（计划会话独立复跑，2026-12-11）
+============================================
+
+一、范围
+git diff cae867d..5b7d525：7 个文件，全部在 miniprogram/（收货页 js/wxml/wxss、payload.js、receipt.js、
+两个测试文件）；无 api/、无 db/、无 admin/、无新依赖。
+
+二、小程序门禁
+`node --test tests/` → **46 项 / 46 通过 / 0 失败**（基线 34，+12，与报告一致），耗时 0.45 s。
+
+三、独立载荷核对（容器内直接调用 `buildReceiptConfirmation`）
+- 不拆票：`keys = idempotency_key, received_quantity, client_device_id, pallets`，
+  **`'splits' in body === false`** —— 与改造前逐字段一致（幂等键不受影响）。
+- 传空数组：同样不含 `splits` 键。
+- 拆一组：`splits = [{"bin_id":12,"tag_suffixes":["1-1"],"reason":"放不下"}]`，`bin_id` 为数字。
+
+四、契约对拍（对 39 / 43）
+- `POST /inbound/tickets/<id>/receipts` 的 `splits` 结构、≤5 组、`tag_suffixes` 来自本次 pallets；
+- 库位来自 43 的 `GET /inbound/receiving-bins`（只读字段 `bin_id`/`location_path`）；
+- 成功文案用「本次共收 = receipt.received_quantity + Σsplits[].quantity」推导，未误用原票实收。
+
+五、结论
+数字与报告一致；`splits` 键的三态（不传/空数组/有组）处理正确，拆票前端入口打通，无返工项。

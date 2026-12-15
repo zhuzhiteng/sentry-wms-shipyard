@@ -1,0 +1,365 @@
+login 200 as demo_shipyard_manager
+
+== GET /inventory/bins?warehouse_id=1 -> 200
+{
+  "bins": [
+    {
+      "bin_code": "BULK-01",
+      "bin_id": 12,
+      "is_active": true,
+      "location_path": "BULK / BULK-01",
+      "zone_code": "BULK",
+      "zone_id": 3,
+      "zone_name": "Bulk Storage"
+    },
+    {
+      "bin_code": "BULK-02",
+      "bin_id": 13,
+      "is_active": true,
+      "location_path": "BULK / BULK-02",
+      "zone_code": "BULK",
+      "zone_id": 3,
+      "zone_name": "Bulk Storage"
+    },
+    {
+      "bin_code": "A-01-01",
+      "bin_id": 3,
+      "is_active": true,
+      "location_path": "PICK / A-01-01",
+      "zone_code": "PICK",
+      "zone_id": 2,
+      "zone_name": "Pick Zone"
+    },
+    {
+      "bin_code": "A-01-02",
+      "bin_id": 4,
+      "is_active": true,
+      "location_path": "PICK / A-01-02",
+      "zone_code": "PICK",
+      "zone_id": 2,
+      "zone_name": "Pick Zone"
+    },
+    {
+      "bin_code": "A-01-03",
+      "bin_id": 5,
+      "is_active": true,
+      "location_path": "PICK / A-01-03",
+      "zone_code": "PICK",
+      "zone_id": 2,
+      "zone_name": "Pick Zone"
+    },
+    {
+      "bin_code": "A-02-01",
+      "bin_id": 6,
+      "is_active": true,
+      "location_path": "PICK / A-02-01",
+      "zone_code": "PICK",
+      "zone_id": 2,
+      "zone_name": "Pick Zone"
+    },
+    {
+      "bin_code": "A-02-02",
+      "bin_id": 7,
+      "is_active": true,
+      "location_path": "PICK / A-02-02",
+      "zone_code": "PICK",
+      "zone_id": 2,
+      "zone_name": "Pick Zone"
+    },
+    {
+      "bin_code": "A-02-03",
+      "bin_id": 8,
+      "is_active": true,
+      "location_path": "PICK / A-02-03",
+      "zone_code": "PICK",
+      "zone_id": 2,
+      "zone_name": "Pick Zone"
+    },
+    {
+      "bin_code": "B-01-01",
+      "bin_id": 9,
+      "is_active": true,
+      "location_path": "PICK / B-01-01",
+      "zone_code": "PICK",
+      "zone_id": 2,
+      "zone_name": "Pick Zone"
+    },
+    {
+      "bin_code": "B-01-02",
+      "bin_id": 10,
+      "is_active": true,
+      "location_path": "PICK / B-01-02",
+      "zone_code": "PICK",
+      "zone_id": 2,
+      "zone_name": "Pick Zone"
+    },
+    {
+      "bin_code": "B-01-03",
+      "bin_id": 11,
+      "is_active": true,
+      "location_path": "PICK / B-01-03",
+      "zone_code": "PICK",
+      "zone_id": 2,
+      "zone_name": "Pick Zone"
+    },
+    {
+      "bin_code": "QC-01",
+      "bin_id": 16,
+      "is_active": true,
+      "location_path": "QC / QC-01",
+      "zone_code": "QC",
+      "zone_id": 6,
+      "zone_name": "Quality Control"
+    },
+    {
+      "bin_code": "RECV-01",
+      "bin_id": 1,
+      "is_active": true,
+      "location_path": "RCV / RECV-01",
+      "zone_code": "RCV",
+      "zone_id": 1,
+      "zone_name": "Receiving Area"
+    },
+    {
+      "bin_code": "RECV-02",
+      "bin_id": 2,
+      "is_active": true,
+      "location_path": "RCV / RECV-02",
+      "zone_code": "RCV",
+      "zone_id": 1,
+      "zone_name": "Receiving Area"
+    },
+    {
+      "bin_code": "SHIP-01",
+      "bin_id": 14,
+      "is_active": true,
+      "location_path"
+
+== GET tickets status=PARTIAL -> 200
+{
+  "items": [
+    {
+      "batch_nos": [
+        "BATCH-B09-EVID"
+      ],
+      "bin_code": "RECV-01",
+      "bin_id": 1,
+      "created_at": "2026-12-09T06:54:04.871539+00:00",
+      "declared_quantity": "12.000",
+      "engineering_no": "",
+      "expected_pallet_count": null,
+      "item_name": "舷梯支架",
+      "item_spec": "S-B09-EVID",
+      "location_path": "RCV / RECV-01",
+      "manufacturer_name": "测试船舶配件有限公司",
+      "material_code": "MAT-B09-EVID",
+      "on_hand_quantity": "5.000",
+      "pallet_count": 2,
+      "production_drawing_no": "D-001",
+      "received_quantity": "5.000",
+      "ship_no": "H9909",
+      "shortage_quantity": "7.000",
+      "shortage_status": "PENDING_REPORT",
+      "status": "PARTIAL",
+      "tag_suffixes": [
+        "1-1",
+        "1-2"
+      ],
+      "ticket_id": "ebf40d7a-011b-4abc-8367-31bcb21eb7e7",
+      "ticket_no": "SY-20261209-4E33A37AA897",
+      "zone_code": "RCV",
+      "zone_id": 1,
+      "zone_name": "Receiving Area"
+    }
+  ],
+  "limit": 1,
+  "offset": 0,
+  "total": 1
+}
+
+ticket SY-20261209-4E33A37AA897 bin 1 (RCV / RECV-01) -> bin 12 (BULK / BULK-01)
+
+== POST move -> 200
+{
+  "move": {
+    "from_bin_id": 1,
+    "from_location_path": "RCV / RECV-01",
+    "move_id": "620ac8c2-55f6-4c8c-baeb-2a2e0e0afa02",
+    "moved_at": "2026-12-10T03:00:52.050241+00:00",
+    "moved_by": "demo_shipyard_manager",
+    "reason": "现场通道整理",
+    "ticket_id": "ebf40d7a-011b-4abc-8367-31bcb21eb7e7",
+    "to_bin_id": 12,
+    "to_location_path": "BULK / BULK-01",
+    "warehouse_id": 1
+  },
+  "ticket": {
+    "batch_nos": [
+      "BATCH-B09-EVID"
+    ],
+    "bin_code": "BULK-01",
+    "bin_id": 12,
+    "created_at": "2026-12-09T06:54:04.871539+00:00",
+    "declared_quantity": "12.000",
+    "engineering_no": "",
+    "expected_pallet_count": null,
+    "item_name": "舷梯支架",
+    "item_spec": "S-B09-EVID",
+    "location_path": "BULK / BULK-01",
+    "manufacturer_name": "测试船舶配件有限公司",
+    "material_code": "MAT-B09-EVID",
+    "on_hand_quantity": "5.000",
+    "pallet_count": 2,
+    "pallets": [
+      {
+        "batch_no": "BATCH-B09-EVID",
+        "factory_pallet_no": null,
+        "installation_pallet_no": null,
+        "pallet_id": "32951d51-779d-4ba6-9f1f-c5c0653cbc25",
+        "received_at": "2026-12-09T06:54:04.906124+00:00",
+        "status": "RECEIVED",
+        "tag_suffix": "1-1"
+      },
+      {
+        "batch_no": "BATCH-B09-EVID",
+        "factory_pallet_no": null,
+        "installation_pallet_no": null,
+        "pallet_id": "17d8be0c-94fa-43c2-8ee8-3324253b8e5c",
+        "received_at": "2026-12-09T06:54:04.908971+00:00",
+        "status": "RECEIVED",
+        "tag_suffix": "1-2"
+      }
+    ],
+    "production_drawing_no": "D-001",
+    "received_quantity": "5.000",
+    "ship_no": "H9909",
+    "shortage_quantity": "7.000",
+    "shortage_status": "PENDING_REPORT",
+    "status": "PARTIAL",
+    "tag_suffixes": [
+      "1-1",
+      "1-2"
+    ],
+    "ticket_id": "ebf40d7a-011b-4abc-8367-31bcb21eb7e7",
+    "ticket_no": "SY-20261209-4E33A37AA897",
+    "zone_code": "BULK",
+    "zone_id": 3,
+    "zone_name": "Bulk Storage"
+  }
+}
+
+== POST move to same bin -> 409
+{
+  "bin_id": 12,
+  "error": "ticket_move_noop",
+  "location_path": "BULK / BULK-01",
+  "message": "票货已在目标库位",
+  "ticket_id": "ebf40d7a-011b-4abc-8367-31bcb21eb7e7"
+}
+
+== POST move to unknown bin -> 404
+{
+  "bin_id": 999999,
+  "error": "bin_not_found",
+  "message": "目标库位不存在或不属于当前仓库",
+  "warehouse_id": 1
+}
+
+== GET moves -> 200
+{
+  "moves": [
+    {
+      "from_bin_id": 1,
+      "from_location_path": "RCV / RECV-01",
+      "move_id": "620ac8c2-55f6-4c8c-baeb-2a2e0e0afa02",
+      "moved_at": "2026-12-10T03:00:52.050241+00:00",
+      "moved_by": "demo_shipyard_manager",
+      "reason": "现场通道整理",
+      "ticket_id": "ebf40d7a-011b-4abc-8367-31bcb21eb7e7",
+      "to_bin_id": 12,
+      "to_location_path": "BULK / BULK-01",
+      "warehouse_id": 1
+    }
+  ]
+}
+
+== POST move on EXPECTED ticket -> 409
+{
+  "allowed_statuses": [
+    "IN_STOCK",
+    "PARTIAL"
+  ],
+  "error": "ticket_move_not_allowed",
+  "message": "当前票货状态不允许改派",
+  "status": "EXPECTED",
+  "ticket_id": "d5417b62-fc12-40fb-b954-25c772e291a5"
+}
+
+== POST move back -> 200
+{
+  "move": {
+    "from_bin_id": 12,
+    "from_location_path": "BULK / BULK-01",
+    "move_id": "58f3ce23-8ab5-494f-a072-4c852f926e46",
+    "moved_at": "2026-12-10T03:00:52.289707+00:00",
+    "moved_by": "demo_shipyard_manager",
+    "reason": "复核后还原",
+    "ticket_id": "ebf40d7a-011b-4abc-8367-31bcb21eb7e7",
+    "to_bin_id": 1,
+    "to_location_path": "RCV / RECV-01",
+    "warehouse_id": 1
+  },
+  "ticket": {
+    "batch_nos": [
+      "BATCH-B09-EVID"
+    ],
+    "bin_code": "RECV-01",
+    "bin_id": 1,
+    "created_at": "2026-12-09T06:54:04.871539+00:00",
+    "declared_quantity": "12.000",
+    "engineering_no": "",
+    "expected_pallet_count": null,
+    "item_name": "舷梯支架",
+    "item_spec": "S-B09-EVID",
+    "location_path": "RCV / RECV-01",
+    "manufacturer_name": "测试船舶配件有限公司",
+    "material_code": "MAT-B09-EVID",
+    "on_hand_quantity": "5.000",
+    "pallet_count": 2,
+    "pallets": [
+      {
+        "batch_no": "BATCH-B09-EVID",
+        "factory_pallet_no": null,
+        "installation_pallet_no": null,
+        "pallet_id": "32951d51-779d-4ba6-9f1f-c5c0653cbc25",
+        "received_at": "2026-12-09T06:54:04.906124+00:00",
+        "status": "RECEIVED",
+        "tag_suffix": "1-1"
+      },
+      {
+        "batch_no": "BATCH-B09-EVID",
+        "factory_pallet_no": null,
+        "installation_pallet_no": null,
+        "pallet_id": "17d8be0c-94fa-43c2-8ee8-3324253b8e5c",
+        "received_at": "2026-12-09T06:54:04.908971+00:00",
+        "status": "RECEIVED",
+        "tag_suffix": "1-2"
+      }
+    ],
+    "production_drawing_no": "D-001",
+    "received_quantity": "5.000",
+    "ship_no": "H9909",
+    "shortage_quantity": "7.000",
+    "shortage_status": "PENDING_REPORT",
+    "status": "PARTIAL",
+    "tag_suffixes": [
+      "1-1",
+      "1-2"
+    ],
+    "ticket_id": "ebf40d7a-011b-4abc-8367-31bcb21eb7e7",
+    "ticket_no": "SY-20261209-4E33A37AA897",
+    "zone_code": "RCV",
+    "zone_id": 1,
+    "zone_name": "Receiving Area"
+  }
+}

@@ -1,0 +1,63 @@
+=== 契约：docs/shipyard/formal-outbound-api.md:309-335 ===
+`POST /api/shipyard/outbound/orders/<outbound_order_id>/handovers`（**multipart**）
+
+```text
+必填 received_by   1–100（btrim 后非空）—— 签收人姓名，自由文本，不需要系统账号
+可选 received_at   ISO8601（缺省 = 服务端 now；无偏移按 UTC 解释）
+可选 note          ≤500
+可选 file          ≤10 MiB，JPEG/PNG/WebP，必须是可解码真图（B62 口径），入库前烧水印
+```
+
+只有 **`LOADED`** 出库单可签收（否则 409 `outbound_order_state_conflict`，body 带 `status`/`expected`）；
+权限为主管 / 出库员 + 页面键 `shipyard-outbound`（`ADMIN` 放行）。成功 **201** 返回
+`{handover: {handover_id, received_by, received_at, note, photo|null, created_by, created_at}, photo|null}`。
+
+- 回单照片 `photo_kind='HANDOVER'`，**挂在单据上而不是票上**：`ticket_id` 为 `NULL`、`outbound_order_id` 有值
+  （迁移 105 的表级 CHECK 要求二者必有其一）；
+- **允许同一单多次补录**（第一次没拍清可再补），不加唯一约束、不做作废；`created_by` 是登记人账号，
+  `received_by` 是签收人姓名——两者不是同一个人；
+- 签收**不与退回入库/撤装车耦合**：已签收的单仍可退回或撤装车（签收是"货到了"，退回是"货回来了"）；
+- 出库单详情新增顶层 `handovers[]`（按 `received_at DESC, created_at DESC` 排序），
+  照片用既有 `GET /api/shipyard/outbound/photos/<photo_id>` 下载。
+
+| 错误 | 场景 |
+| --- | --- |
+| 409 `outbound_order_state_conflict` | 出库单不是 `LOADED` |
+| 415 `unsupported_file_type` | 照片无法解析 / 分辨率过大（**不写库**） |
+| 413 `file_too_large` | 超过 10 MiB |
+| 400 `received_by_required` / `received_by_too_long` / `note_too_long` / `invalid_received_at` | 表单校验 |
+
+=== 后端强制 multipart（api/routes/shipyard/formal_outbound.py:659-665） ===
+    if not request.mimetype.startswith("multipart/form-data"):
+        return jsonify(
+            {
+                "error": "unsupported_media_type",
+                "message": "请使用 multipart/form-data 提交签收",
+            }
+        ), 415
+
+=== 后端表单字段（formal_outbound.py:675-731 摘要） ===
+    received_by = (request.form.get("received_by") or "").strip()
+    if not received_by:
+        return jsonify(
+            {
+                "error": "received_by_required",
+                "message": "签收人不能为空",
+            }
+        ), 400
+    note = (request.form.get("note") or "").strip() or None
+    if note is not None and len(note) > 500:
+...
+（file 为可选：uploaded = request.files.get("file")，无 file 时 upload=None）
+
+=== 小程序提交字段（pages/outbound/index.js） ===
+`Content-Disposition: form-data; name="${name}"`,
+? `已签收：${handovers[0].received_by} · ${handovers[0].time_text}`
+const fields = { received_by: receivedBy };
+if (note) fields.note = note;
+header: { 'content-type': `multipart/form-data; boundary=${boundary}` },
+
+=== 结论 ===
+字段名：file（wx.uploadFile 固定 name）/ received_by / note，与契约逐字一致；
+不传 received_at（页面无该字段，测试断言 body 不含 received_at）；
+无照片时仍以 multipart/form-data 提交（后端 659-665 对非 multipart 直接 415）。

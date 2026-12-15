@@ -1,0 +1,1816 @@
+commit 569e56d00d688f6a08cb1bd7ffd56729906abae7
+Author: wang <2335060221@st.usst.edu.cn>
+Date:   Fri Dec 11 22:29:32 2026 +0800
+
+    feat(shipyard): 异常出库（吊牌缺失/破损）后端（B49）
+
+ api/constants.py                                   |   4 +
+ api/routes/shipyard/formal_outbound.py             |  93 ++
+ api/schemas/shipyard.py                            |  36 +-
+ api/services/shipyard/errors.py                    |  14 +
+ api/services/shipyard/outbound_turnover_service.py | 309 ++++++-
+ api/tests/conftest.py                              |   1 +
+ api/tests/shipyard/test_outbound_exception.py      | 958 +++++++++++++++++++++
+ db/migrations/101_shipyard_outbound_exceptions.sql |  75 ++
+ db/schema.sql                                      |  52 +-
+ 9 files changed, 1532 insertions(+), 10 deletions(-)
+diff --git a/api/constants.py b/api/constants.py
+index 4162b06..3191429 100644
+--- a/api/constants.py
++++ b/api/constants.py
+@@ -373,6 +373,8 @@ SHIPYARD_PHOTO_PALLET = "PALLET"
+ SHIPYARD_PHOTO_GROUP = "GROUP"
+ SHIPYARD_PHOTO_AREA = "AREA"
+ SHIPYARD_PHOTO_DIFFERENCE = "DIFFERENCE"
++# Exception outbound (B49 / D-31): the "说明" photo of a labelled-damaged pallet.
++SHIPYARD_PHOTO_EXCEPTION = "EXCEPTION"
+ 
+ SHIPYARD_LEDGER_RECEIPT = "RECEIPT"
+ SHIPYARD_LEDGER_OUTBOUND = "OUTBOUND"
+@@ -435,6 +437,8 @@ ACTION_SHIPYARD_OUTBOUND_MANIFEST_VOIDED = "SHIPYARD_OUTBOUND_MANIFEST_VOIDED"
+ # D-29: a manual manifest derived from an existing one (change order).
+ ACTION_SHIPYARD_OUTBOUND_MANIFEST_CHANGED = "SHIPYARD_OUTBOUND_MANIFEST_CHANGED"
+ ACTION_SHIPYARD_TICKET_OUTBOUND = "SHIPYARD_TICKET_OUTBOUND"
++# D-31: a manager released labelled-damaged pallets with three photos + reason.
++ACTION_SHIPYARD_OUTBOUND_EXCEPTION = "SHIPYARD_OUTBOUND_EXCEPTION"
+ ACTION_SHIPYARD_TICKET_MOVED = "SHIPYARD_TICKET_MOVED"
+ ACTION_SHIPYARD_OUTBOUND_REVERSED = "SHIPYARD_OUTBOUND_REVERSED"
+ ACTION_SHIPYARD_OUTBOUND_REVERSAL_RESTOCKED = (
+diff --git a/api/routes/shipyard/formal_outbound.py b/api/routes/shipyard/formal_outbound.py
+index 477f946..ec7d5a7 100644
+--- a/api/routes/shipyard/formal_outbound.py
++++ b/api/routes/shipyard/formal_outbound.py
+@@ -22,6 +22,7 @@ from schemas.shipyard import (
+     VoidInboundManifestRequest,
+ )
+ from services.shipyard.errors import (
++    OutboundExceptionRoleError,
+     OutboundManifestNoConflictError,
+     OutboundManifestStateError,
+     WarehouseNotFoundError,
+@@ -41,11 +42,14 @@ from services.shipyard.outbound_manifest_service import (
+     void_outbound_manifest,
+ )
+ from services.shipyard.outbound_turnover_service import (
++    EXCEPTION_PHOTO_KINDS,
++    OUTBOUND_EXCEPTION_ROLES,
+     confirm_outbound_loading,
+     confirm_outbound_task,
+     get_outbound_photo,
+     get_outbound_task_context,
+     recognize_outbound_label_photo,
++    save_outbound_task_photo,
+     unload_outbound_loading,
+ )
+ from utils.uploads import (
+@@ -446,6 +450,74 @@ def recognize_outbound_label(task_id):
+     return jsonify(payload), 201
+ 
+ 
++@shipyard_bp.post("/outbound/tasks/<uuid:task_id>/exception-photos")
++@require_auth
++@require_shipyard_roles(*FORMAL_OUTBOUND_MOBILE_ROLES)
++@require_admin_or_page_permission(OUTBOUND_PAGE)
++@with_db
++def upload_outbound_exception_photo(task_id):
++    """Upload one of the three photos that release an exception pallet (D-31).
++
++    Kept separate from the label-recognition endpoint because these photos have
++    no OCR step: they only prove what the pallet looked like (PALLET), where it
++    was (AREA) and why it could not be scanned (EXCEPTION).
++    """
++    if not request.mimetype.startswith("multipart/form-data"):
++        return jsonify(
++            {
++                "error": "unsupported_media_type",
++                "message": "请使用 multipart/form-data 上传异常照片",
++            }
++        ), 415
++    context = get_outbound_task_context(g.db, str(task_id))
++    ok, denied = check_warehouse_access(context.warehouse_id)
++    if not ok:
++        return denied
++    photo_kind = (request.form.get("photo_kind") or "").strip().upper()
++    if photo_kind not in EXCEPTION_PHOTO_KINDS:
++        return jsonify(
++            {
++                "error": "invalid_photo_kind",
++                "message": "照片类型必须是 PALLET、AREA 或 EXCEPTION",
++                "allowed_photo_kinds": list(EXCEPTION_PHOTO_KINDS),
++            }
++        ), 400
++    uploaded = request.files.get("file")
++    if uploaded is None or not uploaded.filename:
++        return jsonify({"error": "file_required"}), 400
++    tag_suffix = (request.form.get("tag_suffix") or "").strip() or None
++    try:
++        content = read_upload_bytes(uploaded)
++        content_type = detect_image_content_type(content)
++    except UploadTooLargeError as exc:
++        return jsonify({"error": "file_too_large", "message": str(exc)}), 413
++    except UnsupportedImageError as exc:
++        return jsonify({"error": "unsupported_file_type", "message": str(exc)}), 415
++    payload = save_outbound_task_photo(
++        g.db,
++        task_id=str(task_id),
++        tag_suffix=tag_suffix,
++        file_name=safe_upload_name(
++            uploaded.filename,
++            fallback=f"outbound-{photo_kind.lower()}",
++        ),
++        content_type=content_type,
++        content=content,
++        uploaded_by=g.current_user["username"],
++        photo_kind=photo_kind,
++    )
++    photo = payload["photo"]
++    return jsonify(
++        {
++            "photo": {
++                "photo_id": photo["photo_id"],
++                "photo_kind": photo["photo_kind"],
++                "tag_suffix": photo["tag_suffix"],
++            }
++        }
++    ), 201
++
++
+ @shipyard_bp.post("/outbound/tasks/<uuid:task_id>/confirm")
+ @require_auth
+ @require_shipyard_roles(*FORMAL_OUTBOUND_MOBILE_ROLES)
+@@ -453,6 +525,26 @@ def recognize_outbound_label(task_id):
+ @validate_body(ConfirmOutboundTaskRequest)
+ @with_db
+ def confirm_shipyard_outbound_task(task_id, validated):
++    if not validated.pallets and not validated.exceptions:
++        return jsonify(
++            {
++                "error": "outbound_evidence_required",
++                "message": "必须提交正常托盘或异常托盘中的至少一项",
++            }
++        ), 400
++    # D-31: check the role before touching the task, so an OUTBOUND operator
++    # cannot probe task ids through exception submissions.
++    if (
++        validated.exceptions
++        and g.current_user.get("role") not in OUTBOUND_EXCEPTION_ROLES
++    ):
++        raise OutboundExceptionRoleError(
++            "异常出库只能由主管发起",
++            {
++                "required_roles": list(OUTBOUND_EXCEPTION_ROLES),
++                "role": g.current_user.get("role"),
++            },
++        )
+     context = get_outbound_task_context(g.db, str(task_id))
+     ok, denied = check_warehouse_access(context.warehouse_id)
+     if not ok:
+@@ -462,6 +554,7 @@ def confirm_shipyard_outbound_task(task_id, validated):
+         task_id=str(task_id),
+         validated=validated,
+         outbound_by=g.current_user["username"],
++        actor_role=g.current_user.get("role"),
+     )
+     return jsonify(payload)
+ 
+diff --git a/api/schemas/shipyard.py b/api/schemas/shipyard.py
+index 31e1620..46323ab 100644
+--- a/api/schemas/shipyard.py
++++ b/api/schemas/shipyard.py
+@@ -234,12 +234,44 @@ class OutboundPalletEvidenceRequest(BaseModel):
+         return _strip_required_text(value)
+ 
+ 
++class OutboundExceptionEvidenceRequest(BaseModel):
++    """One pallet released without OCR: three photos + a reason (D-31).
++
++    The photos are ids of pictures already uploaded through
++    ``POST /outbound/tasks/<task_id>/exception-photos``; the server re-checks
++    kind, owner and uniqueness so a photo cannot be reused across pallets.
++    """
++
++    model_config = ConfigDict(extra="forbid")
++
++    tag_suffix: str = Field(..., pattern=r"^[1-9][0-9]*-[1-9][0-9]*$")
++    reason: str = Field(..., min_length=1, max_length=500)
++    physical_photo_id: UUID
++    area_photo_id: UUID
++    note_photo_id: UUID
++
++    @field_validator("tag_suffix")
++    @classmethod
++    def strip_exception_suffix(cls, value: str) -> str:
++        return _strip_required_text(value)
++
++    @field_validator("reason")
++    @classmethod
++    def strip_exception_reason(cls, value: str) -> str:
++        return _strip_required_text(value)
++
++
+ class ConfirmOutboundTaskRequest(BaseModel):
+     idempotency_key: str = Field(..., min_length=8, max_length=128)
+     client_device_id: str | None = Field(None, max_length=128)
++    # A ticket may be confirmed with only exception pallets, only scanned
++    # pallets, or a mix; the service requires at least one of the two.
+     pallets: list[OutboundPalletEvidenceRequest] = Field(
+-        ...,
+-        min_length=1,
++        default_factory=list,
++        max_length=100,
++    )
++    exceptions: list[OutboundExceptionEvidenceRequest] = Field(
++        default_factory=list,
+         max_length=100,
+     )
+ 
+diff --git a/api/services/shipyard/errors.py b/api/services/shipyard/errors.py
+index a158b4a..09c64f7 100644
+--- a/api/services/shipyard/errors.py
++++ b/api/services/shipyard/errors.py
+@@ -143,6 +143,20 @@ class OutboundTaskNotOutboundError(ShipyardStateError):
+     code = "outbound_task_not_outbound"
+ 
+ 
++class OutboundExceptionRoleError(ShipyardServiceError):
++    """D-31: only a manager may release a pallet whose label is missing/damaged."""
++
++    code = "exception_role_forbidden"
++    status_code = 403
++
++
++class OutboundExceptionEvidenceError(ShipyardValidationError):
++    """The three photos (physical/area/note) do not prove this exception pallet."""
++
++    code = "exception_evidence_invalid"
++    status_code = 400
++
++
+ class OutboundReversalExistsError(ShipyardConflictError):
+     code = "outbound_reversal_exists"
+ 
+diff --git a/api/services/shipyard/outbound_turnover_service.py b/api/services/shipyard/outbound_turnover_service.py
+index a326432..cc223d3 100644
+--- a/api/services/shipyard/outbound_turnover_service.py
++++ b/api/services/shipyard/outbound_turnover_service.py
+@@ -12,6 +12,7 @@ from psycopg2.extras import Json
+ from sqlalchemy import text
+ 
+ from constants import (
++    ACTION_SHIPYARD_OUTBOUND_EXCEPTION,
+     ACTION_SHIPYARD_OUTBOUND_LOADED,
+     ACTION_SHIPYARD_OUTBOUND_UNLOADED,
+     ACTION_SHIPYARD_TICKET_OUTBOUND,
+@@ -30,6 +31,8 @@ from constants import (
+     SHIPYARD_OUTBOUND_TASK_PENDING,
+     SHIPYARD_PALLET_OUTBOUND,
+     SHIPYARD_PALLET_STORED,
++    SHIPYARD_PHOTO_AREA,
++    SHIPYARD_PHOTO_EXCEPTION,
+     SHIPYARD_PHOTO_PALLET,
+     SHIPYARD_TICKET_ALLOCATED,
+     SHIPYARD_TICKET_OUTBOUND,
+@@ -38,6 +41,8 @@ from services.audit_service import write_audit_log
+ from services.shipyard.errors import (
+     OcrProviderError,
+     OcrUnavailableError,
++    OutboundExceptionEvidenceError,
++    OutboundExceptionRoleError,
+     OutboundOrderNotFoundError,
+     OutboundOrderNotLoadedError,
+     OutboundStateError,
+@@ -65,6 +70,14 @@ ALLOWED_PHOTO_CONTENT_TYPES = {
+     "image/webp",
+ }
+ 
++# D-31: only a manager (ADMIN keeps full access) may release exception pallets.
++OUTBOUND_EXCEPTION_ROLES = ("SHIPYARD_MANAGER", "ADMIN")
++EXCEPTION_PHOTO_KINDS = (
++    SHIPYARD_PHOTO_PALLET,
++    SHIPYARD_PHOTO_AREA,
++    SHIPYARD_PHOTO_EXCEPTION,
++)
++
+ 
+ def _iso(value: Any) -> str | None:
+     if value is None:
+@@ -263,11 +276,17 @@ def save_outbound_task_photo(
+     content_type: str,
+     content: bytes,
+     uploaded_by: str,
++    photo_kind: str = SHIPYARD_PHOTO_PALLET,
+ ) -> dict[str, Any]:
+     context = _task_context(db, task_id)
+     if context is None:
+         raise OutboundTaskNotFoundError("出库任务不存在")
+     _ensure_task_pending(context)
++    if photo_kind not in EXCEPTION_PHOTO_KINDS:
++        raise PhotoValidationError(
++            "照片类型必须为 PALLET、AREA 或 EXCEPTION",
++            {"photo_kind": photo_kind},
++        )
+     pallet = None
+     if tag_suffix:
+         if tag_suffix not in set(context.expected_tag_suffixes):
+@@ -328,7 +347,7 @@ def save_outbound_task_photo(
+             "warehouse_id": context.warehouse_id,
+             "pallet_id": str(pallet.pallet_id) if pallet else None,
+             "tag_suffix": tag_suffix,
+-            "photo_kind": SHIPYARD_PHOTO_PALLET,
++            "photo_kind": photo_kind,
+             "file_name": file_name[:255],
+             "content_type": content_type,
+             "file_size": len(content),
+@@ -628,6 +647,72 @@ def _evidence_photo(
+     return row
+ 
+ 
++def _exception_evidence_photo(
++    db,
++    photo_id,
++    *,
++    context,
++    suffix: str,
++    pallet_id: str,
++    actor: str,
++    expected_kind: str,
++):
++    """Load one of the three photos that release an exception pallet (D-31).
++
++    Unlike the normal PALLET evidence, the expected kind is passed in: the
++    physical photo must be PALLET, the area photo AREA and the note photo
++    EXCEPTION. A missing/foreign/reused photo answers 400 with one code so the
++    client can tell "evidence incomplete" apart from the union mismatch.
++    """
++    row = db.execute(
++        text(
++            """
++            SELECT photo_id, ticket_id, warehouse_id, receipt_id,
++                   pallet_id, tag_suffix, photo_kind, file_name,
++                   content_type, file_size, file_sha256, uploaded_by,
++                   outbound_task_id, outbound_confirmation_id, created_at
++              FROM shipyard_photos
++             WHERE photo_id = :photo_id
++             FOR UPDATE
++            """
++        ),
++        {"photo_id": str(photo_id)},
++    ).fetchone()
++    if row is None:
++        raise OutboundExceptionEvidenceError(
++            "异常照片不存在",
++            {"photo_id": str(photo_id)},
++        )
++    checks = (
++        (str(row.ticket_id) == str(context.ticket_id), "照片不属于当前票货"),
++        (
++            str(row.outbound_task_id) == str(context.task_id),
++            "照片不属于当前出库任务",
++        ),
++        (row.outbound_confirmation_id is None, "照片已用于其他出库记录"),
++        (
++            row.photo_kind == expected_kind,
++            f"照片类型必须为 {expected_kind}",
++        ),
++        (
++            row.tag_suffix is None or row.tag_suffix == suffix,
++            "照片后缀与当前托盘不一致",
++        ),
++        (
++            row.pallet_id is None or str(row.pallet_id) == str(pallet_id),
++            "照片未关联到正确托盘",
++        ),
++        (row.uploaded_by == actor, "只能使用当前出库人上传的照片"),
++    )
++    for passed, message in checks:
++        if not passed:
++            raise OutboundExceptionEvidenceError(
++                message,
++                {"photo_id": str(photo_id), "expected_kind": expected_kind},
++            )
++    return row
++
++
+ def _refresh_order_status(db, outbound_order_id: str) -> str:
+     task_counts = db.execute(
+         text(
+@@ -699,17 +784,33 @@ def _confirmation_summary(db, confirmation_id: str) -> dict[str, Any]:
+                    lr.status AS label_recognition_status,
+                    lr.fields AS label_recognition_fields,
+                    ph.file_name, ph.content_type, ph.file_size,
+-                   ph.file_sha256
++                   ph.file_sha256,
++                   (ex.exception_id IS NOT NULL) AS is_exception
+               FROM shipyard_outbound_confirmation_pallets rp
+               JOIN shipyard_photos ph ON ph.photo_id = rp.photo_id
+               LEFT JOIN shipyard_label_recognitions lr
+                 ON lr.recognition_id = rp.label_recognition_id
++              LEFT JOIN shipyard_outbound_exception_pallets ex
++                ON ex.confirmation_id = rp.confirmation_id
++               AND ex.pallet_id = rp.pallet_id
+              WHERE rp.confirmation_id = :confirmation_id
+              ORDER BY rp.tag_suffix
+             """
+         ),
+         {"confirmation_id": confirmation_id},
+     ).fetchall()
++    exceptions = db.execute(
++        text(
++            """
++            SELECT tag_suffix, reason, physical_photo_id,
++                   area_photo_id, note_photo_id, created_by, created_at
++              FROM shipyard_outbound_exception_pallets
++             WHERE confirmation_id = :confirmation_id
++             ORDER BY tag_suffix
++            """
++        ),
++        {"confirmation_id": confirmation_id},
++    ).fetchall()
+     order_payload = get_outbound_order_payload(
+         db,
+         outbound_order_id=str(confirmation.outbound_order_id),
+@@ -738,10 +839,28 @@ def _confirmation_summary(db, confirmation_id: str) -> dict[str, Any]:
+             "outbound_by": confirmation.outbound_by,
+             "outbound_at": _iso(confirmation.outbound_at),
+         },
++        "exception_count": len(exceptions),
++        "exceptions": [
++            {
++                "tag_suffix": row.tag_suffix,
++                "reason": row.reason,
++                "photo_ids": {
++                    "physical": str(row.physical_photo_id),
++                    "area": str(row.area_photo_id),
++                    "note": str(row.note_photo_id),
++                },
++                "created_by": row.created_by,
++                "created_at": _iso(row.created_at),
++            }
++            for row in exceptions
++        ],
+         "pallets": [
+             {
+                 "pallet_id": str(pallet.pallet_id),
+                 "tag_suffix": pallet.tag_suffix,
++                "evidence": (
++                    "EXCEPTION" if pallet.is_exception else "LABEL"
++                ),
+                 "label_recognition": {
+                     "recognition_id": str(pallet.label_recognition_id),
+                     "status": pallet.label_recognition_status,
+@@ -771,7 +890,19 @@ def confirm_outbound_task(
+     task_id: str,
+     validated,
+     outbound_by: str,
++    actor_role: str | None = None,
+ ) -> dict[str, Any]:
++    # D-31: exception pallets are a manager-only release. Checking before the
++    # advisory lock keeps a forbidden call cheap and answers the documented
++    # 403 code instead of the generic role_forbidden from the route decorator.
++    if validated.exceptions and actor_role not in OUTBOUND_EXCEPTION_ROLES:
++        raise OutboundExceptionRoleError(
++            "异常出库只能由主管发起",
++            {
++                "required_roles": list(OUTBOUND_EXCEPTION_ROLES),
++                "role": actor_role,
++            },
++        )
+     lock_key = f"{task_id}:outbound:{validated.idempotency_key}"
+     db.execute(
+         text("SELECT pg_advisory_xact_lock(hashtextextended(:key, 0))"),
+@@ -831,17 +962,33 @@ def confirm_outbound_task(
+             "本次提交存在重复托盘后缀",
+             {"tag_suffixes": scan_suffixes},
+         )
+-    if set(scan_suffixes) != set(expected_suffixes):
++    exception_suffixes = [item.tag_suffix for item in validated.exceptions]
++    if len(set(exception_suffixes)) != len(exception_suffixes):
++        raise OutboundValidationError(
++            "本次提交存在重复异常托盘后缀",
++            {"tag_suffixes": exception_suffixes},
++        )
++    overlapping_suffixes = sorted(set(scan_suffixes) & set(exception_suffixes))
++    if overlapping_suffixes:
++        raise OutboundValidationError(
++            "同一托盘不能同时按正常和异常提交",
++            {"tag_suffixes": overlapping_suffixes},
++        )
++    # D-31: normal pallets and exception pallets together must cover the whole
++    # ticket, and neither side may contain the other's pallets.
++    submitted_suffixes = scan_suffixes + exception_suffixes
++    if set(submitted_suffixes) != set(expected_suffixes):
+         raise OutboundValidationError(
+             "整票托盘未拍齐",
+             {
+                 "expected_tag_suffixes": expected_suffixes,
+                 "scanned_tag_suffixes": scan_suffixes,
++                "exception_tag_suffixes": exception_suffixes,
+                 "missing_tag_suffixes": sorted(
+-                    set(expected_suffixes) - set(scan_suffixes)
++                    set(expected_suffixes) - set(submitted_suffixes)
+                 ),
+                 "unexpected_tag_suffixes": sorted(
+-                    set(scan_suffixes) - set(expected_suffixes)
++                    set(submitted_suffixes) - set(expected_suffixes)
+                 ),
+             },
+         )
+@@ -944,6 +1091,55 @@ def confirm_outbound_task(
+             }
+         )
+ 
++    exception_rows = []
++    for item in validated.exceptions:
++        pallet = pallet_by_suffix[item.tag_suffix]
++        if pallet.status != SHIPYARD_PALLET_STORED:
++            raise OutboundStateError(
++                "托盘不是可出库在库状态",
++                {
++                    "pallet_id": str(pallet.pallet_id),
++                    "status": pallet.status,
++                },
++            )
++        if pallet.pallet_id in seen_pallet_ids:
++            raise OutboundValidationError(
++                "同一托盘不能重复核销",
++                {"tag_suffix": item.tag_suffix},
++            )
++        seen_pallet_ids.add(pallet.pallet_id)
++        photo_specs = (
++            (item.physical_photo_id, SHIPYARD_PHOTO_PALLET, "physical"),
++            (item.area_photo_id, SHIPYARD_PHOTO_AREA, "area"),
++            (item.note_photo_id, SHIPYARD_PHOTO_EXCEPTION, "note"),
++        )
++        photo_ids = {}
++        for photo_id, expected_kind, key in photo_specs:
++            photo = _exception_evidence_photo(
++                db,
++                photo_id,
++                context=context,
++                suffix=item.tag_suffix,
++                pallet_id=str(pallet.pallet_id),
++                actor=outbound_by,
++                expected_kind=expected_kind,
++            )
++            if photo.photo_id in seen_photo_ids:
++                raise OutboundExceptionEvidenceError(
++                    "同一张照片不能用于多个托盘",
++                    {"photo_id": str(photo.photo_id), "tag_suffix": item.tag_suffix},
++                )
++            seen_photo_ids.add(photo.photo_id)
++            photo_ids[key] = photo.photo_id
++        exception_rows.append(
++            {
++                "pallet": pallet,
++                "tag_suffix": item.tag_suffix,
++                "reason": item.reason,
++                "photo_ids": photo_ids,
++            }
++        )
++
+     quantity = Decimal(context.on_hand_quantity)
+     if quantity != Decimal(context.planned_quantity):
+         raise OutboundStateError(
+@@ -1035,6 +1231,106 @@ def confirm_outbound_task(
+             },
+         )
+ 
++    # D-31: exception pallets are recorded on the same confirmation, with the
++    # physical photo standing in for the (unreadable) label photo. Their stock
++    # movement is the single whole-ticket depletion below, not a per-pallet one.
++    for item in exception_rows:
++        pallet = item["pallet"]
++        db.execute(
++            text(
++                """
++                INSERT INTO shipyard_outbound_confirmation_pallets
++                    (confirmation_id, pallet_id, tag_suffix,
++                     photo_id, label_recognition_id)
++                VALUES
++                    (:confirmation_id, :pallet_id, :tag_suffix,
++                     :photo_id, NULL)
++                """
++            ),
++            {
++                "confirmation_id": confirmation_id,
++                "pallet_id": str(pallet.pallet_id),
++                "tag_suffix": item["tag_suffix"],
++                "photo_id": str(item["photo_ids"]["physical"]),
++            },
++        )
++        for photo_id in item["photo_ids"].values():
++            db.execute(
++                text(
++                    """
++                    UPDATE shipyard_photos
++                       SET outbound_confirmation_id = :confirmation_id
++                     WHERE photo_id = :photo_id
++                    """
++                ),
++                {
++                    "confirmation_id": confirmation_id,
++                    "photo_id": str(photo_id),
++                },
++            )
++        db.execute(
++            text(
++                """
++                INSERT INTO shipyard_outbound_exception_pallets
++                    (confirmation_id, warehouse_id, ticket_id, pallet_id,
++                     tag_suffix, reason, physical_photo_id, area_photo_id,
++                     note_photo_id, created_by)
++                VALUES
++                    (:confirmation_id, :warehouse_id, :ticket_id, :pallet_id,
++                     :tag_suffix, :reason, :physical_photo_id, :area_photo_id,
++                     :note_photo_id, :created_by)
++                """
++            ),
++            {
++                "confirmation_id": confirmation_id,
++                "warehouse_id": context.warehouse_id,
++                "ticket_id": str(context.ticket_id),
++                "pallet_id": str(pallet.pallet_id),
++                "tag_suffix": item["tag_suffix"],
++                "reason": item["reason"],
++                "physical_photo_id": str(item["photo_ids"]["physical"]),
++                "area_photo_id": str(item["photo_ids"]["area"]),
++                "note_photo_id": str(item["photo_ids"]["note"]),
++                "created_by": outbound_by,
++            },
++        )
++        db.execute(
++            text(
++                """
++                UPDATE shipyard_pallet_units
++                   SET status = :outbound, updated_at = NOW()
++                 WHERE pallet_id = :pallet_id
++                """
++            ),
++            {
++                "outbound": SHIPYARD_PALLET_OUTBOUND,
++                "pallet_id": str(pallet.pallet_id),
++            },
++        )
++        write_audit_log(
++            db,
++            action_type=ACTION_SHIPYARD_OUTBOUND_EXCEPTION,
++            entity_type="shipyard_outbound_task",
++            entity_id=0,
++            user_id=outbound_by,
++            warehouse_id=context.warehouse_id,
++            device_id=validated.client_device_id,
++            details={
++                "task_id": task_id,
++                "task_no": context.task_no,
++                "outbound_order_id": str(context.outbound_order_id),
++                "ticket_id": str(context.ticket_id),
++                "ticket_no": context.ticket_no,
++                "confirmation_id": str(confirmation_id),
++                "tag_suffix": item["tag_suffix"],
++                "reason": item["reason"],
++                "photo_ids": {
++                    key: str(value)
++                    for key, value in item["photo_ids"].items()
++                },
++            },
++        )
++
+     db.execute(
+         text(
+             """
+@@ -1147,7 +1443,8 @@ def confirm_outbound_task(
+             "ticket_id": str(context.ticket_id),
+             "confirmation_id": str(confirmation_id),
+             "quantity": _decimal_text(quantity),
+-            "tag_suffixes": sorted(scan_suffixes),
++            "tag_suffixes": sorted(submitted_suffixes),
++            "exception_tag_suffixes": sorted(exception_suffixes),
+             "location_path_snapshot": context.location_path_snapshot,
+             "order_status": order_status,
+         },
+diff --git a/api/tests/conftest.py b/api/tests/conftest.py
+index 260d09c..b358906 100644
+--- a/api/tests/conftest.py
++++ b/api/tests/conftest.py
+@@ -108,6 +108,7 @@ ALL_TABLES = [
+     "shipyard_receipt_exceptions",
+     "shipyard_outbound_loading_confirmations",
+     "shipyard_outbound_reversals",
++    "shipyard_outbound_exception_pallets",
+     "shipyard_outbound_confirmation_pallets",
+     "shipyard_outbound_confirmations",
+     "shipyard_photos",
+diff --git a/api/tests/shipyard/test_outbound_exception.py b/api/tests/shipyard/test_outbound_exception.py
+new file mode 100644
+index 0000000..d336c6f
+--- /dev/null
++++ b/api/tests/shipyard/test_outbound_exception.py
+@@ -0,0 +1,958 @@
++"""Exception outbound for labelled-damaged pallets (异常出库, B49 / D-31).
++
++A pallet whose label is missing/damaged cannot be OCR-scanned. A manager may
++still release it, but only with three photos (physical PALLET, AREA, EXCEPTION
++note) and a reason. Normal and exception pallets together must cover the whole
++ticket and stock still leaves once for the whole ticket.
++"""
++
++import os
++import uuid
++from io import BytesIO
++from pathlib import Path
++
++import psycopg2
++import pytest
++
++from db_test_context import get_raw_connection
++from shipyard.helpers import (
++    PNG_BYTES,
++    confirm_manifest,
++    create_binding,
++    create_zone_mapping,
++    outbound_manifest_bytes,
++    single_line_manifest_bytes,
++    upload_manifest,
++    upload_outbound_manifest,
++)
++
++from services.shipyard import outbound_turnover_service, receipt_service
++from services.shipyard.label_ocr import LabelOcrResult
++
++MATERIAL = "MAT-EXC"
++ITEM_NAME = "船用支架"
++ITEM_SPEC = "S-EXC"
++EXCEPTION_ACTION = "SHIPYARD_OUTBOUND_EXCEPTION"
++
++MIGRATION_PATH = (
++    Path(__file__).resolve().parents[3]
++    / "db"
++    / "migrations"
++    / "101_shipyard_outbound_exceptions.sql"
++)
++SCHEMA_PATH = Path(__file__).resolve().parents[3] / "db" / "schema.sql"
++
++
++def _sql(query, params=None):
++    conn = get_raw_connection()
++    cursor = conn.cursor()
++    cursor.execute(query, params)
++    rows = cursor.fetchall()
++    cursor.close()
++    return rows
++
++
++def _one(query, params=None):
++    rows = _sql(query, params)
++    assert rows, query
++    return rows[0]
++
++
++def _count(table):
++    return _one(f"SELECT COUNT(*) FROM {table}")[0]  # noqa: S608
++
++
++def _ocr_result(fields):
++    return LabelOcrResult(
++        provider="baidu",
++        raw_text="",
++        raw_lines=[],
++        fields=fields,
++        confidence=0.98,
++    )
++
++
++def _upload_label(client, headers, path):
++    return client.post(
++        path,
++        data={"file": (BytesIO(PNG_BYTES), "pallet-label.png")},
++        content_type="multipart/form-data",
++        headers=headers,
++    )
++
++
++def _prepare_task(client, headers, monkeypatch, *, suffixes=("1-1", "1-2")):
++    """Receive `suffixes` pallets and confirm an outbound task for them."""
++    ship_no = f"H{uuid.uuid4().hex[:8].upper()}"
++    create_binding(client, headers, ship_no, drawing="D-001")
++    create_zone_mapping(client, headers, ship_no)
++    preview = upload_manifest(
++        client,
++        headers,
++        single_line_manifest_bytes(
++            ship_no,
++            quantity=4,
++            drawing="D-001",
++            material_code=MATERIAL,
++            item_name=ITEM_NAME,
++            item_spec=ITEM_SPEC,
++        ),
++        manifest_no=f"IN-EXC-{uuid.uuid4().hex[:10]}",
++    )
++    assert preview.status_code == 201, preview.get_json()
++    ticket = confirm_manifest(
++        client,
++        headers,
++        preview.get_json()["manifest"]["manifest_id"],
++    )["tickets"][0]
++    connection = get_raw_connection()
++    cursor = connection.cursor()
++    cursor.execute(
++        """
++        UPDATE shipyard_cargo_tickets
++           SET expected_pallet_count = %s
++         WHERE ticket_id = %s
++        """,
++        (len(suffixes), ticket["ticket_id"]),
++    )
++    cursor.close()
++
++    inbound_results = [
++        _ocr_result(
++            {
++                "ship_no": ship_no,
++                "engineering_no": ship_no,
++                "production_drawing_no": "D-001",
++                "material_code": MATERIAL,
++                "item_name": ITEM_NAME,
++                "item_spec": ITEM_SPEC,
++                "batch_no": f"{ship_no}-BATCH-1",
++                "tag_suffix": suffix,
++                "label_quantity": "4",
++            }
++        )
++        for suffix in suffixes
++    ]
++    monkeypatch.setattr(
++        receipt_service,
++        "recognize_label_image",
++        lambda _content: inbound_results.pop(0),
++    )
++    pallets = []
++    inbound_photo_ids = []
++    for suffix in suffixes:
++        response = _upload_label(
++            client,
++            headers,
++            f"/api/shipyard/inbound/tickets/{ticket['ticket_id']}/label-recognition",
++        )
++        assert response.status_code == 201, response.get_json()
++        data = response.get_json()
++        inbound_photo_ids.append(data["photo"]["photo_id"])
++        pallets.append(
++            {
++                "tag_suffix": suffix,
++                "label_recognition_id": data["recognition"]["recognition_id"],
++                "photo_id": data["photo"]["photo_id"],
++            }
++        )
++    receipt = client.post(
++        f"/api/shipyard/inbound/tickets/{ticket['ticket_id']}/receipts",
++        json={
++            "idempotency_key": f"receipt-exc-{uuid.uuid4()}",
++            "client_device_id": "WX-EXC",
++            "received_quantity": 4,
++            "pallets": pallets,
++        },
++        headers=headers,
++    )
++    assert receipt.status_code == 200, receipt.get_json()
++
++    outbound_preview = upload_outbound_manifest(
++        client,
++        headers,
++        outbound_manifest_bytes(
++            ship_no=ship_no,
++            material_code=MATERIAL,
++            item_name=ITEM_NAME,
++            item_spec=ITEM_SPEC,
++            demand_quantity=4,
++        ),
++        file_name="exc-outbound.xlsx",
++    )
++    assert outbound_preview.status_code == 201, outbound_preview.get_json()
++    manifest_id = outbound_preview.get_json()["manifest"]["manifest_id"]
++    order = client.post(
++        f"/api/shipyard/outbound/formal-manifests/{manifest_id}/confirm",
++        json={},
++        headers=headers,
++    )
++    assert order.status_code == 200, order.get_json()
++    return {
++        "ship_no": ship_no,
++        "ticket": ticket,
++        "order": order.get_json()["order"],
++        "task": order.get_json()["tasks"][0],
++        "inbound_photo_ids": inbound_photo_ids,
++    }
++
++
++def _normal_evidence(client, headers, monkeypatch, task_id, ship_no, suffixes):
++    results = [
++        _ocr_result(
++            {
++                "material_code": MATERIAL,
++                "item_name": ITEM_NAME,
++                "item_spec": ITEM_SPEC,
++                "batch_no": f"{ship_no}-BATCH-1",
++                "tag_suffix": suffix,
++                "label_quantity": "4",
++            }
++        )
++        for suffix in suffixes
++    ]
++    monkeypatch.setattr(
++        outbound_turnover_service,
++        "recognize_label_image",
++        lambda _content: results.pop(0),
++    )
++    evidence = []
++    for suffix in suffixes:
++        response = _upload_label(
++            client,
++            headers,
++            f"/api/shipyard/outbound/tasks/{task_id}/label-recognition",
++        )
++        assert response.status_code == 201, response.get_json()
++        data = response.get_json()
++        evidence.append(
++            {
++                "tag_suffix": suffix,
++                "label_recognition_id": data["recognition"]["recognition_id"],
++                "photo_id": data["photo"]["photo_id"],
++            }
++        )
++    return evidence
++
++
++def _exception_photos(client, headers, task_id, tag_suffix=None):
++    ids = {}
++    for kind in ("PALLET", "AREA", "EXCEPTION"):
++        data = {
++            "photo_kind": kind,
++            "file": (BytesIO(PNG_BYTES), f"{kind.lower()}.png"),
++        }
++        if tag_suffix:
++            data["tag_suffix"] = tag_suffix
++        response = client.post(
++            f"/api/shipyard/outbound/tasks/{task_id}/exception-photos",
++            data=data,
++            content_type="multipart/form-data",
++            headers=headers,
++        )
++        assert response.status_code == 201, response.get_json()
++        photo = response.get_json()["photo"]
++        assert photo["photo_kind"] == kind
++        ids[kind.lower()] = photo["photo_id"]
++    return ids
++
++
++def _exception(tag_suffix, photo_ids, reason="吊牌破损无法扫码"):
++    return {
++        "tag_suffix": tag_suffix,
++        "reason": reason,
++        "physical_photo_id": photo_ids["pallet"],
++        "area_photo_id": photo_ids["area"],
++        "note_photo_id": photo_ids["exception"],
++    }
++
++
++def _confirm(client, headers, task_id, *, pallets, exceptions, key=None):
++    return client.post(
++        f"/api/shipyard/outbound/tasks/{task_id}/confirm",
++        json={
++            "idempotency_key": key or f"outbound-exc-{uuid.uuid4()}",
++            "client_device_id": "WX-EXC",
++            "pallets": pallets,
++            "exceptions": exceptions,
++        },
++        headers=headers,
++    )
++
++
++def test_migration_101_is_idempotent_and_adds_the_exception_table():
++    connection = psycopg2.connect(os.environ["DATABASE_URL"])
++    connection.autocommit = True
++    try:
++        migration = MIGRATION_PATH.read_text(encoding="utf-8")
++        connection.cursor().execute(migration)
++        connection.cursor().execute(migration)
++
++        cursor = connection.cursor()
++        cursor.execute(
++            """
++            SELECT column_name, data_type, is_nullable,
++                   character_maximum_length
++              FROM information_schema.columns
++             WHERE table_schema = 'public'
++               AND table_name = 'shipyard_outbound_exception_pallets'
++            """
++        )
++        columns = {row[0]: row[1:] for row in cursor.fetchall()}
++        assert set(columns) == {
++            "exception_id",
++            "confirmation_id",
++            "warehouse_id",
++            "ticket_id",
++            "pallet_id",
++            "tag_suffix",
++            "reason",
++            "physical_photo_id",
++            "area_photo_id",
++            "note_photo_id",
++            "created_by",
++            "created_at",
++        }
++        for photo_column in (
++            "physical_photo_id",
++            "area_photo_id",
++            "note_photo_id",
++        ):
++            assert columns[photo_column][:2] == ("uuid", "NO")
++        assert columns["reason"] == ("character varying", "NO", 500)
++        assert columns["tag_suffix"] == ("character varying", "NO", 32)
++
++        cursor.execute(
++            """
++            SELECT pg_get_constraintdef(oid)
++              FROM pg_constraint
++             WHERE conrelid =
++                   'shipyard_outbound_exception_pallets'::regclass
++               AND contype = 'u'
++            """
++        )
++        unique_defs = [row[0] for row in cursor.fetchall()]
++        assert any(
++            "(confirmation_id, pallet_id)" in definition
++            for definition in unique_defs
++        )
++
++        cursor.execute(
++            """
++            SELECT pg_get_constraintdef(oid)
++              FROM pg_constraint
++             WHERE conrelid =
++                   'shipyard_outbound_exception_pallets'::regclass
++               AND contype = 'c'
++            """
++        )
++        check_defs = " ".join(row[0] for row in cursor.fetchall())
++        assert "btrim" in check_defs
++        assert "physical_photo_id" in check_defs
++
++        cursor.execute(
++            """
++            SELECT pg_get_constraintdef(oid)
++              FROM pg_constraint
++             WHERE conrelid =
++                   'shipyard_outbound_exception_pallets'::regclass
++               AND contype = 'f'
++            """
++        )
++        foreign_defs = [row[0] for row in cursor.fetchall()]
++        assert len(foreign_defs) == 7
++        assert sum("ON DELETE CASCADE" in row for row in foreign_defs) == 1
++
++        cursor.execute(
++            """
++            SELECT indexname
++              FROM pg_indexes
++             WHERE schemaname = 'public'
++               AND tablename = 'shipyard_outbound_exception_pallets'
++            """
++        )
++        indexes = {row[0] for row in cursor.fetchall()}
++        assert "ix_shipyard_outbound_exception_warehouse" in indexes
++        assert "ix_shipyard_outbound_exception_ticket" in indexes
++
++        cursor.execute(
++            """
++            SELECT pg_get_constraintdef(oid)
++              FROM pg_constraint
++             WHERE conname = 'shipyard_photo_kind'
++            """
++        )
++        photo_kind = cursor.fetchone()[0]
++        cursor.close()
++        assert "EXCEPTION" in photo_kind
++        assert "PALLET" in photo_kind
++    finally:
++        connection.close()
++
++
++def test_schema_sql_carries_the_new_table_and_photo_kind():
++    schema = SCHEMA_PATH.read_text(encoding="utf-8")
++    assert "CREATE TABLE IF NOT EXISTS shipyard_outbound_exception_pallets (" in schema
++    assert "physical_photo_id UUID NOT NULL" in schema
++    assert "ix_shipyard_outbound_exception_warehouse" in schema
++    assert "'PALLET', 'GROUP', 'AREA', 'DIFFERENCE', 'LOADING', 'EXCEPTION'" in schema
++
++
++def test_mixed_normal_and_exception_pallets_zero_the_ticket(
++    client, auth_headers, monkeypatch
++):
++    prepared = _prepare_task(client, auth_headers, monkeypatch)
++    task = prepared["task"]
++    normal = _normal_evidence(
++        client,
++        auth_headers,
++        monkeypatch,
++        task["task_id"],
++        prepared["ship_no"],
++        ("1-1",),
++    )
++    photos = _exception_photos(
++        client, auth_headers, task["task_id"], tag_suffix="1-2"
++    )
++
++    confirmed = _confirm(
++        client,
++        auth_headers,
++        task["task_id"],
++        pallets=normal,
++        exceptions=[_exception("1-2", photos, reason="  吊牌破损无法扫码  ")],
++    )
++
++    assert confirmed.status_code == 200, confirmed.get_json()
++    data = confirmed.get_json()
++    assert data["confirmation"]["balance_after"] == "0.000"
++    assert data["exception_count"] == 1
++    assert data["exceptions"] == [
++        {
++            "tag_suffix": "1-2",
++            "reason": "吊牌破损无法扫码",
++            "photo_ids": {
++                "physical": photos["pallet"],
++                "area": photos["area"],
++                "note": photos["exception"],
++            },
++            "created_by": "admin",
++            "created_at": data["exceptions"][0]["created_at"],
++        }
++    ]
++    evidence = {item["tag_suffix"]: item["evidence"] for item in data["pallets"]}
++    assert evidence == {"1-1": "LABEL", "1-2": "EXCEPTION"}
++    assert {item["tag_suffix"] for item in data["pallets"]} == {"1-1", "1-2"}
++    exception_pallet = next(
++        item for item in data["pallets"] if item["tag_suffix"] == "1-2"
++    )
++    assert exception_pallet["label_recognition"] is None
++    assert exception_pallet["photo"]["photo_id"] == photos["pallet"]
++
++    row = _one(
++        """
++        SELECT confirmation_id, ticket_id, pallet_id, reason,
++               physical_photo_id, area_photo_id, note_photo_id,
++               created_by
++          FROM shipyard_outbound_exception_pallets
++         WHERE confirmation_id = %s::uuid
++        """,
++        (data["confirmation"]["confirmation_id"],),
++    )
++    assert row[1] == uuid.UUID(prepared["ticket"]["ticket_id"])
++    assert row[3] == "吊牌破损无法扫码"
++    assert [str(value) for value in row[4:7]] == [
++        photos["pallet"],
++        photos["area"],
++        photos["exception"],
++    ]
++    assert row[7] == "admin"
++
++    ticket = _one(
++        """
++        SELECT on_hand_quantity, status
++          FROM shipyard_cargo_tickets
++         WHERE ticket_id = %s::uuid
++        """,
++        (prepared["ticket"]["ticket_id"],),
++    )
++    assert ticket[0] == 0
++    assert ticket[1] == "OUTBOUND"
++    assert _count("shipyard_outbound_confirmation_pallets") == 2
++    assert _count("shipyard_stock_ledger") == 2  # receipt + outbound
++
++    audit = _one(
++        """
++        SELECT details
++          FROM audit_log
++         WHERE action_type = %s
++        """,
++        (EXCEPTION_ACTION,),
++    )[0]
++    assert audit["tag_suffix"] == "1-2"
++    assert audit["reason"] == "吊牌破损无法扫码"
++    assert audit["ticket_no"] == prepared["task"]["ticket_no"]
++    assert audit["photo_ids"] == {
++        "physical": photos["pallet"],
++        "area": photos["area"],
++        "note": photos["exception"],
++    }
++
++    # All three photos belong to the confirmation now.
++    bound = _one(
++        """
++        SELECT COUNT(*)
++          FROM shipyard_photos
++         WHERE outbound_confirmation_id = %s::uuid
++           AND photo_id = ANY(%s::uuid[])
++        """,
++        (
++            data["confirmation"]["confirmation_id"],
++            [photos["pallet"], photos["area"], photos["exception"]],
++        ),
++    )[0]
++    assert bound == 3
++
++
++def test_all_pallets_can_be_released_as_exceptions(client, auth_headers, monkeypatch):
++    prepared = _prepare_task(client, auth_headers, monkeypatch)
++    task = prepared["task"]
++    photos_11 = _exception_photos(client, auth_headers, task["task_id"], "1-1")
++    photos_12 = _exception_photos(client, auth_headers, task["task_id"], "1-2")
++
++    confirmed = _confirm(
++        client,
++        auth_headers,
++        task["task_id"],
++        pallets=[],
++        exceptions=[
++            _exception("1-1", photos_11),
++            _exception("1-2", photos_12),
++        ],
++    )
++
++    assert confirmed.status_code == 200, confirmed.get_json()
++    data = confirmed.get_json()
++    assert data["exception_count"] == 2
++    assert {item["evidence"] for item in data["pallets"]} == {"EXCEPTION"}
++    assert all(
++        item["label_recognition"] is None for item in data["pallets"]
++    )
++    assert _count("shipyard_outbound_exception_pallets") == 2
++    assert _count("shipyard_outbound_confirmation_pallets") == 2
++    ticket = _one(
++        """
++        SELECT on_hand_quantity, status
++          FROM shipyard_cargo_tickets
++         WHERE ticket_id = %s::uuid
++        """,
++        (prepared["ticket"]["ticket_id"],),
++    )
++    assert ticket == (0, "OUTBOUND")
++
++
++def test_pure_normal_confirmation_keeps_the_b48_payload(
++    client, auth_headers, monkeypatch
++):
++    prepared = _prepare_task(client, auth_headers, monkeypatch)
++    task = prepared["task"]
++    normal = _normal_evidence(
++        client,
++        auth_headers,
++        monkeypatch,
++        task["task_id"],
++        prepared["ship_no"],
++        ("1-1", "1-2"),
++    )
++
++    confirmed = _confirm(
++        client, auth_headers, task["task_id"], pallets=normal, exceptions=[]
++    )
++
++    assert confirmed.status_code == 200, confirmed.get_json()
++    data = confirmed.get_json()
++    assert {"confirmation", "pallets", "task", "order", "summary"} <= set(data)
++    assert set(data["confirmation"]) == {
++        "confirmation_id",
++        "task_id",
++        "outbound_order_id",
++        "ticket_id",
++        "idempotency_key",
++        "quantity",
++        "previous_on_hand",
++        "balance_after",
++        "bin_id",
++        "location_path_snapshot",
++        "client_device_id",
++        "outbound_by",
++        "outbound_at",
++    }
++    assert data["exception_count"] == 0
++    assert data["exceptions"] == []
++    assert {item["evidence"] for item in data["pallets"]} == {"LABEL"}
++    assert all(item["label_recognition"] for item in data["pallets"])
++    assert _count("shipyard_outbound_exception_pallets") == 0
++
++
++# --- rejections -----------------------------------------------------------
++
++
++def test_missing_exception_photo_is_rejected(client, auth_headers, monkeypatch):
++    prepared = _prepare_task(client, auth_headers, monkeypatch)
++    task = prepared["task"]
++    photos_11 = _exception_photos(client, auth_headers, task["task_id"], "1-1")
++    photos_12 = _exception_photos(client, auth_headers, task["task_id"], "1-2")
++    broken = _exception("1-2", photos_12)
++    broken["physical_photo_id"] = str(uuid.uuid4())
++
++    response = _confirm(
++        client,
++        auth_headers,
++        task["task_id"],
++        pallets=[],
++        exceptions=[_exception("1-1", photos_11), broken],
++    )
++
++    assert response.status_code == 400, response.get_json()
++    body = response.get_json()
++    assert body["error"] == "exception_evidence_invalid"
++    assert body["message"] == "异常照片不存在"
++    assert _count("shipyard_outbound_confirmations") == 0
++    assert _count("shipyard_outbound_exception_pallets") == 0
++
++
++def test_photo_kind_must_match_its_role(client, auth_headers, monkeypatch):
++    prepared = _prepare_task(client, auth_headers, monkeypatch)
++    task = prepared["task"]
++    photos_11 = _exception_photos(client, auth_headers, task["task_id"], "1-1")
++    photos_12 = _exception_photos(client, auth_headers, task["task_id"], "1-2")
++    swapped = _exception("1-2", photos_12)
++    swapped["physical_photo_id"] = photos_12["area"]
++
++    response = _confirm(
++        client,
++        auth_headers,
++        task["task_id"],
++        pallets=[],
++        exceptions=[_exception("1-1", photos_11), swapped],
++    )
++
++    assert response.status_code == 400, response.get_json()
++    body = response.get_json()
++    assert body["error"] == "exception_evidence_invalid"
++    assert body["message"] == "照片类型必须为 PALLET"
++    assert body["expected_kind"] == "PALLET"
++
++
++def test_photo_must_belong_to_the_outbound_task(
++    client, auth_headers, monkeypatch
++):
++    prepared = _prepare_task(client, auth_headers, monkeypatch)
++    task = prepared["task"]
++    photos_11 = _exception_photos(client, auth_headers, task["task_id"], "1-1")
++    photos_12 = _exception_photos(client, auth_headers, task["task_id"], "1-2")
++    foreign = _exception("1-2", photos_12)
++    # An inbound label photo exists for the same ticket but not for this task.
++    foreign["physical_photo_id"] = prepared["inbound_photo_ids"][0]
++
++    response = _confirm(
++        client,
++        auth_headers,
++        task["task_id"],
++        pallets=[],
++        exceptions=[_exception("1-1", photos_11), foreign],
++    )
++
++    assert response.status_code == 400, response.get_json()
++    assert response.get_json()["message"] == "照片不属于当前出库任务"
++
++
++def test_one_photo_cannot_evidence_two_pallets(client, auth_headers, monkeypatch):
++    prepared = _prepare_task(client, auth_headers, monkeypatch)
++    task = prepared["task"]
++    shared = _exception_photos(client, auth_headers, task["task_id"])
++
++    response = _confirm(
++        client,
++        auth_headers,
++        task["task_id"],
++        pallets=[],
++        exceptions=[
++            _exception("1-1", shared),
++            _exception("1-2", shared),
++        ],
++    )
++
++    assert response.status_code == 400, response.get_json()
++    assert response.get_json()["message"] == "同一张照片不能用于多个托盘"
++    assert _count("shipyard_outbound_exception_pallets") == 0
++
++
++def test_pallet_outside_the_ticket_is_reported_as_missing(
++    client, auth_headers, monkeypatch
++):
++    prepared = _prepare_task(client, auth_headers, monkeypatch)
++    task = prepared["task"]
++    photos_11 = _exception_photos(client, auth_headers, task["task_id"], "1-1")
++    photos_99 = _exception_photos(client, auth_headers, task["task_id"])
++
++    response = _confirm(
++        client,
++        auth_headers,
++        task["task_id"],
++        pallets=[],
++        exceptions=[
++            _exception("1-1", photos_11),
++            _exception("9-9", photos_99),
++        ],
++    )
++
++    assert response.status_code == 422, response.get_json()
++    body = response.get_json()
++    assert body["error"] == "outbound_validation_failed"
++    assert body["missing_tag_suffixes"] == ["1-2"]
++    assert body["unexpected_tag_suffixes"] == ["9-9"]
++
++
++def test_a_pallet_cannot_be_both_normal_and_exception(
++    client, auth_headers, monkeypatch
++):
++    prepared = _prepare_task(client, auth_headers, monkeypatch)
++    task = prepared["task"]
++    normal_11 = _normal_evidence(
++        client,
++        auth_headers,
++        monkeypatch,
++        task["task_id"],
++        prepared["ship_no"],
++        ("1-1",),
++    )
++    photos_11 = _exception_photos(client, auth_headers, task["task_id"], "1-1")
++
++    response = _confirm(
++        client,
++        auth_headers,
++        task["task_id"],
++        pallets=normal_11,
++        exceptions=[_exception("1-1", photos_11)],
++    )
++
++    assert response.status_code == 422, response.get_json()
++    body = response.get_json()
++    assert body["message"] == "同一托盘不能同时按正常和异常提交"
++    assert body["tag_suffixes"] == ["1-1"]
++    assert _count("shipyard_outbound_confirmations") == 0
++
++
++def test_empty_submission_is_rejected(client, auth_headers, monkeypatch):
++    prepared = _prepare_task(client, auth_headers, monkeypatch)
++    task = prepared["task"]
++
++    response = _confirm(
++        client, auth_headers, task["task_id"], pallets=[], exceptions=[]
++    )
++
++    assert response.status_code == 400, response.get_json()
++    assert response.get_json()["error"] == "outbound_evidence_required"
++
++
++def test_outbound_role_cannot_release_exceptions(client, auth_headers):
++    admin_headers = client.post(
++        "/api/auth/login", json={"username": "admin", "password": "admin"}
++    )
++    admin_headers = {
++        "Authorization": f"Bearer {admin_headers.get_json()['token']}",
++    }
++    username = f"exc-out-{uuid.uuid4().hex[:8]}"
++    created = client.post(
++        "/api/admin/users",
++        json={
++            "username": username,
++            "password": "RoleDemo2026!",
++            "full_name": "exception outbound demo",
++            "role": "OUTBOUND",
++            "warehouse_ids": [1],
++        },
++        headers=admin_headers,
++    )
++    assert created.status_code == 201, created.get_json()
++    permissions = client.put(
++        f"/api/admin/users/{created.get_json()['user_id']}/permissions",
++        json={"page_keys": ["dashboard", "shipyard-outbound"]},
++        headers=admin_headers,
++    )
++    assert permissions.status_code == 200, permissions.get_json()
++    login = client.post(
++        "/api/auth/login",
++        json={"username": username, "password": "RoleDemo2026!"},
++    )
++    outbound_headers = {
++        "Authorization": f"Bearer {login.get_json()['token']}",
++    }
++
++    response = _confirm(
++        client,
++        outbound_headers,
++        str(uuid.uuid4()),
++        pallets=[],
++        exceptions=[
++            {
++                "tag_suffix": "1-1",
++                "reason": "吊牌破损",
++                "physical_photo_id": str(uuid.uuid4()),
++                "area_photo_id": str(uuid.uuid4()),
++                "note_photo_id": str(uuid.uuid4()),
++            }
++        ],
++    )
++
++    assert response.status_code == 403, response.get_json()
++    body = response.get_json()
++    assert body["error"] == "exception_role_forbidden"
++    assert body["required_roles"] == ["SHIPYARD_MANAGER", "ADMIN"]
++    assert body["role"] == "OUTBOUND"
++
++
++# --- idempotency, endpoint contract and the counter-proof -----------------
++
++
++def test_replay_does_not_duplicate_exception_rows(
++    client, auth_headers, monkeypatch
++):
++    prepared = _prepare_task(client, auth_headers, monkeypatch)
++    task = prepared["task"]
++    normal = _normal_evidence(
++        client,
++        auth_headers,
++        monkeypatch,
++        task["task_id"],
++        prepared["ship_no"],
++        ("1-1",),
++    )
++    photos = _exception_photos(client, auth_headers, task["task_id"], "1-2")
++    key = f"outbound-exc-{uuid.uuid4()}"
++
++    first = _confirm(
++        client,
++        auth_headers,
++        task["task_id"],
++        pallets=normal,
++        exceptions=[_exception("1-2", photos)],
++        key=key,
++    )
++    assert first.status_code == 200, first.get_json()
++    replay = _confirm(
++        client,
++        auth_headers,
++        task["task_id"],
++        pallets=normal,
++        exceptions=[_exception("1-2", photos)],
++        key=key,
++    )
++
++    assert replay.status_code == 200, replay.get_json()
++    first_data = first.get_json()
++    replay_data = replay.get_json()
++    assert (
++        replay_data["confirmation"]["confirmation_id"]
++        == first_data["confirmation"]["confirmation_id"]
++    )
++    assert replay_data["exception_count"] == 1
++    assert replay_data["exceptions"] == first_data["exceptions"]
++    assert _count("shipyard_outbound_confirmation_pallets") == 2
++    assert _count("shipyard_outbound_exception_pallets") == 1
++
++
++def test_exception_photo_endpoint_contract(client, auth_headers, monkeypatch):
++    prepared = _prepare_task(client, auth_headers, monkeypatch)
++    task = prepared["task"]
++
++    for kind in ("PALLET", "AREA", "EXCEPTION"):
++        response = client.post(
++            f"/api/shipyard/outbound/tasks/{task['task_id']}/exception-photos",
++            data={
++                "photo_kind": kind,
++                "tag_suffix": "1-1",
++                "file": (BytesIO(PNG_BYTES), "evidence.png"),
++            },
++            content_type="multipart/form-data",
++            headers=auth_headers,
++        )
++        assert response.status_code == 201, response.get_json()
++        body = response.get_json()
++        assert set(body["photo"]) == {"photo_id", "photo_kind", "tag_suffix"}
++        assert body["photo"]["photo_kind"] == kind
++        assert body["photo"]["tag_suffix"] == "1-1"
++
++    bad_kind = client.post(
++        f"/api/shipyard/outbound/tasks/{task['task_id']}/exception-photos",
++        data={
++            "photo_kind": "DIFFERENCE",
++            "file": (BytesIO(PNG_BYTES), "evidence.png"),
++        },
++        content_type="multipart/form-data",
++        headers=auth_headers,
++    )
++    assert bad_kind.status_code == 400, bad_kind.get_json()
++    assert bad_kind.get_json()["error"] == "invalid_photo_kind"
++    assert bad_kind.get_json()["allowed_photo_kinds"] == [
++        "PALLET",
++        "AREA",
++        "EXCEPTION",
++    ]
++
++    no_file = client.post(
++        f"/api/shipyard/outbound/tasks/{task['task_id']}/exception-photos",
++        data={"photo_kind": "PALLET"},
++        content_type="multipart/form-data",
++        headers=auth_headers,
++    )
++    assert no_file.status_code == 400
++    assert no_file.get_json()["error"] == "file_required"
++
++    not_multipart = client.post(
++        f"/api/shipyard/outbound/tasks/{task['task_id']}/exception-photos",
++        json={"photo_kind": "PALLET"},
++        headers=auth_headers,
++    )
++    assert not_multipart.status_code == 415
++    assert not_multipart.get_json()["error"] == "unsupported_media_type"
++
++
++def test_no_exception_means_no_exception_rows(client, auth_headers, monkeypatch):
++    prepared = _prepare_task(client, auth_headers, monkeypatch)
++    task = prepared["task"]
++    normal = _normal_evidence(
++        client,
++        auth_headers,
++        monkeypatch,
++        task["task_id"],
++        prepared["ship_no"],
++        ("1-1", "1-2"),
++    )
++
++    confirmed = _confirm(
++        client, auth_headers, task["task_id"], pallets=normal, exceptions=[]
++    )
++
++    assert confirmed.status_code == 200, confirmed.get_json()
++    assert _count("shipyard_outbound_exception_pallets") == 0
++    assert (
++        _one(
++            """
++            SELECT COUNT(*)
++              FROM shipyard_photos
++             WHERE ticket_id = %s::uuid
++               AND photo_kind = 'EXCEPTION'
++            """,
++            (prepared["ticket"]["ticket_id"],),
++        )[0]
++        == 0
++    )
++    assert _one(
++        """
++        SELECT COUNT(*)
++          FROM shipyard_outbound_confirmation_pallets
++         WHERE label_recognition_id IS NULL
++        """
++    )[0] == 0
+diff --git a/db/migrations/101_shipyard_outbound_exceptions.sql b/db/migrations/101_shipyard_outbound_exceptions.sql
+new file mode 100644
+index 0000000..5880b31
+--- /dev/null
++++ b/db/migrations/101_shipyard_outbound_exceptions.sql
+@@ -0,0 +1,75 @@
++-- 101: exception outbound (异常出库, B49 / D-31). A pallet whose label is lost or
++-- damaged cannot be scanned, so a SHIPYARD_MANAGER may release those pallets
++-- with three photos (physical PALLET, AREA and an EXCEPTION note) and a reason.
++-- Normal pallets and exception pallets together must cover the whole ticket;
++-- stock is still depleted once for the whole ticket through the existing path.
++--
++-- The three photo columns are NOT NULL on purpose: "release without physical
++-- evidence" must be impossible, not merely discouraged (D-31).
++--
++-- Re-running this migration must be safe (IF NOT EXISTS / DROP ... IF EXISTS).
++
++SET lock_timeout = '5s';
++SET statement_timeout = '120s';
++
++BEGIN;
++
++DO $$
++BEGIN
++    ALTER TABLE shipyard_photos
++        DROP CONSTRAINT IF EXISTS shipyard_photo_kind;
++    ALTER TABLE shipyard_photos
++        ADD CONSTRAINT shipyard_photo_kind
++        CHECK (photo_kind IN (
++            'PALLET', 'GROUP', 'AREA', 'DIFFERENCE', 'LOADING', 'EXCEPTION'
++        ));
++END $$;
++
++CREATE TABLE IF NOT EXISTS shipyard_outbound_exception_pallets (
++    exception_id      UUID PRIMARY KEY DEFAULT gen_random_uuid(),
++    confirmation_id   UUID NOT NULL
++                          REFERENCES shipyard_outbound_confirmations(confirmation_id)
++                          ON DELETE CASCADE,
++    warehouse_id      INT NOT NULL REFERENCES warehouses(warehouse_id),
++    ticket_id         UUID NOT NULL
++                          REFERENCES shipyard_cargo_tickets(ticket_id)
++                          ON DELETE RESTRICT,
++    pallet_id         UUID NOT NULL
++                          REFERENCES shipyard_pallet_units(pallet_id)
++                          ON DELETE RESTRICT,
++    tag_suffix        VARCHAR(32) NOT NULL,
++    reason            VARCHAR(500) NOT NULL,
++    physical_photo_id UUID NOT NULL
++                          REFERENCES shipyard_photos(photo_id)
++                          ON DELETE RESTRICT,
++    area_photo_id     UUID NOT NULL
++                          REFERENCES shipyard_photos(photo_id)
++                          ON DELETE RESTRICT,
++    note_photo_id     UUID NOT NULL
++                          REFERENCES shipyard_photos(photo_id)
++                          ON DELETE RESTRICT,
++    created_by        VARCHAR(100) NOT NULL,
++    created_at        TIMESTAMPTZ NOT NULL DEFAULT NOW(),
++    CONSTRAINT uq_shipyard_outbound_exception_pallet
++        UNIQUE (confirmation_id, pallet_id),
++    -- An all-blank reason is not a reason.
++    CONSTRAINT shipyard_outbound_exception_reason
++        CHECK (length(btrim(reason)) > 0),
++    CONSTRAINT shipyard_outbound_exception_suffix
++        CHECK (tag_suffix ~ '^[0-9]+-[0-9]+$'),
++    -- Three distinct photos: the same picture cannot play two roles.
++    CONSTRAINT shipyard_outbound_exception_photos_distinct
++        CHECK (
++            physical_photo_id <> area_photo_id
++            AND physical_photo_id <> note_photo_id
++            AND area_photo_id <> note_photo_id
++        )
++);
++
++CREATE INDEX IF NOT EXISTS ix_shipyard_outbound_exception_warehouse
++    ON shipyard_outbound_exception_pallets (warehouse_id, created_at);
++
++CREATE INDEX IF NOT EXISTS ix_shipyard_outbound_exception_ticket
++    ON shipyard_outbound_exception_pallets (ticket_id);
++
++COMMIT;
+diff --git a/db/schema.sql b/db/schema.sql
+index f577f47..bc2cd48 100644
+--- a/db/schema.sql
++++ b/db/schema.sql
+@@ -3043,7 +3043,7 @@ BEGIN
+     ALTER TABLE shipyard_photos
+         ADD CONSTRAINT shipyard_photo_kind
+         CHECK (photo_kind IN (
+-            'PALLET', 'GROUP', 'AREA', 'DIFFERENCE', 'LOADING'
++            'PALLET', 'GROUP', 'AREA', 'DIFFERENCE', 'LOADING', 'EXCEPTION'
+         ));
+ END $$;
+ 
+@@ -3354,4 +3354,52 @@ CREATE INDEX IF NOT EXISTS ix_shipyard_label_mismatch_warehouse
+     ON shipyard_label_mismatches (warehouse_id, created_at);
+ 
+ CREATE INDEX IF NOT EXISTS ix_shipyard_label_mismatch_manufacturer
+-    ON shipyard_label_mismatches (manufacturer_name, created_at);
+\ No newline at end of file
++    ON shipyard_label_mismatches (manufacturer_name, created_at);
++
++-- mig 101: exception outbound (异常出库, D-31). Three NOT NULL photo columns keep
++-- "release without physical evidence" impossible; stock still leaves once for
++-- the whole ticket through the normal confirmation path.
++CREATE TABLE IF NOT EXISTS shipyard_outbound_exception_pallets (
++    exception_id      UUID PRIMARY KEY DEFAULT gen_random_uuid(),
++    confirmation_id   UUID NOT NULL
++                          REFERENCES shipyard_outbound_confirmations(confirmation_id)
++                          ON DELETE CASCADE,
++    warehouse_id      INT NOT NULL REFERENCES warehouses(warehouse_id),
++    ticket_id         UUID NOT NULL
++                          REFERENCES shipyard_cargo_tickets(ticket_id)
++                          ON DELETE RESTRICT,
++    pallet_id         UUID NOT NULL
++                          REFERENCES shipyard_pallet_units(pallet_id)
++                          ON DELETE RESTRICT,
++    tag_suffix        VARCHAR(32) NOT NULL,
++    reason            VARCHAR(500) NOT NULL,
++    physical_photo_id UUID NOT NULL
++                          REFERENCES shipyard_photos(photo_id)
++                          ON DELETE RESTRICT,
++    area_photo_id     UUID NOT NULL
++                          REFERENCES shipyard_photos(photo_id)
++                          ON DELETE RESTRICT,
++    note_photo_id     UUID NOT NULL
++                          REFERENCES shipyard_photos(photo_id)
++                          ON DELETE RESTRICT,
++    created_by        VARCHAR(100) NOT NULL,
++    created_at        TIMESTAMPTZ NOT NULL DEFAULT NOW(),
++    CONSTRAINT uq_shipyard_outbound_exception_pallet
++        UNIQUE (confirmation_id, pallet_id),
++    CONSTRAINT shipyard_outbound_exception_reason
++        CHECK (length(btrim(reason)) > 0),
++    CONSTRAINT shipyard_outbound_exception_suffix
++        CHECK (tag_suffix ~ '^[0-9]+-[0-9]+$'),
++    CONSTRAINT shipyard_outbound_exception_photos_distinct
++        CHECK (
++            physical_photo_id <> area_photo_id
++            AND physical_photo_id <> note_photo_id
++            AND area_photo_id <> note_photo_id
++        )
++);
++
++CREATE INDEX IF NOT EXISTS ix_shipyard_outbound_exception_warehouse
++    ON shipyard_outbound_exception_pallets (warehouse_id, created_at);
++
++CREATE INDEX IF NOT EXISTS ix_shipyard_outbound_exception_ticket
++    ON shipyard_outbound_exception_pallets (ticket_id);
+\ No newline at end of file

@@ -1,0 +1,149 @@
+== 一、未到货汇总：GET /api/shipyard/inbound/summary ==
+
+--- api/routes/shipyard/inbound.py:63-75  (路由与权限) ---
+   63 @shipyard_bp.get("/inbound/summary")
+   64 @require_auth
+   65 @require_admin_or_page_permission("inbound")
+   66 @with_db
+   67 def get_inbound_summary():
+   68     try:
+   69         warehouse_id = int(request.args.get("warehouse_id", ""))
+   70     except (TypeError, ValueError):
+   71         return jsonify({"error": "warehouse_id must be an integer"}), 400
+   72     ok, denied = check_warehouse_access(warehouse_id)
+   73     if not ok:
+   74         return denied
+   75     return jsonify(inbound_arrival_summary(g.db, warehouse_id=warehouse_id))
+
+--- api/services/shipyard/manifest_service.py:1037-1046  (返回结构（键名口径）) ---
+ 1037     pending_quantity = Decimal(ticket_row.pending_quantity or 0)
+ 1038     return {
+ 1039         "as_of": _iso(ticket_row.as_of),
+ 1040         "pending_ticket_count": int(ticket_row.pending_ticket_count),
+ 1041         "pending_quantity": format(pending_quantity, ".3f"),
+ 1042         "partial_line_count": int(partial_line_count),
+ 1043         "overdue_ticket_count": int(ticket_row.overdue_ticket_count),
+ 1044     }
+ 1045 
+
+--- miniprogram/pages/receive/index.js:93-104  (小程序 summaryView) ---
+   93 function summaryView(payload) {
+   94   return {
+   95     as_of: payload.as_of || '',
+   96     pending_ticket_count: numberText(payload.pending_ticket_count),
+   97     pending_quantity: numberText(payload.pending_quantity),
+   98     partial_line_count: numberText(payload.partial_line_count),
+   99     overdue_ticket_count: numberText(payload.overdue_ticket_count),
+  100     overdue: Number(payload.overdue_ticket_count || 0) > 0,
+  101   };
+  102 }
+  103 
+  104 function decorateTicket(ticket) {
+
+对拍结论：后端 5 个键全部被读取；四个指标 + as_of 全部渲染在汇总条；
+pending_quantity 后端是 3 位小数字符串（如 "3.000"），前端按 numberText 去尾零。
+
+== 二、缺件报送：PUT /api/shipyard/inbound/tickets/<ticket_id>/shortage ==
+
+--- api/routes/shipyard/receipts.py:125-142  (路由与权限) ---
+  125 @shipyard_bp.put("/inbound/tickets/<uuid:ticket_id>/shortage")
+  126 @require_auth
+  127 @require_shipyard_roles(*RECEIPT_WRITE_ROLES)
+  128 @require_admin_or_page_permission("inbound")
+  129 @validate_body(ShortageReportRequest)
+  130 @with_db
+  131 def update_ticket_shortage(ticket_id, validated):
+  132     _context, ok, denied = _check_ticket_access(ticket_id)
+  133     if not ok:
+  134         return denied
+  135     payload = report_ticket_shortage(
+  136         g.db,
+  137         ticket_id=str(ticket_id),
+  138         status=validated.status,
+  139         note=validated.note,
+  140         reported_by=g.current_user["username"],
+  141     )
+  142     return jsonify(payload)
+
+--- api/schemas/shipyard.py:209-220  (请求体与校验) ---
+  209 class ShortageReportRequest(BaseModel):
+  210     status: Literal[
+  211         SHIPYARD_SHORTAGE_REPORTED,
+  212         SHIPYARD_SHORTAGE_IN_TRANSIT,
+  213     ]
+  214     note: str = Field(..., min_length=1, max_length=500)
+  215 
+  216     @field_validator("note")
+  217     @classmethod
+  218     def strip_shortage_note(cls, value: str) -> str:
+  219         return _strip_required_text(value)
+  220 
+
+--- api/services/shipyard/receipt_service.py:1510-1517  (只接受 REPORTED / IN_TRANSIT) ---
+ 1510     if status not in (
+ 1511         SHIPYARD_SHORTAGE_REPORTED,
+ 1512         SHIPYARD_SHORTAGE_IN_TRANSIT,
+ 1513     ):
+ 1514         raise ShipyardValidationError(
+ 1515             "缺件报送状态必须是 REPORTED 或 IN_TRANSIT",
+ 1516             {"status": status},
+ 1517         )
+
+--- miniprogram/pages/receive/index.js:62-68  (小程序 SHORTAGE_ACTIONS) ---
+   62 // The mini program may only move a shortage to REPORTED / IN_TRANSIT; later
+   63 // states belong to the admin replenishment flow.
+   64 const SHORTAGE_ACTIONS = {
+   65   PENDING_REPORT: { status: 'REPORTED', label: '报工厂' },
+   66   REPORTED: { status: 'IN_TRANSIT', label: '补货在途' },
+   67 };
+   68 
+
+对拍结论：小程序只可能发出 status=REPORTED 或 IN_TRANSIT，与后端 Literal 一致；
+note 提交前 trim，空串不发请求，>500 码点不发请求，与 min_length=1 / max_length=500 一致；
+请求体只有 {status, note} 两个键。
+
+== 三、缺件状态机与小程序文案 ==
+--- api/services/shipyard/receipt_service.py:804-824  (状态推导) ---
+  804 def _shortage_status_after_receipt(
+  805     *,
+  806     current_status: str,
+  807     previous_received: Decimal,
+  808     new_received: Decimal,
+  809     declared_quantity: Decimal,
+  810 ) -> str:
+  811     if new_received >= declared_quantity:
+  812         if previous_received == 0:
+  813             return SHIPYARD_SHORTAGE_NONE
+  814         return SHIPYARD_SHORTAGE_REPLENISHED
+  815     if current_status in (
+  816         SHIPYARD_SHORTAGE_REPORTED,
+  817         SHIPYARD_SHORTAGE_IN_TRANSIT,
+  818     ):
+  819         return SHIPYARD_SHORTAGE_PARTIAL_REPLENISHMENT
+  820     if current_status == SHIPYARD_SHORTAGE_PARTIAL_REPLENISHMENT:
+  821         return current_status
+  822     return SHIPYARD_SHORTAGE_PENDING_REPORT
+  823 
+  824 
+
+--- docs/shipyard/receipt-api.md:116-123  (五态定义) ---
+  116 缺件状态：
+  117 
+  118 - `NONE`：无缺件。
+  119 - `PENDING_REPORT`：存在缺件，等待报工厂。
+  120 - `REPORTED`：已报工厂。
+  121 - `IN_TRANSIT`：工厂补货在途。
+  122 - `PARTIAL_REPLENISHMENT`：已经补到一部分，仍有缺口。
+  123 - `REPLENISHED`：原票货累计数量已经补足。
+
+--- miniprogram/pages/receive/index.js:46-52  (小程序 SHORTAGE_LABELS) ---
+   46 const SHORTAGE_LABELS = {
+   47   PENDING_REPORT: '待报工厂',
+   48   REPORTED: '已报工厂',
+   49   IN_TRANSIT: '补货在途',
+   50   PARTIAL_REPLENISHMENT: '部分补货',
+   51   REPLENISHED: '已补全',
+   52 };
+
+对拍结论：五种非 NONE 状态各有中文文案；NONE（无缺件）整行不渲染；
+REPLENISHED 缺件数量为 0，只显示「已补全」不显示数量。

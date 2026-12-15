@@ -1,0 +1,888 @@
+No /app/BUILD_VERSION found. Skipping version check. Expected in development, may indicate stale image in production.
+ProxyFix inactive: not trusting proxy headers (TRUST_PROXY not set)
+
+==============================================================================
+0. 前置：出库单 LOADED，票 OUTBOUND、库存 0，任务 OUTBOUND，托盘 OUTBOUND
+==============================================================================
+
+{'ledger': [('RECEIPT', Decimal('4.000'), Decimal('4.000')), ('OUTBOUND', Decimal('-4.000'), Decimal('0.000'))],
+ 'pallets': [('OUTBOUND', 2)],
+ 'tasks_of_order': [('OUT-20261212-102553-1E11ED-1-SY-20261212-ABE5517CBEC3', 'OUTBOUND', Decimal('4.000'))],
+ 'ticket': [('OUTBOUND', Decimal('0.000'), Decimal('4.000'))]}
+
+==============================================================================
+1. 退回入库：POST /api/shipyard/outbound/orders/<id>/returns
+==============================================================================
+
+HTTP 200
+{
+  "return": {
+    "created_at": "2026-12-12T10:25:54.038709+00:00",
+    "outbound_order_id": "54f9d29f-4021-4b04-bbc3-e8a776646a00",
+    "quantity": "4.000",
+    "reason": "装错船，退回仓库",
+    "return_id": "5241ea49-b873-401d-81b7-50c8466b5b82",
+    "returned_by": "admin",
+    "ticket_id": "b60e5315-8f57-4d20-bd7c-6b493cfde2c3",
+    "ticket_no": "SY-20261212-ABE5517CBEC3",
+    "warehouse_id": 1
+  },
+  "ticket": {
+    "on_hand_quantity": "4.000",
+    "status": "IN_STOCK",
+    "ticket_id": "b60e5315-8f57-4d20-bd7c-6b493cfde2c3",
+    "ticket_no": "SY-20261212-ABE5517CBEC3"
+  }
+}
+
+==============================================================================
+2. 退回后的票、任务、托盘、流水原文（任务 RETURNED、托盘 STORED）
+==============================================================================
+
+{'ledger': [('RECEIPT', Decimal('4.000'), Decimal('4.000')),
+            ('OUTBOUND', Decimal('-4.000'), Decimal('0.000')),
+            ('RETURN', Decimal('4.000'), Decimal('4.000'))],
+ 'pallets': [('STORED', 2)],
+ 'tasks_of_order': [('OUT-20261212-102553-1E11ED-1-SY-20261212-ABE5517CBEC3', 'RETURNED', Decimal('4.000'))],
+ 'ticket': [('IN_STOCK', Decimal('4.000'), Decimal('4.000'))]}
+
+旧出库单详情（任务已转历史，returns 有记录）：
+{
+  "order_status": "LOADED",
+  "summary": {
+    "line_count": 1,
+    "outbound_task_count": 0,
+    "pending_task_count": 0,
+    "shortage_line_count": 0,
+    "task_count": 1,
+    "total_allocated_quantity": "4.000",
+    "total_fulfilled_quantity": "4.000",
+    "total_required_quantity": "4.000"
+  },
+  "returns": [
+    {
+      "created_at": "2026-12-12T10:25:54.038709+00:00",
+      "quantity": "4.000",
+      "reason": "装错船，退回仓库",
+      "return_id": "5241ea49-b873-401d-81b7-50c8466b5b82",
+      "returned_by": "admin",
+      "ticket_id": "b60e5315-8f57-4d20-bd7c-6b493cfde2c3",
+      "ticket_no": "SY-20261212-ABE5517CBEC3"
+    }
+  ],
+  "tasks": [
+    {
+      "ticket_id": "b60e5315-8f57-4d20-bd7c-6b493cfde2c3",
+      "status": "RETURNED",
+      "returned": true
+    }
+  ],
+  "lines": [
+    {
+      "status": "OUTBOUND",
+      "returned": true
+    }
+  ]
+}
+
+==============================================================================
+3. 退回后再分配：新清单 confirm（同一票被重新选中）
+==============================================================================
+
+POST confirm manifest -> HTTP 200
+{
+  "lines": [
+    {
+      "allocated_quantity": "4.000",
+      "demand_date": "2026-10-27",
+      "demand_quantity": "4.000",
+      "engineering_no": "HB3A8DEF0",
+      "fulfilled_quantity": "0.000",
+      "item_name": "船用支架",
+      "item_spec": "S-REV",
+      "manufacturer_name": "测试船舶配件有限公司",
+      "material_code": "MAT-REV",
+      "order_line_id": "5e897e2f-9360-44d8-82f8-0ddf86fcc2fa",
+      "production_drawing_no": "D-001",
+      "returned": false,
+      "ship_no": "HB3A8DEF0",
+      "shortage_quantity": "0.000",
+      "source_row_no": "1",
+      "status": "ALLOCATED",
+      "tasks": [
+        {
+          "confirmation": null,
+          "engineering_no": "HB3A8DEF0",
+          "expected_pallet_count": 2,
+          "expected_tag_suffixes": [
+            "1-1",
+            "1-2"
+          ],
+          "item_name": "船用支架",
+          "item_spec": "S-REV",
+          "location_path_snapshot": "RCV / RECV-01",
+          "manufacturer_name": "测试船舶配件有限公司",
+          "material_code": "MAT-REV",
+          "order_line_id": "5e897e2f-9360-44d8-82f8-0ddf86fcc2fa",
+          "pallets": [
+            {
+              "batch_no": "HB3A8DEF0-BATCH-1",
+              "factory_pallet_no": null,
+              "installation_pallet_no": null,
+              "pallet_id": "94dde91a-684b-454c-87ad-637623b350b9",
+              "photo_created_at": null,
+              "photo_id": null,
+              "status": "STORED",
+              "tag_suffix": "1-1"
+            },
+            {
+              "batch_no": "HB3A8DEF0-BATCH-1",
+              "factory_pallet_no": null,
+              "installation_pallet_no": null,
+              "pallet_id": "76ef538a-6cbe-403f-b072-4787ba245c45",
+              "photo_created_at": null,
+              "photo_id": null,
+              "status": "STORED",
+              "tag_suffix": "1-2"
+            }
+          ],
+          "planned_quantity": "4.000",
+          "production_drawing_no": "D-001",
+          "returned": false,
+          "ship_no": "HB3A8DEF0",
+          "source_row_no": "1",
+          "status": "PENDING",
+          "task_id": "51408b14-7772-4bb4-a936-2096b604975e",
+          "task_no": "OUT-20261212-102554-1679B8-1-SY-20261212-ABE5517CBEC3",
+          "ticket_id": "b60e5315-8f57-4d20-bd7c-6b493cfde2c3",
+          "ticket_no": "T930101"
+        }
+      ],
+      "ticket_no": "T930101",
+      "unit": "件"
+    }
+  ],
+  "order": {
+    "confirmed_at": "2026-12-12T10:25:54.164782+00:00",
+    "confirmed_by": "admin",
+    "created_at": "2026-12-12T10:25:54.164782+00:00",
+    "factory_shipment_no": "CX-B54-73765fed",
+    "loading": null,
+    "manifest_id": "9c4fca54-1a94-40c0-b0fa-562ec8252414",
+    "manifest_no": "OB-20261212102554-8ac158",
+    "outbound_order_id": "20e394c1-2970-4eaf-bbb4-92a54f870b7e",
+    "outbound_order_no": "OUT-20261212-102554-1679B8",
+    "source_file_name": "outbound-b54-e9cb74dde8f04583a1616b6a09d7ab60.xlsx",
+    "status": "PENDING",
+    "updated_at": "2026-12-12T10:25:54.164782+00:00",
+    "warehouse_id": 1
+  },
+  "returns": [],
+  "summary": {
+    "line_count": 1,
+    "outbound_task_count": 0,
+    "pending_task_count": 1,
+    "shortage_line_count": 0,
+    "task_count": 1,
+    "total_allocated_quantity": "4.000",
+    "total_fulfilled_quantity": "0.000",
+    "total_required_quantity": "4.000"
+  },
+  "tasks": [
+    {
+      "confirmation": null,
+      "engineering_no": "HB3A8DEF0",
+      "expected_pallet_count": 2,
+      "expected_tag_suffixes": [
+        "1-1",
+        "1-2"
+      ],
+      "item_name": "船用支架",
+      "item_spec": "S-REV",
+      "location_path_snapshot": "RCV / RECV-01",
+      "manufacturer_name": "测试船舶配件有限公司",
+      "material_code": "MAT-REV",
+      "order_line_id": "5e897e2f-9360-44d8-82f8-0ddf86fcc2fa",
+      "pallets": [
+        {
+          "batch_no": "HB3A8DEF0-BATCH-1",
+          "factory_pallet_no": null,
+          "installation_pallet_no": null,
+          "pallet_id": "94dde91a-684b-454c-87ad-637623b350b9",
+          "photo_created_at": null,
+          "photo_id": null,
+          "status": "STORED",
+          "tag_suffix": "1-1"
+        },
+        {
+          "batch_no": "HB3A8DEF0-BATCH-1",
+          "factory_pallet_no": null,
+          "installation_pallet_no": null,
+          "pallet_id": "76ef538a-6cbe-403f-b072-4787ba245c45",
+          "photo_created_at": null,
+          "photo_id": null,
+          "status": "STORED",
+          "tag_suffix": "1-2"
+        }
+      ],
+      "planned_quantity": "4.000",
+      "production_drawing_no": "D-001",
+      "returned": false,
+      "ship_no": "HB3A8DEF0",
+      "source_row_no": "1",
+      "status": "PENDING",
+      "task_id": "51408b14-7772-4bb4-a936-2096b604975e",
+      "task_no": "OUT-20261212-102554-1679B8-1-SY-20261212-ABE5517CBEC3",
+      "ticket_id": "b60e5315-8f57-4d20-bd7c-6b493cfde2c3",
+      "ticket_no": "T930101"
+    }
+  ]
+}
+
+POST task confirm (核销) -> HTTP 200
+{
+  "confirmation": {
+    "balance_after": "0.000",
+    "bin_id": 1,
+    "client_device_id": "TEST-B54-EVID",
+    "confirmation_id": "2630c6d4-9ab1-47bb-a596-947b1832d749",
+    "idempotency_key": "outbound-8fa152b6-a9b2-4ff4-9bcc-061600c140ad",
+    "location_path_snapshot": "RCV / RECV-01",
+    "outbound_at": "2026-12-12T10:25:54.230308+00:00",
+    "outbound_by": "admin",
+    "outbound_order_id": "20e394c1-2970-4eaf-bbb4-92a54f870b7e",
+    "previous_on_hand": "4.000",
+    "quantity": "4.000",
+    "task_id": "51408b14-7772-4bb4-a936-2096b604975e",
+    "ticket_id": "b60e5315-8f57-4d20-bd7c-6b493cfde2c3"
+  },
+  "exception_count": 0,
+  "exceptions": [],
+  "order": {
+    "confirmed_at": "2026-12-12T10:25:54.164782+00:00",
+    "confirmed_by": "admin",
+    "created_at": "2026-12-12T10:25:54.164782+00:00",
+    "factory_shipment_no": "CX-B54-73765fed",
+    "loading": null,
+    "manifest_id": "9c4fca54-1a94-40c0-b0fa-562ec8252414",
+    "manifest_no": "OB-20261212102554-8ac158",
+    "outbound_order_id": "20e394c1-2970-4eaf-bbb4-92a54f870b7e",
+    "outbound_order_no": "OUT-20261212-102554-1679B8",
+    "source_file_name": "outbound-b54-e9cb74dde8f04583a1616b6a09d7ab60.xlsx",
+    "status": "OUTBOUND",
+    "updated_at": "2026-12-12T10:25:54.230308+00:00",
+    "warehouse_id": 1
+  },
+  "pallets": [
+    {
+      "evidence": "LABEL",
+      "label_recognition": {
+        "fields": {
+          "batch_no": "HB3A8DEF0-BATCH-1",
+          "item_name": "船用支架",
+          "item_spec": "S-REV",
+          "label_quantity": "4",
+          "material_code": "MAT-REV",
+          "tag_suffix": "1-1"
+        },
+        "recognition_id": "c4b65666-b219-49ac-99ca-616f5ba3c3d5",
+        "status": "MATCHED"
+      },
+      "pallet_id": "94dde91a-684b-454c-87ad-637623b350b9",
+      "photo": {
+        "content_type": "image/png",
+        "file_name": "label-1-1.png",
+        "file_sha256": "4ffd8bb30991e3a6f28d1d03f1aedcd02ccf8e0cc16bb9e969e7bc2bda1ddf03",
+        "file_size": 33,
+        "photo_id": "3f509df5-fe58-4a7c-adf5-258ba54b19cb"
+      },
+      "tag_suffix": "1-1"
+    },
+    {
+      "evidence": "LABEL",
+      "label_recognition": {
+        "fields": {
+          "batch_no": "HB3A8DEF0-BATCH-1",
+          "item_name": "船用支架",
+          "item_spec": "S-REV",
+          "label_quantity": "4",
+          "material_code": "MAT-REV",
+          "tag_suffix": "1-2"
+        },
+        "recognition_id": "c30b04a1-9a9e-4b3b-bae5-c3c4fcd8c133",
+        "status": "MATCHED"
+      },
+      "pallet_id": "76ef538a-6cbe-403f-b072-4787ba245c45",
+      "photo": {
+        "content_type": "image/png",
+        "file_name": "label-1-2.png",
+        "file_sha256": "4ffd8bb30991e3a6f28d1d03f1aedcd02ccf8e0cc16bb9e969e7bc2bda1ddf03",
+        "file_size": 33,
+        "photo_id": "d992e353-4b79-4ee6-b651-32e0e8f74b51"
+      },
+      "tag_suffix": "1-2"
+    }
+  ],
+  "summary": {
+    "line_count": 1,
+    "outbound_task_count": 1,
+    "pending_task_count": 0,
+    "shortage_line_count": 0,
+    "task_count": 1,
+    "total_allocated_quantity": "4.000",
+    "total_fulfilled_quantity": "4.000",
+    "total_required_quantity": "4.000"
+  },
+  "task": {
+    "confirmation": {
+      "confirmation_id": "2630c6d4-9ab1-47bb-a596-947b1832d749",
+      "location_path_snapshot": "RCV / RECV-01",
+      "outbound_at": "2026-12-12T10:25:54.230308+00:00",
+      "outbound_by": "admin"
+    },
+    "engineering_no": "HB3A8DEF0",
+    "expected_pallet_count": 2,
+    "expected_tag_suffixes": [
+      "1-1",
+      "1-2"
+    ],
+    "item_name": "船用支架",
+    "item_spec": "S-REV",
+    "location_path_snapshot": "RCV / RECV-01",
+    "manufacturer_name": "测试船舶配件有限公司",
+    "material_code": "MAT-REV",
+    "order_line_id": "5e897e2f-9360-44d8-82f8-0ddf86fcc2fa",
+    "pallets": [
+      {
+        "batch_no": "HB3A8DEF0-BATCH-1",
+        "factory_pallet_no": null,
+        "installation_pallet_no": null,
+        "pallet_id": "94dde91a-684b-454c-87ad-637623b350b9",
+        "photo_created_at": "2026-12-12T10:25:54.191832+00:00",
+        "photo_id": "3f509df5-fe58-4a7c-adf5-258ba54b19cb",
+        "status": "OUTBOUND",
+        "tag_suffix": "1-1"
+      },
+      {
+        "batch_no": "HB3A8DEF0-BATCH-1",
+        "factory_pallet_no": null,
+        "installation_pallet_no": null,
+        "pallet_id": "76ef538a-6cbe-403f-b072-4787ba245c45",
+        "photo_created_at": "2026-12-12T10:25:54.211172+00:00",
+        "photo_id": "d992e353-4b79-4ee6-b651-32e0e8f74b51",
+        "status": "OUTBOUND",
+        "tag_suffix": "1-2"
+      }
+    ],
+    "planned_quantity": "4.000",
+    "production_drawing_no": "D-001",
+    "returned": false,
+    "ship_no": "HB3A8DEF0",
+    "source_row_no": "1",
+    "status": "OUTBOUND",
+    "task_id": "51408b14-7772-4bb4-a936-2096b604975e",
+    "task_no": "OUT-20261212-102554-1679B8-1-SY-20261212-ABE5517CBEC3",
+    "ticket_id": "b60e5315-8f57-4d20-bd7c-6b493cfde2c3",
+    "ticket_no": "T930101"
+  }
+}
+
+==============================================================================
+4. 再次核销后的完整数据链（票 OUTBOUND 0、新任务 OUTBOUND、托盘 OUTBOUND）
+==============================================================================
+
+{'ledger': [('RECEIPT', Decimal('4.000'), Decimal('4.000')),
+            ('OUTBOUND', Decimal('-4.000'), Decimal('0.000')),
+            ('RETURN', Decimal('4.000'), Decimal('4.000')),
+            ('OUTBOUND', Decimal('-4.000'), Decimal('0.000'))],
+ 'pallets': [('OUTBOUND', 2)],
+ 'tasks_of_order': [('OUT-20261212-102554-1679B8-1-SY-20261212-ABE5517CBEC3', 'OUTBOUND', Decimal('4.000'))],
+ 'ticket': [('OUTBOUND', Decimal('0.000'), Decimal('4.000'))]}
+
+票的全部任务（历史两条都在）：
+[('OUT-20261212-102553-1E11ED-1-SY-20261212-ABE5517CBEC3', 'RETURNED', Decimal('4.000'), '54f9d29f-4021-4b04-bbc3-e8a776646a00'),
+ ('OUT-20261212-102554-1679B8-1-SY-20261212-ABE5517CBEC3', 'OUTBOUND', Decimal('4.000'), '20e394c1-2970-4eaf-bbb4-92a54f870b7e')]
+
+旧单详情：
+{
+  "order_status": "LOADED",
+  "summary": {
+    "line_count": 1,
+    "outbound_task_count": 0,
+    "pending_task_count": 0,
+    "shortage_line_count": 0,
+    "task_count": 1,
+    "total_allocated_quantity": "4.000",
+    "total_fulfilled_quantity": "4.000",
+    "total_required_quantity": "4.000"
+  },
+  "returns": [
+    {
+      "created_at": "2026-12-12T10:25:54.038709+00:00",
+      "quantity": "4.000",
+      "reason": "装错船，退回仓库",
+      "return_id": "5241ea49-b873-401d-81b7-50c8466b5b82",
+      "returned_by": "admin",
+      "ticket_id": "b60e5315-8f57-4d20-bd7c-6b493cfde2c3",
+      "ticket_no": "SY-20261212-ABE5517CBEC3"
+    }
+  ],
+  "tasks": [
+    {
+      "ticket_id": "b60e5315-8f57-4d20-bd7c-6b493cfde2c3",
+      "status": "RETURNED",
+      "returned": true
+    }
+  ],
+  "lines": [
+    {
+      "status": "OUTBOUND",
+      "returned": true
+    }
+  ]
+}
+新单详情：
+{
+  "order_status": "OUTBOUND",
+  "summary": {
+    "line_count": 1,
+    "outbound_task_count": 1,
+    "pending_task_count": 0,
+    "shortage_line_count": 0,
+    "task_count": 1,
+    "total_allocated_quantity": "4.000",
+    "total_fulfilled_quantity": "4.000",
+    "total_required_quantity": "4.000"
+  },
+  "returns": [],
+  "tasks": [
+    {
+      "ticket_id": "b60e5315-8f57-4d20-bd7c-6b493cfde2c3",
+      "status": "OUTBOUND",
+      "returned": false
+    }
+  ],
+  "lines": [
+    {
+      "status": "OUTBOUND",
+      "returned": false
+    }
+  ]
+}
+
+==============================================================================
+5. 撤销出库 + 回库（restock）：票回 IN_STOCK、托盘回 STORED、任务 REVERSED
+==============================================================================
+
+POST reverse -> HTTP 200
+{
+  "reversal": {
+    "created_at": "2026-12-12T10:25:54.525525+00:00",
+    "note": null,
+    "outbound_order_id": "31dd6460-3ac6-4ecb-845f-4fb943137192",
+    "outbound_order_no": "OUT-20261212-102554-EE3690",
+    "pending_days": 0,
+    "planned_quantity": "4.000",
+    "reason": "客户要求撤回",
+    "resolved_at": null,
+    "resolved_by": null,
+    "reversal_id": "3f602852-d357-4dce-ab6c-365ba391ef2d",
+    "reversed_by": "admin",
+    "status": "ACTIVE",
+    "task_id": "2310883b-2757-4c73-8a48-c252c16489f9",
+    "task_no": "OUT-20261212-102554-EE3690-1-SY-20261212-AA8302DAE66A",
+    "ticket_id": "af51ac43-0b8a-44db-bd00-594df4432831",
+    "ticket_no": "SY-20261212-AA8302DAE66A",
+    "warehouse_id": 1
+  },
+  "task": {
+    "status": "REVERSED",
+    "task_id": "2310883b-2757-4c73-8a48-c252c16489f9",
+    "task_no": "OUT-20261212-102554-EE3690-1-SY-20261212-AA8302DAE66A"
+  }
+}
+
+POST restock -> HTTP 200
+{
+  "reversal": {
+    "created_at": "2026-12-12T10:25:54.525525+00:00",
+    "note": "重新上架",
+    "outbound_order_id": "31dd6460-3ac6-4ecb-845f-4fb943137192",
+    "outbound_order_no": "OUT-20261212-102554-EE3690",
+    "pending_days": null,
+    "planned_quantity": "4.000",
+    "reason": "客户要求撤回",
+    "resolved_at": "2026-12-12T10:25:54.541450+00:00",
+    "resolved_by": "admin",
+    "reversal_id": "3f602852-d357-4dce-ab6c-365ba391ef2d",
+    "reversed_by": "admin",
+    "status": "RESTOCKED",
+    "task_id": "2310883b-2757-4c73-8a48-c252c16489f9",
+    "task_no": "OUT-20261212-102554-EE3690-1-SY-20261212-AA8302DAE66A",
+    "ticket_id": "af51ac43-0b8a-44db-bd00-594df4432831",
+    "ticket_no": "SY-20261212-AA8302DAE66A",
+    "warehouse_id": 1
+  },
+  "ticket": {
+    "on_hand_quantity": "4.000",
+    "status": "IN_STOCK",
+    "ticket_id": "af51ac43-0b8a-44db-bd00-594df4432831",
+    "ticket_no": "SY-20261212-AA8302DAE66A"
+  }
+}
+
+{'ledger': [('RECEIPT', Decimal('4.000'), Decimal('4.000')),
+            ('OUTBOUND', Decimal('-4.000'), Decimal('0.000')),
+            ('RESTOCK', Decimal('4.000'), Decimal('4.000'))],
+ 'pallets': [('STORED', 2)],
+ 'tasks_of_order': [('OUT-20261212-102554-EE3690-1-SY-20261212-AA8302DAE66A', 'REVERSED', Decimal('4.000'))],
+ 'ticket': [('IN_STOCK', Decimal('4.000'), Decimal('4.000'))]}
+
+==============================================================================
+6. 并发抢跑：分配之后票又有了活跃任务 -> 409 outbound_task_conflict
+==============================================================================
+
+HTTP 409
+{
+  "error": "outbound_task_conflict",
+  "message": "该票货已有进行中的出库任务，不能重复分配",
+  "status": "PENDING",
+  "task_id": "2310883b-2757-4c73-8a48-c252c16489f9",
+  "ticket_id": "af51ac43-0b8a-44db-bd00-594df4432831",
+  "ticket_no": "SY-20261212-AA8302DAE66A"
+}
+
+拒绝后没有留下出库单： 0 ；原任务仍是： PENDING
+
+==============================================================================
+7. 撤销回库后同样可以再分配核销
+==============================================================================
+
+POST confirm manifest -> HTTP 200
+{
+  "lines": [
+    {
+      "allocated_quantity": "4.000",
+      "demand_date": "2026-10-27",
+      "demand_quantity": "4.000",
+      "engineering_no": "HE0DEC986",
+      "fulfilled_quantity": "0.000",
+      "item_name": "船用支架",
+      "item_spec": "S-REV",
+      "manufacturer_name": "测试船舶配件有限公司",
+      "material_code": "MAT-REV",
+      "order_line_id": "ebafac27-ef9c-4daa-8f35-eaa939f6f988",
+      "production_drawing_no": "D-001",
+      "returned": false,
+      "ship_no": "HE0DEC986",
+      "shortage_quantity": "0.000",
+      "source_row_no": "1",
+      "status": "ALLOCATED",
+      "tasks": [
+        {
+          "confirmation": null,
+          "engineering_no": "HE0DEC986",
+          "expected_pallet_count": 2,
+          "expected_tag_suffixes": [
+            "1-1",
+            "1-2"
+          ],
+          "item_name": "船用支架",
+          "item_spec": "S-REV",
+          "location_path_snapshot": "RCV / RECV-01",
+          "manufacturer_name": "测试船舶配件有限公司",
+          "material_code": "MAT-REV",
+          "order_line_id": "ebafac27-ef9c-4daa-8f35-eaa939f6f988",
+          "pallets": [
+            {
+              "batch_no": "HE0DEC986-BATCH-1",
+              "factory_pallet_no": null,
+              "installation_pallet_no": null,
+              "pallet_id": "890f7e32-b30e-4932-8915-170215ca7a33",
+              "photo_created_at": null,
+              "photo_id": null,
+              "status": "STORED",
+              "tag_suffix": "1-1"
+            },
+            {
+              "batch_no": "HE0DEC986-BATCH-1",
+              "factory_pallet_no": null,
+              "installation_pallet_no": null,
+              "pallet_id": "73440459-7888-40bc-ab11-6a399ef0061d",
+              "photo_created_at": null,
+              "photo_id": null,
+              "status": "STORED",
+              "tag_suffix": "1-2"
+            }
+          ],
+          "planned_quantity": "4.000",
+          "production_drawing_no": "D-001",
+          "returned": false,
+          "ship_no": "HE0DEC986",
+          "source_row_no": "1",
+          "status": "PENDING",
+          "task_id": "0bcda7db-745f-476d-bf01-1af75f3d82fa",
+          "task_no": "OUT-20261212-102554-B72CF2-1-SY-20261212-AA8302DAE66A",
+          "ticket_id": "af51ac43-0b8a-44db-bd00-594df4432831",
+          "ticket_no": "T930101"
+        }
+      ],
+      "ticket_no": "T930101",
+      "unit": "件"
+    }
+  ],
+  "order": {
+    "confirmed_at": "2026-12-12T10:25:54.621474+00:00",
+    "confirmed_by": "admin",
+    "created_at": "2026-12-12T10:25:54.621474+00:00",
+    "factory_shipment_no": "CX-B54-43ba1525",
+    "loading": null,
+    "manifest_id": "b8cf6e75-aecb-4e9e-a029-0e0eaa8ef29e",
+    "manifest_no": "OB-20261212102554-54ca18",
+    "outbound_order_id": "66240916-92d5-4004-b7e3-b9c15526caad",
+    "outbound_order_no": "OUT-20261212-102554-B72CF2",
+    "source_file_name": "outbound-b54-61c8d6d67a7a4f72a06cad843b316bc2.xlsx",
+    "status": "PENDING",
+    "updated_at": "2026-12-12T10:25:54.621474+00:00",
+    "warehouse_id": 1
+  },
+  "returns": [],
+  "summary": {
+    "line_count": 1,
+    "outbound_task_count": 0,
+    "pending_task_count": 1,
+    "shortage_line_count": 0,
+    "task_count": 1,
+    "total_allocated_quantity": "4.000",
+    "total_fulfilled_quantity": "0.000",
+    "total_required_quantity": "4.000"
+  },
+  "tasks": [
+    {
+      "confirmation": null,
+      "engineering_no": "HE0DEC986",
+      "expected_pallet_count": 2,
+      "expected_tag_suffixes": [
+        "1-1",
+        "1-2"
+      ],
+      "item_name": "船用支架",
+      "item_spec": "S-REV",
+      "location_path_snapshot": "RCV / RECV-01",
+      "manufacturer_name": "测试船舶配件有限公司",
+      "material_code": "MAT-REV",
+      "order_line_id": "ebafac27-ef9c-4daa-8f35-eaa939f6f988",
+      "pallets": [
+        {
+          "batch_no": "HE0DEC986-BATCH-1",
+          "factory_pallet_no": null,
+          "installation_pallet_no": null,
+          "pallet_id": "890f7e32-b30e-4932-8915-170215ca7a33",
+          "photo_created_at": null,
+          "photo_id": null,
+          "status": "STORED",
+          "tag_suffix": "1-1"
+        },
+        {
+          "batch_no": "HE0DEC986-BATCH-1",
+          "factory_pallet_no": null,
+          "installation_pallet_no": null,
+          "pallet_id": "73440459-7888-40bc-ab11-6a399ef0061d",
+          "photo_created_at": null,
+          "photo_id": null,
+          "status": "STORED",
+          "tag_suffix": "1-2"
+        }
+      ],
+      "planned_quantity": "4.000",
+      "production_drawing_no": "D-001",
+      "returned": false,
+      "ship_no": "HE0DEC986",
+      "source_row_no": "1",
+      "status": "PENDING",
+      "task_id": "0bcda7db-745f-476d-bf01-1af75f3d82fa",
+      "task_no": "OUT-20261212-102554-B72CF2-1-SY-20261212-AA8302DAE66A",
+      "ticket_id": "af51ac43-0b8a-44db-bd00-594df4432831",
+      "ticket_no": "T930101"
+    }
+  ]
+}
+
+POST task confirm (核销) -> HTTP 200
+{
+  "confirmation": {
+    "balance_after": "0.000",
+    "bin_id": 1,
+    "client_device_id": "TEST-B54-EVID",
+    "confirmation_id": "c7ea6f79-2d39-40f4-aa0a-dbfbf7fb1e26",
+    "idempotency_key": "outbound-0f6077ce-da6d-453b-a79c-cce7010e41f0",
+    "location_path_snapshot": "RCV / RECV-01",
+    "outbound_at": "2026-12-12T10:25:54.684139+00:00",
+    "outbound_by": "admin",
+    "outbound_order_id": "66240916-92d5-4004-b7e3-b9c15526caad",
+    "previous_on_hand": "4.000",
+    "quantity": "4.000",
+    "task_id": "0bcda7db-745f-476d-bf01-1af75f3d82fa",
+    "ticket_id": "af51ac43-0b8a-44db-bd00-594df4432831"
+  },
+  "exception_count": 0,
+  "exceptions": [],
+  "order": {
+    "confirmed_at": "2026-12-12T10:25:54.621474+00:00",
+    "confirmed_by": "admin",
+    "created_at": "2026-12-12T10:25:54.621474+00:00",
+    "factory_shipment_no": "CX-B54-43ba1525",
+    "loading": null,
+    "manifest_id": "b8cf6e75-aecb-4e9e-a029-0e0eaa8ef29e",
+    "manifest_no": "OB-20261212102554-54ca18",
+    "outbound_order_id": "66240916-92d5-4004-b7e3-b9c15526caad",
+    "outbound_order_no": "OUT-20261212-102554-B72CF2",
+    "source_file_name": "outbound-b54-61c8d6d67a7a4f72a06cad843b316bc2.xlsx",
+    "status": "OUTBOUND",
+    "updated_at": "2026-12-12T10:25:54.684139+00:00",
+    "warehouse_id": 1
+  },
+  "pallets": [
+    {
+      "evidence": "LABEL",
+      "label_recognition": {
+        "fields": {
+          "batch_no": "HE0DEC986-BATCH-1",
+          "item_name": "船用支架",
+          "item_spec": "S-REV",
+          "label_quantity": "4",
+          "material_code": "MAT-REV",
+          "tag_suffix": "1-1"
+        },
+        "recognition_id": "243967c1-0327-4dc5-a4c3-185c5d813685",
+        "status": "MATCHED"
+      },
+      "pallet_id": "890f7e32-b30e-4932-8915-170215ca7a33",
+      "photo": {
+        "content_type": "image/png",
+        "file_name": "label-1-1.png",
+        "file_sha256": "4ffd8bb30991e3a6f28d1d03f1aedcd02ccf8e0cc16bb9e969e7bc2bda1ddf03",
+        "file_size": 33,
+        "photo_id": "a9aa00fd-b06f-4d90-b3de-9edf58c5c882"
+      },
+      "tag_suffix": "1-1"
+    },
+    {
+      "evidence": "LABEL",
+      "label_recognition": {
+        "fields": {
+          "batch_no": "HE0DEC986-BATCH-1",
+          "item_name": "船用支架",
+          "item_spec": "S-REV",
+          "label_quantity": "4",
+          "material_code": "MAT-REV",
+          "tag_suffix": "1-2"
+        },
+        "recognition_id": "c5896df6-1422-441d-bf20-7dbb4b7d7018",
+        "status": "MATCHED"
+      },
+      "pallet_id": "73440459-7888-40bc-ab11-6a399ef0061d",
+      "photo": {
+        "content_type": "image/png",
+        "file_name": "label-1-2.png",
+        "file_sha256": "4ffd8bb30991e3a6f28d1d03f1aedcd02ccf8e0cc16bb9e969e7bc2bda1ddf03",
+        "file_size": 33,
+        "photo_id": "39913929-2409-4854-943e-ac9458d853ab"
+      },
+      "tag_suffix": "1-2"
+    }
+  ],
+  "summary": {
+    "line_count": 1,
+    "outbound_task_count": 1,
+    "pending_task_count": 0,
+    "shortage_line_count": 0,
+    "task_count": 1,
+    "total_allocated_quantity": "4.000",
+    "total_fulfilled_quantity": "4.000",
+    "total_required_quantity": "4.000"
+  },
+  "task": {
+    "confirmation": {
+      "confirmation_id": "c7ea6f79-2d39-40f4-aa0a-dbfbf7fb1e26",
+      "location_path_snapshot": "RCV / RECV-01",
+      "outbound_at": "2026-12-12T10:25:54.684139+00:00",
+      "outbound_by": "admin"
+    },
+    "engineering_no": "HE0DEC986",
+    "expected_pallet_count": 2,
+    "expected_tag_suffixes": [
+      "1-1",
+      "1-2"
+    ],
+    "item_name": "船用支架",
+    "item_spec": "S-REV",
+    "location_path_snapshot": "RCV / RECV-01",
+    "manufacturer_name": "测试船舶配件有限公司",
+    "material_code": "MAT-REV",
+    "order_line_id": "ebafac27-ef9c-4daa-8f35-eaa939f6f988",
+    "pallets": [
+      {
+        "batch_no": "HE0DEC986-BATCH-1",
+        "factory_pallet_no": null,
+        "installation_pallet_no": null,
+        "pallet_id": "890f7e32-b30e-4932-8915-170215ca7a33",
+        "photo_created_at": "2026-12-12T10:25:54.644584+00:00",
+        "photo_id": "a9aa00fd-b06f-4d90-b3de-9edf58c5c882",
+        "status": "OUTBOUND",
+        "tag_suffix": "1-1"
+      },
+      {
+        "batch_no": "HE0DEC986-BATCH-1",
+        "factory_pallet_no": null,
+        "installation_pallet_no": null,
+        "pallet_id": "73440459-7888-40bc-ab11-6a399ef0061d",
+        "photo_created_at": "2026-12-12T10:25:54.662828+00:00",
+        "photo_id": "39913929-2409-4854-943e-ac9458d853ab",
+        "status": "OUTBOUND",
+        "tag_suffix": "1-2"
+      }
+    ],
+    "planned_quantity": "4.000",
+    "production_drawing_no": "D-001",
+    "returned": false,
+    "ship_no": "HE0DEC986",
+    "source_row_no": "1",
+    "status": "OUTBOUND",
+    "task_id": "0bcda7db-745f-476d-bf01-1af75f3d82fa",
+    "task_no": "OUT-20261212-102554-B72CF2-1-SY-20261212-AA8302DAE66A",
+    "ticket_id": "af51ac43-0b8a-44db-bd00-594df4432831",
+    "ticket_no": "T930101"
+  }
+}
+
+{'ledger': [('RECEIPT', Decimal('4.000'), Decimal('4.000')),
+            ('OUTBOUND', Decimal('-4.000'), Decimal('0.000')),
+            ('RESTOCK', Decimal('4.000'), Decimal('4.000')),
+            ('OUTBOUND', Decimal('-4.000'), Decimal('0.000'))],
+ 'pallets': [('OUTBOUND', 2)],
+ 'tasks_of_order': [('OUT-20261212-102554-B72CF2-1-SY-20261212-AA8302DAE66A', 'OUTBOUND', Decimal('4.000'))],
+ 'ticket': [('OUTBOUND', Decimal('0.000'), Decimal('4.000'))]}
+
+==============================================================================
+8. 反证：部分唯一索引真的挡住「一票两条活跃任务」
+==============================================================================
+
+INSERT 第二条 PENDING 任务 -> UniqueViolation (23505)
+  constraint: uq_shipyard_outbound_task_active_ticket
+  message: duplicate key value violates unique constraint "uq_shipyard_outbound_task_active_ticket"
+INSERT 第二条 OUTBOUND 任务 -> UniqueViolation (23505)
+  constraint: uq_shipyard_outbound_task_active_ticket
+  message: duplicate key value violates unique constraint "uq_shipyard_outbound_task_active_ticket"
+INSERT 第二条 EXCEPTION 任务 -> UniqueViolation (23505)
+  constraint: uq_shipyard_outbound_task_active_ticket
+  message: duplicate key value violates unique constraint "uq_shipyard_outbound_task_active_ticket"
+
+索引定义：
+CREATE UNIQUE INDEX uq_shipyard_outbound_task_active_ticket ON public.shipyard_outbound_tasks USING btree (ticket_id) WHERE ((status)::text = ANY ((ARRAY['PENDING'::character varying, 'OUTBOUND'::character varying, 'EXCEPTION'::character varying])::text[]))
+
+任务状态 CHECK：
+CHECK (((status)::text = ANY ((ARRAY['PENDING'::character varying, 'OUTBOUND'::character varying, 'EXCEPTION'::character varying, 'REVERSED'::character varying, 'RETURNED'::character varying])::text[])))
+
+托盘确认表已无终身唯一约束：
+[('shipyard_outbound_confirmation_pallet_label_recognition_id_fkey',), ('shipyard_outbound_confirmation_pallet_suffix',), ('shipyard_outbound_confirmation_pallets_confirmation_id_fkey',), ('shipyard_outbound_confirmation_pallets_pallet_id_fkey',), ('shipyard_outbound_confirmation_pallets_photo_id_fkey',), ('shipyard_outbound_confirmation_pallets_pkey',)]

@@ -1,0 +1,10 @@
+
+    ○
+    │╲
+    │ ○
+    ○ ░
+    ░    gitleaks
+
+7:30AM INF 994 commits scanned.
+7:30AM INF scan completed in 39.3s
+7:30AM INF no leaks found

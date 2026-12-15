@@ -1,0 +1,46 @@
+B71 environment / version / network facts
+
+=== versions ===
+@playwright/test: 1.66.0 (admin/package.json, pinned; npm official registry https://registry.npmjs.org/)
+Playwright CLI: Version 1.66.0
+Node used to run vitest and Playwright: v20.19.0 (nvm path)
+Chromium browser revision expected by Playwright 1.66.0: 1259
+Installed browsers (host): chromium-1259 and chromium_headless_shell-1259 in %LOCALAPPDATA%\ms-playwright
+Browser install command:
+  $env:PLAYWRIGHT_DOWNLOAD_HOST='https://cdn.npmmirror.com/binaries/playwright'
+  npx playwright install chromium
+(Do NOT use https://npmmirror.com/mirrors/playwright, per the owner's verified note.)
+
+=== Playwright container image ===
+Required image: mcr.microsoft.com/playwright:v1.66.0-noble
+docker image inspect mcr.microsoft.com/playwright:v1.66.0-noble -> not present locally
+Repeated `docker pull mcr.microsoft.com/playwright:v1.66.0-noble` attempts failed with MCR EOF / short-read errors, e.g.:
+  Error response from daemon: failed to resolve reference "mcr.microsoft.com/playwright:v1.66.0-noble":
+  failed to do request: Head "https://mcr.microsoft.com/v2/playwright/manifests/v1.66.0-noble": EOF
+Earlier attempts reached blob download and failed with e.g.:
+  short read: expected 106978529 bytes but got 40321024: unexpected EOF
+  failed to copy: httpReadSeeker: failed open: failed to do request: Get "...blobs/sha256:66840deff2cf..." EOF
+Docker Hub direct is unreachable from this host (curl registry-1.docker.io timed out), so the node:20-bookworm fallback image also could not be pulled.
+=> run.ps1 auto mode fell back to host execution of admin/e2e with the installed Chromium 1259.
+   The container path remains implemented in run.ps1 (host network + named node_modules volume + root .run mount)
+   and will be selected automatically when the Playwright image exists.
+
+=== container networking probes (when image is available) ===
+docker run --rm --network host --entrypoint sh sentry-wms-shipyard-admin -c "wget -qO- http://127.0.0.1:8090/"
+  -> returned the admin index HTML (host networking works on this Docker Desktop; baseURL default 127.0.0.1:8090 is reachable).
+docker run --rm --ipc=host --entrypoint true sentry-wms-shipyard-admin -> exit 0.
+=> If the Playwright image is pulled later, the default container path should reach the stack via --network host.
+
+=== running admin UI refresh (environment, not repo change) ===
+Before: sentry-admin image 56e55683bf64 created 2026-12-10; served /assets/index-Bx1t19W6.js
+  (stale: did not contain B55 return-to-stock UI, so the smoke could not find 退回入库).
+Action: docker compose build admin; docker compose up -d --no-deps --force-recreate admin
+After: sentry-admin image sha256:45dabf86a0fb0746dded40d2ac3b6032d64fa996028e3e1adf490c303c56bb86 created 2026-12-15;
+  serves /assets/index-B4RvrSX2.js
+API container already bind-mounts api/ and db/ from the workspace, so no API rebuild was needed.
+
+=== dev DB state at run time (actual, differs from task-book fact) ===
+LOADED_orders=5 (task book said 3), IN_STOCK_tickets=11 (task book said 8),
+tickets=20, outbound_orders=15, outbound_tasks=12, outbound_returns=5, outbound_reversals=7, ticket_splits=4
+All LOADED orders currently have their tasks in RETURNED, so the smoke uses the LOADED order detail and
+opens/cancels the return dialog without submitting.

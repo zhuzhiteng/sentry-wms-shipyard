@@ -1,0 +1,33 @@
+B46 验收复核（计划会话独立复跑，2026-12-11）
+============================================
+
+一、范围
+git diff 06d4db5..HEAD 中属于本批：api/constants.py、routes/shipyard/formal_outbound.py、
+schemas/shipyard.py、services/shipyard/outbound_manifest_service.py、新测试
+test_outbound_manifest_changes.py、迁移 100、schema.sql；无前端、无小程序。
+
+二、门禁
+与 44 合并跑：3282 passed, 59 skipped, 358.17 s（44 报告 3268/59，本批 +14，一致）。
+
+三、迁移 100（门禁前单独执行，连跑两次）
+run1 exit=0（NOTICE: ix_shipyard_outbound_manifest_change_warehouse already exists）
+run2 exit=0
+核验：`shipyard_outbound_manifest_changes` 表存在，子单唯一约束
+`uq_shipyard_outbound_manifest_change_child` 存在。
+
+四、Live 复核（重启 API 后，真实建两份手工单）
+[OK] 建父单 → 201；带 `parent_manifest_id` + `change_reason` 建子单 → 201
+[OK] 父单详情 `change.children` 含子单：`{manifest_no, created_at, change_reason}`
+[OK] 子单详情 `change.parent` 指向父单 `{manifest_id, manifest_no}`
+[OK] 清单列表（键为 `manifests`）每项含 `parent_manifest_no` 与 `child_count`
+     （子单 `parent_manifest_no` 指向父单，父单 `child_count` 0）
+[OK] 父单不存在 → 404 `outbound_manifest_not_found`
+[OK] 只给 `change_reason` 不给父单 → 400 `change_reason_requires_parent_manifest`
+[OK] 反证：父单行数与状态未变（仍 PARSED）
+
+五、偏差
+报告称既有断言 0 改动；抽查 `formal_outbound` 响应为**只增键**（`change`/`parent_manifest_no`/
+`child_count`），无删除或改义，接受。
+
+六、结论
+父子关系与变更记录可用，无返工项。

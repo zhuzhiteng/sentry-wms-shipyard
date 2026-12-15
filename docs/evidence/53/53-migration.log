@@ -1,0 +1,61 @@
+== sentry run 1 ==
+SET
+SET
+BEGIN
+DO
+CREATE TABLE
+psql:/db/migrations/102_shipyard_outbound_returns.sql:48: NOTICE:  relation "shipyard_outbound_returns" already exists, skipping
+psql:/db/migrations/102_shipyard_outbound_returns.sql:51: NOTICE:  relation "ix_shipyard_outbound_return_warehouse" already exists, skipping
+CREATE INDEX
+COMMIT
+exit=0
+== sentry run 2 ==
+SET
+SET
+BEGIN
+DO
+CREATE TABLE
+psql:/db/migrations/102_shipyard_outbound_returns.sql:48: NOTICE:  relation "shipyard_outbound_returns" already exists, skipping
+CREATE INDEX
+psql:/db/migrations/102_shipyard_outbound_returns.sql:51: NOTICE:  relation "ix_shipyard_outbound_return_warehouse" already exists, skipping
+COMMIT
+exit=0
+== sentry_test run 1 ==
+SET
+SET
+BEGIN
+DO
+psql:/db/migrations/102_shipyard_outbound_returns.sql:48: NOTICE:  relation "shipyard_outbound_returns" already exists, skipping
+CREATE TABLE
+CREATE INDEX
+psql:/db/migrations/102_shipyard_outbound_returns.sql:51: NOTICE:  relation "ix_shipyard_outbound_return_warehouse" already exists, skipping
+COMMIT
+exit=0
+== sentry_test run 2 ==
+SET
+SET
+BEGIN
+DO
+CREATE TABLE
+psql:/db/migrations/102_shipyard_outbound_returns.sql:48: NOTICE:  relation "shipyard_outbound_returns" already exists, skipping
+psql:/db/migrations/102_shipyard_outbound_returns.sql:51: NOTICE:  relation "ix_shipyard_outbound_return_warehouse" already exists, skipping
+CREATE INDEX
+COMMIT
+exit=0
+== dev ledger source_type ==
+CHECK (((source_type)::text = ANY ((ARRAY['RECEIPT'::character varying, 'OUTBOUND'::character varying, 'ADJUSTMENT'::character varying, 'RESTOCK'::character varying, 'RETURN'::character varying])::text[])))
+== dev return table ==
+return_id:uuid
+warehouse_id:integer
+outbound_order_id:uuid
+ticket_id:uuid
+quantity:numeric
+reason:character varying
+idempotency_key:character varying
+returned_by:character varying
+created_at:timestamp with time zone
+== dev return indexes ==
+ix_shipyard_outbound_return_warehouse
+shipyard_outbound_returns_pkey
+uq_shipyard_outbound_return_key
+uq_shipyard_outbound_return_ticket

@@ -1,0 +1,38 @@
+# B60 门禁（Python 3.11.18 容器 sentry-api）
+
+# 1) 全量后端门禁
+# cmd: docker exec sentry-api sh -c 'export TEST_DATABASE_URL="${DATABASE_URL%/*}/sentry_test"; cd /app && python -m pytest tests/ -q'
+    trans.rollback()
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+3332 passed, 59 skipped, 11 warnings in 368.95s (0:06:08)
+
+# 2) 船厂套件
+# cmd: docker exec sentry-api sh -c 'export TEST_DATABASE_URL="${DATABASE_URL%/*}/sentry_test"; cd /app && python -m pytest tests/shipyard -q'
+........................................................................ [ 91%]
+..........................                                               [100%]
+314 passed in 58.81s
+
+# 3) 容器内编译
+# cmd: docker exec sentry-api sh -c 'cd /app && python -m py_compile services/shipyard/outbound_return_service.py services/shipyard/outbound_reversal_service.py constants.py'
+CONTAINER_COMPILE_OK
+
+# 4) gitleaks 全历史（只改注释，期望不变：0 findings）
+# cmd: docker run --rm -v "<repo>:/repo" zricethezav/gitleaks:v8.21.2 detect --source /repo --redact --exit-code 1
+# exit=0
+
+4:24AM INF 985 commits scanned.
+4:24AM INF scan completed in 32.9s
+4:24AM INF no leaks found
+
+# 5) 保留值核对：没有任何任务行是 EXCEPTION
+# cmd: docker exec sentry-api psql $DATABASE_URL -t -A -c "SELECT count(*) FROM shipyard_outbound_tasks WHERE status = 'EXCEPTION'"
+0
+# 现状分布（dev 库）：RETURNED 5 / REVERSED 7 / EXCEPTION 0
+
+# 6) 冒烟 dry-run（只读，6/6 PASS、5 SKIP、行数 0 变化）
+# cmd: python tools/e2e_shipyard_smoke.py
+  说明：重复 --apply 会识别已回库的票并跳过 A/B，直接跑 C/D；若想再验 A/B，需先让一张票重新处于「LOADED 单 + OUTBOUND 任务」。
+
+------------------------------------------------------------------------
+结果：6/6 PASS，0 FAIL，5 SKIP

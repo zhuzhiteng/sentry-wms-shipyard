@@ -1,0 +1,39 @@
+# B22 提交后（手工出库端点已生效）
+
+时间：2026-12-09T19:29:40
+sentry-api 已重启：docker restart sentry-api；/api/health = 200
+
+## 1. 路由表（容器内 create_app().url_map）
+命令：docker exec sentry-api python -c "from app import create_app; ..."（仅 shipyard/outbound）
+GET,HEAD,OPTIONS /api/shipyard/outbound/formal-manifests
+GET,HEAD,OPTIONS /api/shipyard/outbound/formal-manifests/<uuid:manifest_id>
+OPTIONS,POST /api/shipyard/outbound/formal-manifests/<uuid:manifest_id>/confirm
+GET,HEAD,OPTIONS /api/shipyard/outbound/formal-manifests/<uuid:manifest_id>/file
+OPTIONS,POST /api/shipyard/outbound/formal-manifests/<uuid:manifest_id>/void
+OPTIONS,POST /api/shipyard/outbound/formal-manifests/preview
+OPTIONS,POST /api/shipyard/outbound/manual-manifests
+GET,HEAD,OPTIONS /api/shipyard/outbound/mobile/orders
+GET,HEAD,OPTIONS /api/shipyard/outbound/mobile/orders/<uuid:outbound_order_id>
+GET,HEAD,OPTIONS /api/shipyard/outbound/orders
+GET,HEAD,OPTIONS /api/shipyard/outbound/orders/<uuid:outbound_order_id>
+OPTIONS,POST /api/shipyard/outbound/orders/<uuid:outbound_order_id>/loading
+GET,HEAD,OPTIONS /api/shipyard/outbound/photos/<uuid:photo_id>
+OPTIONS,POST /api/shipyard/outbound/tasks/<uuid:task_id>/confirm
+OPTIONS,POST /api/shipyard/outbound/tasks/<uuid:task_id>/label-recognition
+
+## 2. 零迁移：迁移号未变、db/ 无改动
+命令：git ls-tree -r --name-only HEAD db/migrations | tail -3
+db/migrations/090_shipyard_expected_arrival.sql
+db/migrations/091_shipyard_acceptance_sheets.sql
+db/migrations/README.md
+命令：git status --short -- db/
+（干净）
+
+## 3. 改动清单（本批仅 api/，admin/ 属并行 23-F 工位）
+命令：git status --short -- api/
+ M api/constants.py
+ M api/routes/shipyard/formal_outbound.py
+ M api/schemas/shipyard.py
+ M api/services/shipyard/errors.py
+ M api/services/shipyard/outbound_manifest_service.py
+?? api/tests/shipyard/test_manual_outbound_manifest.py

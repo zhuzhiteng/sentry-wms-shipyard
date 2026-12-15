@@ -1,0 +1,5 @@
+# B24 后端全量门禁（docker exec sentry-api ... python -m pytest tests/ -q）
+# 2026-12-10 11:04 +08:00
+# 基线（B22 验收后）：3129 passed / 59 skipped
+# 本批 +18 项（船厂 16 + 迁移 2）
+3147 passed, 59 skipped, 11 warnings in 384.25s (0:06:24)

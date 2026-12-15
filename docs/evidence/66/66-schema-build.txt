@@ -1,0 +1,17 @@
+# B66 / 空库直接用 db/schema.sql 直建（第 3 条验收：exit=0）
+## CREATE DATABASE: CREATE DATABASE
+## psql -f db/schema.sql exit=0
+CREATE INDEX
+CREATE INDEX
+DO
+ALTER TABLE
+DO
+CREATE INDEX
+DO
+COMMENT
+COMMENT
+COMMENT
+## public 表数:     99 
+## 三条约束存在数:      3 
+## resolution 约束含 QUARANTINED:  t 
+## DROP DATABASE: DROP DATABASE

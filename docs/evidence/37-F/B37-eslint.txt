@@ -1,0 +1,9 @@
+# B37 eslint（三个改动文件）
+
+命令：npx eslint src/pages/ShipyardInventory.jsx src/components/TicketBatchMoveModal.jsx src/test/shipyard-inventory.test.jsx
+
+/app/src/components/TicketBatchMoveModal.jsx
+  221:9  warning  Unused eslint-disable directive (no problems were reported from 'no-await-in-loop')
+
+✖ 1 problem (0 errors, 1 warning)
+  0 errors and 1 warning potentially fixable with the `--fix` option.

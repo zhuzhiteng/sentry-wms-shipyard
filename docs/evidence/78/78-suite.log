@@ -1,0 +1,460 @@
+
+> admin@1.37.0 test
+> vitest run --exclude "e2e/**"
+
+
+ RUN  v4.1.12 C:/Users/wang/IdeaProjects/sentry-wms-shipyard/admin
+
+stderr | src/test/local-pickup-dashboard.test.jsx > Dashboard Local Pickup tab > lists local pickup orders via the server-side local_pickup filter
+An update to LocalPickupView inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to LocalPickupView inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+stderr | src/test/local-pickup-dashboard.test.jsx > Dashboard Local Pickup tab > passes the status filter through to the request
+An update to LocalPickupView inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to LocalPickupView inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+stderr | src/test/local-pickup-dashboard.test.jsx > Dashboard Local Pickup tab > sends OPEN,PICKED when the operator picks the Open + Picked view
+An update to LocalPickupView inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to LocalPickupView inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+stderr | src/test/local-pickup-dashboard.test.jsx > Dashboard Local Pickup tab > confirms in a JSX modal (not window.confirm) then ships a PICKED order
+An update to LocalPickupView inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to LocalPickupView inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+stderr | src/test/local-pickup-dashboard.test.jsx > Dashboard Local Pickup tab > shows a loud modal (no silent no-op) when an OPEN order cannot be picked up
+An update to LocalPickupView inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to LocalPickupView inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+stderr | src/test/local-pickup-dashboard.test.jsx > Dashboard Local Pickup tab > opens the shared order modal from the order number
+An update to LocalPickupView inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to LocalPickupView inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+ ✓ src/test/sidebar-permissions.test.jsx (7 tests) 1387ms
+     ✓ ADMIN 未提供 allowed_pages 时仍可见全部目标链接  784ms
+stderr | src/test/local-pickup-dashboard.test.jsx > Dashboard Local Pickup tab > does not open the order when a non-link cell is clicked
+An update to LocalPickupView inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to LocalPickupView inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+stderr | src/test/local-pickup-dashboard.test.jsx > Dashboard Local Pickup tab > closing the order modal leaves the pickup queue in place
+An update to LocalPickupView inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to LocalPickupView inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+ ✓ src/test/rma.test.jsx (4 tests) 1474ms
+     ✓ opens an RMA and receives a line into the chosen disposition  566ms
+     ✓ scopes the bin search to the warehouse and clears the bin when the warehouse changes  515ms
+ ✓ src/test/i18n.test.jsx (5 tests) 1518ms
+     ✓ switches the shell to English and persists the choice  697ms
+     ✓ switches back to Chinese  520ms
+ ✓ src/test/backorders-in-place.test.jsx (7 tests) 1585ms
+     ✓ opens the order in place instead of navigating to Sales Orders  669ms
+     ✓ closing the modal leaves the operator on their tab  432ms
+ ✓ src/test/picking-multi-orders-ui.test.jsx (7 tests) 1636ms
+     ✓ shows the full queue by default (toggle off)  603ms
+     ✓ passes combine=1 to the print tab only from the Multi-Orders view  433ms
+stderr | src/test/local-pickup-dashboard.test.jsx > Dashboard Local Pickup tab > the narrow pickup Edit form is unchanged and still reachable
+An update to LocalPickupView inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to LocalPickupView inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+ ✓ src/test/local-pickup-dashboard.test.jsx (9 tests) 2070ms
+     ✓ lists local pickup orders via the server-side local_pickup filter  346ms
+     ✓ closing the order modal leaves the pickup queue in place  761ms
+ ✓ src/test/i18n-pages.test.jsx (13 tests) 2344ms
+     ✓ Users renders its title and primary action in zh, then en  707ms
+ ✓ src/test/shipyard-reports.test.jsx (14 tests) 3727ms
+     ✓ renders the six sections and the receiving cards  783ms
+     ✓ refetches on warehouse switch and drops the late response for the old warehouse  309ms
+     ✓ keeps loading while a full page comes back and the response has no total  516ms
+     ✓ shows the navigation entry to managers only  361ms
+ ✓ src/test/salesorders-related-records.test.jsx (12 tests) 3620ms
+     ✓ navigates into a related record and back again  919ms
+     ✓ keeps the back trail across two hops  581ms
+     ✓ lands on Details when opening a record, and on Related when going back  358ms
+ ✓ src/test/forced-change-flow.test.jsx (11 tests) 1812ms
+     ✓ redirects from / to /change-password  542ms
+     ✓ shows Cancel when the user arrives at /change-password voluntarily (flag=false)  341ms
+ ✓ src/test/shipyard-inbound.test.jsx (26 tests) 7237ms
+     ✓ 预览区渲染阻断项，缺区域船号与绑定错误行可见  602ms
+     ✓ can_confirm 为 false 时确认导入按钮禁用  333ms
+     ✓ 点击确认导入调用 confirm 端点并提示成功  332ms
+     ✓ 作废必须填原因，填写后才调用 void 端点  621ms
+     ✓ 详情渲染票货与缺件列和中文表头  457ms
+     ✓ 缺件备注为空时不发请求并提示  302ms
+     ✓ 提交缺件带正确的地址、状态与备注  369ms
+     ✓ 报送成功后关闭弹窗、刷新详情并提示成功  400ms
+     ✓ 已全部到货时在弹窗内显示可读中文，不透传后端原文  375ms
+     ✓ 图片加载失败后替换为占位文案且不影响其他照片  311ms
+     ✓ 关闭后重新打开照片弹窗，失败占位被清空且图片重新加载  402ms
+ ✓ src/test/tokens-scope-checkboxes.test.jsx (12 tests) 7532ms
+     ✓ opens modal and fires the two catalog fetches  859ms
+     ✓ renders a checkbox for every warehouse, every event_type, every endpoint  443ms
+     ✓ All button selects every option for its list  562ms
+     ✓ submits the correct array payload  1198ms
+     ✓ short-circuits with an error when no direction is set  987ms
+     ✓ advanced toggle reveals free-text inputs and submits from them  483ms
+     ✓ toggling advanced on then off hydrates checkboxes from the pasted text  557ms
+     ✓ submits an inbound-only token with source_system + inbound_resources  493ms
+     ✓ refuses a half-configured inbound (source_system without inbound_resources)  667ms
+     ✓ mapping_override flag carried in the submit payload  710ms
+ ✓ src/test/salesorders-focus-deeplink.test.jsx (6 tests) 1170ms
+     ✓ opens the read-only view, not the edit form  548ms
+ ✓ src/test/picking-long-orders-ui.test.jsx (5 tests) 1205ms
+     ✓ shows the full queue by default (toggle off, no Items column)  616ms
+ ✓ src/test/zones-quarantine-type.test.jsx (2 tests) 776ms
+     ✓ 区域类型下拉可选 QUARANTINE  564ms
+ ✓ src/test/inbound-activity.test.jsx (3 tests) 1116ms
+     ✓ loads activity on mount  315ms
+     ✓ Apply button refetches with filter query params  568ms
+ ✓ src/test/fraud-memo-row-identity.test.jsx (5 tests) 850ms
+ ✓ src/test/salesorders-fulfillment-gates.test.jsx (6 tests) 1107ms
+     ✓ shows Partially Fulfill + Admin Pick for an OPEN sale  342ms
+ ✓ src/test/pos-activity.test.jsx (2 tests) 759ms
+     ✓ renders KPIs, pace curve, weekly trend, splits, and orders  571ms
+ ✓ src/test/backorders-items-cell.test.jsx (6 tests) 507ms
+ ✓ src/test/bins-zone-dropdown.test.jsx (1 test) 724ms
+     ✓ submits the selected zone_id as a number, not null or zero  718ms
+stderr | src/test/DataTable.csv-export.test.jsx > DataTable CSV export > exports the raw status string when render returns JSX
+DataTable: no rowKey given, falling back to array index. Columns: PO Number, Status
+
+stderr | src/test/DataTable.csv-export.test.jsx > DataTable CSV export > preserves primitive render output (derived values)
+DataTable: no rowKey given, falling back to array index. Columns: SKU, Available
+
+stderr | src/test/DataTable.csv-export.test.jsx > DataTable CSV export > prefers csvValue when provided, ignoring render JSX
+DataTable: no rowKey given, falling back to array index. Columns: SKU, Status
+
+stderr | src/test/DataTable.csv-export.test.jsx > DataTable CSV export > falls back to raw field when render returns null
+DataTable: no rowKey given, falling back to array index. Columns: SKU, Status
+
+stderr | src/test/DataTable.csv-export.test.jsx > DataTable CSV export > hides the export button when exportable is false
+DataTable: no rowKey given, falling back to array index. Columns: SKU
+
+stderr | src/test/DataTable.csv-export.test.jsx > DataTable CSV export > keeps the export button when exportable is not set
+DataTable: no rowKey given, falling back to array index. Columns: SKU
+
+Not implemented: navigation to another Document
+Not implemented: navigation to another Document
+Not implemented: navigation to another Document
+Not implemented: navigation to another Document
+ ✓ src/test/DataTable.csv-export.test.jsx (6 tests) 499ms
+ ✓ src/test/i18n-keys.test.js (4 tests) 474ms
+     ✓ has no empty or whitespace-only values  333ms
+stderr | src/test/datatable-row-click.test.jsx > DataTable row click (item 4) > with clickColumn set > opens from the named cell only
+DataTable: no rowKey given, falling back to array index. Columns: SO Number, Customer
+
+stderr | src/test/datatable-row-click.test.jsx > DataTable row click (item 4) > with clickColumn set > ignores clicks on every other cell
+DataTable: no rowKey given, falling back to array index. Columns: SO Number, Customer
+
+stderr | src/test/datatable-row-click.test.jsx > DataTable row click (item 4) > with clickColumn set > marks the target cell so the affordance is discoverable
+DataTable: no rowKey given, falling back to array index. Columns: SO Number, Customer
+
+stderr | src/test/datatable-row-click.test.jsx > DataTable row click (item 4) > with clickColumn set > does not mark the whole row clickable
+DataTable: no rowKey given, falling back to array index. Columns: SO Number, Customer
+
+stderr | src/test/datatable-row-click.test.jsx > DataTable row click (item 4) > with clickColumn set > still ignores the target cell while text is selected
+DataTable: no rowKey given, falling back to array index. Columns: SO Number, Customer
+
+stderr | src/test/datatable-row-click.test.jsx > DataTable row click (item 4) > without clickColumn (the other nine pages) > keeps whole-row clicking
+DataTable: no rowKey given, falling back to array index. Columns: SO Number, Customer
+
+stderr | src/test/datatable-row-click.test.jsx > DataTable row click (item 4) > without clickColumn (the other nine pages) > marks rows clickable as before
+DataTable: no rowKey given, falling back to array index. Columns: SO Number, Customer
+
+stderr | src/test/datatable-row-click.test.jsx > DataTable row click (item 4) > without clickColumn (the other nine pages) > ignores the click when the operator has selected text
+DataTable: no rowKey given, falling back to array index. Columns: SO Number, Customer
+
+stderr | src/test/datatable-row-click.test.jsx > DataTable row click (item 4) > without clickColumn (the other nine pages) > a whitespace-only selection does not block the click
+DataTable: no rowKey given, falling back to array index. Columns: SO Number, Customer
+
+stderr | src/test/datatable-row-click.test.jsx > DataTable row click (item 4) > renders no click affordance at all without onRowClick
+DataTable: no rowKey given, falling back to array index. Columns: SO Number, Customer
+
+ ✓ src/test/datatable-row-click.test.jsx (10 tests) 256ms
+ ✓ src/test/login-role.test.jsx (1 test) 621ms
+     ✓ lets a SHIPYARD_MANAGER login and does not show the admin-only error  616ms
+ ✓ src/test/login-hydration.test.jsx (2 tests) 833ms
+     ✓ 登录响应缺少 allowed_pages 时调用 /auth/me 补全，并渲染主管侧栏入口  770ms
+stderr | src/test/datatable-rowkey.test.jsx > DataTable rowKey > keying behaviour > moves cell state onto the wrong record without rowKey
+DataTable: no rowKey given, falling back to array index. Columns: SO Number, Memo
+DataTable: no rowKey given, falling back to array index. Columns: SO Number, Memo
+
+stderr | src/test/datatable-rowkey.test.jsx > DataTable rowKey > dev-time guards > warns when the named field is missing on a row
+Encountered two children with the same key, `1`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+
+stderr | src/test/datatable-rowkey.test.jsx > DataTable rowKey > dev-time guards > warns when the key is not unique
+Encountered two children with the same key, `7`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+
+ ✓ src/test/warehouse-fallback.test.jsx (4 tests) 210ms
+ ✓ src/test/datatable-rowkey.test.jsx (9 tests) 246ms
+ ✓ src/test/ErrorBoundary.test.jsx (4 tests) 247ms
+ ✓ src/test/auth-flow.test.jsx (11 tests) 434ms
+ ✓ src/test/useDirtyFormGuard.test.jsx (4 tests) 61ms
+ ✓ src/test/status-tag-refunded.test.jsx (2 tests) 74ms
+ ✓ src/test/settings-router-mount.test.jsx (1 test) 176ms
+ ✓ src/test/shipyard-terminology.test.jsx (6 tests) 27ms
+ ✓ src/test/shipyard-acceptance.test.jsx (47 tests) 14861ms
+     ✓ 上传带 warehouse_id、file 与指定 manifest_id，并展示 warnings、匹配入库清单与 OCR 状态  816ms
+     ✓ 点击行打开详情，原图 src 含 sheet_id 与 /file，并渲染字段与明细  405ms
+     ✓ OCR 失败时显示识别失败徽标并原样展示 warnings  370ms
+     ✓ 写权限角色在详情显示修正按钮  310ms
+     ✓ 修改单个字段后 PATCH 只带该字段，成功后更新详情并退出编辑态  532ms
+     ✓ 修改明细数量后 PATCH 带完整 items，数量为 number  463ms
+     ✓ 未修改直接保存不发请求并提示没有修改  352ms
+     ✓ 422 显示中文错误、保持编辑态并保留输入，不回显后端 message  589ms
+     ✓ 取消编辑不发请求并恢复原详情  318ms
+     ✓ 填写修正说明后 PATCH 带上 revision_note  349ms
+     ✓ 修正说明超过 500 码点时阻止提交并提示中文错误  380ms
+     ✓ 关闭并从同一张单重新打开后，迟到的保存响应不覆盖新会话  693ms
+     ✓ 404 显示中文提示并保持编辑态  458ms
+     ✓ 403 显示中文提示并保持编辑态  385ms
+     ✓ 点击对比入库清单请求差异端点并渲染 totals、三类差异行与中文徽标  317ms
+     ✓ 差异数量按契约字符串原样渲染，不做数字格式化  352ms
+     ✓ 差异请求失败时显示中文错误且详情仍可用  374ms
+     ✓ 修正保存成功后差异被重新拉取  466ms
+     ✓ 差异视图未打开时保存成功不请求差异端点  352ms
+     ✓ 关闭弹窗后迟到的差异响应不会串到下一次打开  556ms
+     ✓ 关闭成功后带处理结果与备注提交并刷新列表  335ms
+     ✓ 409 receipt_exception_state_conflict 用本地文案贴合刷新，不回显后端原文  385ms
+     ✓ 切换仓库清空差异单列表与详情弹窗  340ms
+     ✓ 合格 + 不合格超过计划数量时本地拦截，不发请求  460ms
+     ✓ 质量判定只提交改动过的三个键，成功后刷新详情与列表  462ms
+     ✓ 409 差异单已关闭用本地文案，不回显后端原文  406ms
+ ✓ src/test/api-formdata.test.js (2 tests) 26ms
+ ✓ src/test/friendlyError.test.jsx (7 tests) 19ms
+ ✓ src/test/shipMethod.test.js (10 tests) 13ms
+ ✓ src/test/picking-multi-orders.test.js (15 tests) 18ms
+ ✓ src/test/viteConfig.test.jsx (3 tests) 7ms
+ ✓ src/test/imports.test.jsx (6 tests) 12ms
+ ✓ src/test/safeLogging.test.jsx (8 tests) 13ms
+ ✓ src/test/shipyard-settings.test.jsx (1 test) 6ms
+ ✓ src/test/formatDateOnly.test.js (4 tests) 6ms
+ ✓ src/test/shipyard-inventory.test.jsx (68 tests) 18909ms
+     ✓ 看板渲染各区域与合计，数量按后端字符串原样显示  336ms
+     ✓ 列表请求带 warehouse_id、limit=50，第二页 offset=50  557ms
+     ✓ 翻到第二页后切换状态筛选，页码归 1 且请求同时带 status  433ms
+     ✓ 点击票货行加载详情并渲染托盘行  372ms
+     ✓ IN_STOCK 详情显示改派入口，EXPECTED 不显示  599ms
+     ✓ 改派弹窗只拉一次 bins，排除当前库位并按区域分组  475ms
+     ✓ 原因为空时前端拦截，不发 POST  416ms
+     ✓ 填原因提交：POST 路径与 body 正确（数字 bin_id、去首尾空白）  442ms
+     ✓ 改派成功：关闭弹窗、显示成功提示并刷新详情、历史与列表  596ms
+     ✓ 409 ticket_move_not_allowed：显示中文、弹窗与输入保留、不回显原始 error  499ms
+     ✓ 409 ticket_move_noop：显示目标库位与当前库位相同  480ms
+     ✓ 历史区渲染 from→to、原因与操作人；无记录时显示空态  435ms
+     ✓ bins 加载失败：显示错误与重试，不显示空态；重试后再拉一次  335ms
+     ✓ 停用的库位不出现在改派选项里  345ms
+     ✓ 409 bin_inactive：显示目标库位已停用且弹窗仍在  443ms
+     ✓ 403 Permission denied：显示本地禁止文案且不回显原始 error  459ms
+     ✓ 提交复核：成功后就地刷新状态并重新拉列表  406ms
+     ✓ 确认调整需二次确认，成功后展示 applied/skipped  401ms
+     ✓ 取消盘点：二次确认后调用 cancel 并提示  378ms
+     ✓ 提交按选中票数逐票 POST：body 为 {bin_id, reason}，成功后刷新列表并清空已选  383ms
+     ✓ 不勾限制且多船号：先弹混船确认，返回不提交、确认后才逐票提交  591ms
+     ✓ 部分失败：弹窗保留失败清单，原因本地化且不回显后端原文  378ms
+     ✓ 只允许同船号记忆到 localStorage，下次打开沿用  386ms
+     ✓ 单票勾选「临时存放」提交 temporary: true  339ms
+     ✓ 已有临时标记：默认勾选并提示，取消勾选提交 temporary: false  346ms
+     ✓ 没动过临时勾选：body 里不出现 temporary 字段  314ms
+     ✓ 成功后关闭弹窗、提示新票号并刷新列表与详情  311ms
+ ✓ src/test/shipyard-outbound.test.jsx (85 tests) 24305ms
+     ✓ uploads a formal outbound workbook and shows material identity  497ms
+     ✓ keeps the generated order visible after confirmation  466ms
+     ✓ PARSED 清单对写权限角色显示作废，非 PARSED 与只读角色不显示  342ms
+     ✓ 提交作废带原因，成功后关闭弹窗、刷新清单并提示  344ms
+     ✓ 作废冲突显示可读中文，不透传后端原文  322ms
+     ✓ 有照片托盘的任务显示照片数量按钮，弹窗按托盘渲染图片  368ms
+     ✓ 单张图片加载失败时显示占位且不影响其它照片  399ms
+     ✓ 关闭照片弹窗后重新打开会重置失败占位  545ms
+     ✓ 切换到另一个任务的照片弹窗会清空失败占位  584ms
+     ✓ 提交手工出库单时按契约发送 body  396ms
+     ✓ 手工出库单创建成功后关闭弹窗、刷新清单并加载新详情  455ms
+     ✓ manifest_no 有值时发送，未填的可选字段不出现在 body  306ms
+     ✓ 数量格式或预计托盘数不合法时不发请求  352ms
+     ✓ 撤销入口只在已出库任务与写权限角色下出现  352ms
+     ✓ 提交撤销去首尾空白、成功后关弹窗、刷新详情与列表并提示  334ms
+     ✓ 撤销时任务已撤销显示本地中文，不透传后端原文  321ms
+     ✓ 撤销非已出库任务显示对应中文  312ms
+     ✓ 撤销已装车单据显示先撤装车的本地中文，不透传后端原文  345ms
+     ✓ 撤销遇到未知错误码仍落到通用文案  304ms
+     ✓ 撤销无权限与任务不存在各自显示本地中文  720ms
+     ✓ 重新入库按契约发送备注并在成功后刷新列表  435ms
+     ✓ 退回客户不带备注时只发送空对象并刷新列表  382ms
+     ✓ 已处置的撤销单再处置显示本地中文  319ms
+     ✓ 撤销装车入口只在已装车单据与写权限角色下出现  470ms
+     ✓ 撤销装车原因为空时不发请求并在弹窗内提示  308ms
+     ✓ 提交撤销装车只发 reason，成功后关弹窗、刷新详情与列表并提示  367ms
+     ✓ 撤销装车两类 409 各自本地化，不透传后端原文  576ms
+     ✓ 撤销装车无权限与单据不存在各自显示本地中文  452ms
+     ✓ 换开另一张单据会关闭撤销装车弹窗且不复用旧原因  340ms
+     ✓ 退回入库入口只在已装车单据与主管角色下出现  307ms
+     ✓ 未选票货或原因超长时本地拦截，不发请求  306ms
+     ✓ 提交退回只发三个键，成功后关弹窗、刷新详情与列表并提示  310ms
+     ✓ 退回失败重试复用同一幂等键，成功后再开弹窗换新键  474ms
+     ✓ 退回三类 409 各自本地化，不透传后端原文  739ms
+     ✓ 退回 404/403/400 各自本地化，且不渲染后端原文  914ms
+
+ Test Files  46 passed (46)
+      Tests  483 passed (483)
+   Start at  17:55:16
+   Duration  31.66s (transform 20.59s, setup 27.16s, import 37.54s, tests 106.51s, environment 150.78s)
+

@@ -1,0 +1,10 @@
+403 cross-warehouse /api/shipyard/reports/receiving?warehouse_id=2 :: {"error":"Access denied for this warehouse"}
+
+400 missing-warehouse /api/shipyard/reports/undelivered :: {"error":"invalid_warehouse_id"}
+
+400 bad-days /api/shipyard/reports/count-accuracy?warehouse_id=1&days=0 :: {"error":"invalid_days"}
+
+400 bad-limit /api/shipyard/reports/undelivered?warehouse_id=1&limit=999 :: {"error":"invalid_limit"}
+
+401 no-token :: {"error":"Unauthorized"}
+

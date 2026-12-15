@@ -1,0 +1,156 @@
+== 50-F 与后端 B49 契约逐字段对拍 ==
+
+-- 一、B49 报告「需要前端配合（50-F）」原文（docs/协作/开发/reports/49-后端-异常出库.md:97-102） --
+ 97 | ## 需要前端配合（50-F）
+ 98 | 
+ 99 | 1. 新增 `POST /api/shipyard/outbound/tasks/<task_id>/exception-photos`，multipart 字段 `file`、`photo_kind`（`PALLET`/`AREA`/`EXCEPTION`）、可选 `tag_suffix`；201 `{photo:{photo_id,photo_kind,tag_suffix}}`；400 `invalid_photo_kind`/`file_required`、413 `file_too_large`、415 `unsupported_file_type`/`unsupported_media_type`。
+100 | 2. 确认请求体：`pallets` 可为 `[]`，新增 `exceptions[]`（`tag_suffix`/`reason` 1–500/`physical_photo_id`/`area_photo_id`/`note_photo_id`）；两字段至少一项，否则 400 `outbound_evidence_required`；`exceptions` 非空时角色必须是 `SHIPYARD_MANAGER` 或 `ADMIN`（403 `exception_role_forbidden`），前端应按角色隐藏入口。
+101 | 3. 确认响应新增 `exception_count`、`exceptions[]`（`photo_ids{physical,area,note}`/`reason`/`created_by`/`created_at`）；每托新增 `evidence`（`LABEL`/`EXCEPTION`），异常托 `label_recognition` 为 `null`。
+102 | 4. 错误码映射：`exception_evidence_invalid`（400，缺照片/类型错/跨任务/重复照片，details 带 `photo_id`/`expected_kind`）、`outbound_evidence_required`（400）、`outbound_validation_failed`（422，`missing_tag_suffixes`/`unexpected_tag_suffixes`/`tag_suffixes`）。
+
+-- 二、后端请求体 schema 原文（api/schemas/shipyard.py:237-276） --
+237 | class OutboundExceptionEvidenceRequest(BaseModel):
+238 |     """One pallet released without OCR: three photos + a reason (D-31).
+239 | 
+240 |     The photos are ids of pictures already uploaded through
+241 |     ``POST /outbound/tasks/<task_id>/exception-photos``; the server re-checks
+242 |     kind, owner and uniqueness so a photo cannot be reused across pallets.
+243 |     """
+244 | 
+245 |     model_config = ConfigDict(extra="forbid")
+246 | 
+247 |     tag_suffix: str = Field(..., pattern=r"^[1-9][0-9]*-[1-9][0-9]*$")
+248 |     reason: str = Field(..., min_length=1, max_length=500)
+249 |     physical_photo_id: UUID
+250 |     area_photo_id: UUID
+251 |     note_photo_id: UUID
+252 | 
+253 |     @field_validator("tag_suffix")
+254 |     @classmethod
+255 |     def strip_exception_suffix(cls, value: str) -> str:
+256 |         return _strip_required_text(value)
+257 | 
+258 |     @field_validator("reason")
+259 |     @classmethod
+260 |     def strip_exception_reason(cls, value: str) -> str:
+261 |         return _strip_required_text(value)
+262 | 
+263 | 
+264 | class ConfirmOutboundTaskRequest(BaseModel):
+265 |     idempotency_key: str = Field(..., min_length=8, max_length=128)
+266 |     client_device_id: str | None = Field(None, max_length=128)
+267 |     # A ticket may be confirmed with only exception pallets, only scanned
+268 |     # pallets, or a mix; the service requires at least one of the two.
+269 |     pallets: list[OutboundPalletEvidenceRequest] = Field(
+270 |         default_factory=list,
+271 |         max_length=100,
+272 |     )
+273 |     exceptions: list[OutboundExceptionEvidenceRequest] = Field(
+274 |         default_factory=list,
+275 |         max_length=100,
+276 |     )
+
+-- 三、小程序映射原文（miniprogram/utils/payload.js:1-55） --
+ 1 | const EXCEPTION_PHOTO_FIELDS = {
+ 2 |   PALLET: 'physical_photo_id',
+ 3 |   AREA: 'area_photo_id',
+ 4 |   EXCEPTION: 'note_photo_id',
+ 5 | };
+ 6 | 
+ 7 | function buildOutboundException(item) {
+ 8 |   const photos = item.photos || {};
+ 9 |   const body = {
+10 |     tag_suffix: item.suffix,
+11 |     reason: item.reason,
+12 |   };
+13 |   for (const [kind, field] of Object.entries(EXCEPTION_PHOTO_FIELDS)) {
+14 |     body[field] = photos[kind] ? photos[kind].photo_id : null;
+15 |   }
+16 |   return body;
+17 | }
+18 | 
+19 | function buildOutboundConfirmation(
+20 |   idempotencyKey,
+21 |   evidence,
+22 |   deviceId,
+23 |   exceptions = [],
+24 | ) {
+25 |   const body = {
+26 |     idempotency_key: idempotencyKey,
+27 |     client_device_id: deviceId,
+28 |     pallets: evidence.map((item) => ({
+29 |       tag_suffix: item.suffix,
+30 |       label_recognition_id: item.recognition.recognition_id,
+31 |       photo_id: item.photo.photo_id,
+32 |     })),
+33 |   };
+34 |   const released = Array.isArray(exceptions) ? exceptions : [];
+35 |   if (released.length) {
+36 |     // B50: an empty list leaves the key absent, so callers that never release
+37 |     // a pallet keep the pre-B50 byte-identical body.
+38 |     body.exceptions = released.map(buildOutboundException);
+39 |   }
+40 |   return body;
+41 | }
+42 | 
+43 | function buildReceiptConfirmation({
+44 |   idempotencyKey,
+45 |   quantity,
+46 |   evidence,
+47 |   differenceReason,
+48 |   deviceId,
+49 |   splits,
+50 | }) {
+51 |   const body = {
+52 |     idempotency_key: idempotencyKey,
+53 |     received_quantity: Number(quantity),
+54 |     client_device_id: deviceId,
+55 |     pallets: evidence.map((item) => ({
+
+-- 四、实际生成的确认请求体（node .run/b50-body.js 输出） --
+{
+  "idempotency_key": "outbound-7f3c1d2a",
+  "client_device_id": "wx-manager",
+  "pallets": [
+    {
+      "tag_suffix": "1-1",
+      "label_recognition_id": "rec-1",
+      "photo_id": "photo-1"
+    }
+  ],
+  "exceptions": [
+    {
+      "tag_suffix": "1-4",
+      "reason": "吊牌破损，标签无法识别",
+      "physical_photo_id": "p-physical",
+      "area_photo_id": "p-area",
+      "note_photo_id": "p-note"
+    }
+  ]
+}
+
+
+-- 五、异常照片上传调用的原文（miniprogram/pages/outbound/task.js） --
+601 |   async captureExceptionPhoto(suffix, kind) {
+602 |     const task = this.data.task;
+603 |     try {
+604 |       const media = await wx.chooseMedia({
+605 |         count: 1,
+606 |         mediaType: ['image'],
+607 |         sourceType: ['camera'],
+608 |         sizeType: ['compressed'],
+609 |       });
+610 |       const filePath = media.tempFiles[0].tempFilePath;
+611 |       const result = await upload({
+612 |         // B49 only enforces "this photo belongs to this pallet" when the
+613 |         // suffix is sent, so every exception shot carries it.
+614 |         path: `/shipyard/outbound/tasks/${task.task_id}/exception-photos`,
+615 |         filePath,
+616 |         formData: { photo_kind: kind, tag_suffix: suffix },
+617 |         timeout: 45000,
+618 |       });
+619 |       const photoId = result.photo && result.photo.photo_id;
+620 |       if (!photoId) throw new Error('照片未保存，请重拍');
+621 |       return { photo_id: photoId, localPath: filePath, photo_kind: kind };
+622 |     } catch (error) {
+623 |       if (error.errMsg && String(error.errMsg).includes('cancel')) return null;

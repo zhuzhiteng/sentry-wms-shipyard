@@ -72,7 +72,7 @@
         {{item.can_outbound ? '开始整票出库' : '查看核销记录'}}
       </button>
       <view wx:if="{{item.confirmation}}" class="confirmation">
-        {{item.confirmation.outbound_by}} · {{item.confirmation.outbound_at}}
+        {{item.confirmation.outbound_by}} · {{item.confirmation.outbound_at_text}}
       </view>
     </view>
 
@@ -84,11 +84,92 @@
         {{loadingUncertain ? '重试确认整单装车' : '确认整单装车'}}
       </button>
     </view>
-    <view wx:elif="{{selectedOrder.order.status === 'LOADED'}}" class="loading-done">
-      已由 {{selectedOrder.order.loading.loaded_by}} 于 {{selectedOrder.order.loading.loaded_at}} 确认装车
+    <view wx:elif="{{selectedOrder.order.status === 'LOADED'}}">
+      <view class="loading-done">
+        已由 {{selectedOrder.order.loading.loaded_by}} 于 {{selectedOrder.order.loading.loaded_at_text}} 确认装车
+      </view>
+      <view wx:if="{{latestHandoverText}}" class="handover-latest">{{latestHandoverText}}</view>
+      <view wx:if="{{canHandover}}" class="sticky-actions">
+        <button class="button-primary" bindtap="openHandover" disabled="{{handoverBusy}}">
+          登记签收
+        </button>
+      </view>
     </view>
     <view wx:elif="{{selectedOrder.summary.shortage_line_count > 0}}" class="notice">
       该出库单仍有库存缺口，补齐前不能确认整单装车。
     </view>
+
+    <block wx:if="{{selectedOrder.handovers && selectedOrder.handovers.length}}">
+      <view class="section-title">签收记录</view>
+      <view
+        wx:for="{{selectedOrder.handovers}}"
+        wx:key="handover_id"
+        class="card handover-card"
+      >
+        <view class="row-start">
+          <view class="grow">
+            <view class="title">{{item.received_by}}</view>
+            <view class="subtitle">{{item.time_text}} · 登记人 {{item.created_by}}</view>
+          </view>
+          <view
+            wx:if="{{item.has_photo}}"
+            class="chip {{item.local_path ? 'chip-success' : ''}}"
+            data-id="{{item.handover_id}}"
+            bindtap="previewHandoverPhoto"
+          >
+            回单照片
+          </view>
+        </view>
+        <view wx:if="{{item.note}}" class="subtitle handover-note">{{item.note}}</view>
+      </view>
+    </block>
   </block>
+
+  <view wx:if="{{handoverVisible}}" class="picker-mask">
+    <view class="handover-sheet">
+      <view class="picker-title">登记签收</view>
+      <view class="picker-copy">签收时间按提交时的系统时间记录，不需要手填；回单照片可选。</view>
+      <view class="field">
+        <view class="label">签收人</view>
+        <input
+          class="input"
+          value="{{handoverReceivedBy}}"
+          maxlength="100"
+          placeholder="填写签收人姓名"
+          bindinput="onReceivedByInput"
+          disabled="{{handoverBusy}}"
+        />
+      </view>
+      <view class="field">
+        <view class="label">备注（可选）</view>
+        <textarea
+          class="textarea"
+          value="{{handoverNote}}"
+          maxlength="500"
+          placeholder="可填写车牌、异常或缺件说明"
+          bindinput="onNoteInput"
+          disabled="{{handoverBusy}}"
+        />
+      </view>
+      <view class="field">
+        <view class="label">回单照片（可选）</view>
+        <view wx:if="{{handoverPhotoPath}}" class="handover-photo-row">
+          <image class="handover-thumb" src="{{handoverPhotoPath}}" mode="aspectFill" />
+          <button class="button-secondary handover-remove" bindtap="clearHandoverPhoto" disabled="{{handoverBusy}}">
+            移除照片
+          </button>
+        </view>
+        <button wx:else class="button-secondary" bindtap="chooseHandoverPhoto" disabled="{{handoverBusy}}">
+          拍照或从相册选
+        </button>
+      </view>
+      <view wx:if="{{handoverError}}" class="notice">{{handoverError}}</view>
+      <view class="picker-actions">
+        <button class="button-secondary" bindtap="closeHandover" disabled="{{handoverBusy}}">取消</button>
+        <button class="button-primary" bindtap="submitHandover" loading="{{handoverBusy}}" disabled="{{handoverBusy}}">
+          提交签收
+        </button>
+      </view>
+    </view>
+  </view>
 </view>

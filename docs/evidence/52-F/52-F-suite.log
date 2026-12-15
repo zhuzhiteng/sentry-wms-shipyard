@@ -1,0 +1,12 @@
+# B52 管理端全量测试（41 文件 / 426 项）
+# 命令：cd admin; $env:CI='1'; & <node20.19.0> node_modules/vitest/vitest.mjs run
+# 运行环境说明：本机默认 node 为 v26.7.0，Node 26 内置 localStorage 全局 getter（未传 --localstorage-file）会遮蔽 jsdom 的 localStorage，
+#   导致 7 个既有文件共 69 项在 beforeEach 里报 Cannot read properties of undefined (reading 'clear')；与 B52 改动无关（auth-flow 等文件不含本批改动）。
+#   改用项目基线所用 Node（AppData\Local\nvm\v20.19.0）后全绿。
+
+ ✓ src/test/shipyard-outbound.test.jsx (66 tests) 17589ms
+ Test Files  41 passed (41)
+      Tests  426 passed (426)
+   Start at  23:40:13
+   Duration  23.10s (transform 16.57s, setup 19.44s, import 32.48s, tests 86.33s, environment 112.23s)
+

@@ -1,0 +1,34 @@
+
+== 用 db/schema.sql 全新建库（b30_schema_check） ==
+NOTICE:  database "b30_schema_check" does not exist, skipping
+NOTICE:  extension "pgcrypto" already exists, skipping
+NOTICE:  constraint "shipyard_project_binding_no_overlap" of relation "shipyard_project_bindings" does not exist, skipping
+NOTICE:  constraint "shipyard_zone_ship_primary_no_overlap" of relation "shipyard_zone_ship_mappings" does not exist, skipping
+NOTICE:  constraint "shipyard_zone_ship_bin_no_overlap" of relation "shipyard_zone_ship_mappings" does not exist, skipping
+NOTICE:  column "material_code" of relation "shipyard_inbound_lines" already exists, skipping
+schema.sql exit=0
+
+== 两张表存在 ==
+shipyard_receipt_exception_lines
+shipyard_receipt_exceptions
+
+== 约束 ==
+shipyard_receipt_exception_closed :: CHECK ((((status)::text <> 'CLOSED'::text) OR ((resolution IS NOT NULL) AND (closed_at IS NOT NULL))))
+shipyard_receipt_exception_line_kind :: CHECK (((line_kind)::text = ANY ((ARRAY['MATERIAL'::character varying, 'TICKET'::character varying])::text[])))
+shipyard_receipt_exception_lines_exception_id_fkey :: FOREIGN KEY (exception_id) REFERENCES shipyard_receipt_exceptions(exception_id) ON DELETE CASCADE
+shipyard_receipt_exception_lines_inbound_line_id_fkey :: FOREIGN KEY (inbound_line_id) REFERENCES shipyard_inbound_lines(line_id)
+shipyard_receipt_exception_lines_pkey :: PRIMARY KEY (line_id)
+shipyard_receipt_exception_lines_ticket_id_fkey :: FOREIGN KEY (ticket_id) REFERENCES shipyard_cargo_tickets(ticket_id)
+shipyard_receipt_exception_resolution :: CHECK (((resolution IS NULL) OR ((resolution)::text = ANY ((ARRAY['REPLENISHED'::character varying, 'ACCEPTED'::character varying, 'RETURNED'::character varying, 'ADJUSTED'::character varying])::text[]))))
+shipyard_receipt_exception_status :: CHECK (((status)::text = ANY ((ARRAY['OPEN'::character varying, 'CLOSED'::character varying])::text[])))
+shipyard_receipt_exceptions_manifest_id_fkey :: FOREIGN KEY (manifest_id) REFERENCES shipyard_inbound_manifests(manifest_id)
+shipyard_receipt_exceptions_pkey :: PRIMARY KEY (exception_id)
+shipyard_receipt_exceptions_warehouse_id_fkey :: FOREIGN KEY (warehouse_id) REFERENCES warehouses(warehouse_id)
+uq_shipyard_receipt_exception_manifest :: UNIQUE (manifest_id)
+
+== 唯一索引（COALESCE 行键） ==
+CREATE UNIQUE INDEX uq_shipyard_receipt_exception_line_key ON public.shipyard_receipt_exception_lines USING btree (exception_id, line_kind, COALESCE(delivery_note_no, ''::character varying), COALESCE(material_code, ''::character varying), COALESCE(item_spec, ''::text), COALESCE(ticket_id, '00000000-0000-0000-0000-000000000000'::uuid))
+
+== 库存流水约束未被改动 ==
+CHECK (((source_type)::text = ANY ((ARRAY['RECEIPT'::character varying, 'OUTBOUND'::character varying, 'ADJUSTMENT'::character varying, 'RESTOCK'::character varying])::text[])))
+dropped b30_schema_check exit=0

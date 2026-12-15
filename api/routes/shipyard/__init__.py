@@ -74,8 +74,16 @@ def _database_error(exc):
 
 
 from routes.shipyard import (  # noqa: F401
+    acceptance,
     config,
+    counts,
     formal_outbound,
     inbound,
+    inventory,
+    outbound_reversal,
+    photo_governance,
+    quarantine,
+    receipt_exceptions,
     receipts,
+    reports,
 )

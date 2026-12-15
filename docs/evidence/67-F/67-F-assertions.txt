@@ -1,0 +1,252 @@
+B67 断言原文（任务书要求的三条）+ 与 B66 契约的载荷对拍
+
+=== 1) 超额本地拦截（accepted + rejected > planned） ===
+  it('合格 + 不合格超过计划数量时本地拦截，不发请求', async () => {
+    const { modal } = await openExceptionModal();
+    fireEvent.click(within(modal).getByRole('button', { name: '修改' }));
+
+    const dialog = (await screen.findByRole('heading', { name: '修改质量判定 · DN-900' }))
+      .closest('.modal');
+    expect(within(dialog).getByLabelText('合格数量')).toHaveValue('7.000');
+    expect(within(dialog).getByLabelText('不合格数量')).toHaveValue('1.000');
+    fireEvent.change(within(dialog).getByLabelText('合格数量'), { target: { value: '9' } });
+    fireEvent.change(within(dialog).getByLabelText('不合格数量'), { target: { value: '2' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: '保存' }));
+
+    expect(await within(dialog).findByText(
+      '合格数量 + 不合格数量超过计划数量 10.000 → 调整后再保存。',
+    )).toBeInTheDocument();
+    expect(api.patch).not.toHaveBeenCalled();
+  });
+
+=== 2) PASS 未选库位不发请求 ===
+  it('合格回库未选库位不发请求，选了以后 body 带 decision/reason/bin_id 并刷新列表', async () => {
+    const dialog = await openQuarantineDialog('PASS');
+    const listCallsBefore = listPathCalls().length;
+    api.post.mockResolvedValue(okPost({ ticket: { ticket_id: 't-q', status: 'IN_STOCK' } }));
+
+    fireEvent.change(within(dialog).getByLabelText('处置原因'), {
+      target: { value: '质检通过' },
+    });
+    fireEvent.click(within(dialog).getByRole('button', { name: '确认回库' }));
+
+    expect(await within(dialog).findByText('请选择目标库位 → 选一个再提交。'))
+      .toBeInTheDocument();
+    expect(api.post).not.toHaveBeenCalled();
+
+    fireEvent.change(await within(dialog).findByLabelText('目标库位'), {
+      target: { value: '6' },
+    });
+    fireEvent.click(within(dialog).getByRole('button', { name: '确认回库' }));
+
+    await waitFor(() => expect(api.post).toHaveBeenCalledTimes(1));
+    expect(api.post.mock.calls[0]).toEqual([
+      '/shipyard/inbound/tickets/t-q/quarantine/release',
+      { decision: 'PASS', reason: '质检通过', bin_id: 6 },
+    ]);
+    expect(await screen.findByText('已合格回库。')).toBeInTheDocument();
+    await waitFor(() => expect(listPathCalls().length).toBeGreaterThan(listCallsBefore));
+  });
+
+=== 3) 隔离按钮只在 QUARANTINED 行出现 ===
+  it('只有隔离待检的行显示「合格回库」「退厂」，其它行没有', async () => {
+    mockApi({ items: [quarantinedTicket, ticketPayload], total: 2 });
+    await renderLoaded();
+
+    const quarantinedRow = screen.getByText('TK-Q').closest('tr');
+    expect(within(quarantinedRow).getByRole('button', { name: '合格回库' }))
+      .toBeInTheDocument();
+    expect(within(quarantinedRow).getByRole('button', { name: '退厂' })).toBeInTheDocument();
+
+    const normalRow = screen.getByText('TK-001').closest('tr');
+    expect(within(normalRow).queryByRole('button', { name: '合格回库' })).toBeNull();
+    expect(within(normalRow).queryByRole('button', { name: '退厂' })).toBeNull();
+  });
+
+=== 4) 质量判定只提交改动过的三个键 ===
+  it('质量判定只提交改动过的三个键，成功后刷新详情与列表', async () => {
+    const { modal } = await openExceptionModal();
+    fireEvent.click(within(modal).getByRole('button', { name: '修改' }));
+    const dialog = (await screen.findByRole('heading', { name: '修改质量判定 · DN-900' }))
+      .closest('.modal');
+    api.patch.mockResolvedValue(okJson({ exception: exceptionOpen }));
+
+    fireEvent.change(within(dialog).getByLabelText('合格数量'), { target: { value: '6' } });
+    fireEvent.change(within(dialog).getByLabelText('不合格数量'), { target: { value: '2' } });
+    fireEvent.change(within(dialog).getByLabelText('不合格原因'), {
+      target: { value: '边角变形' },
+    });
+    fireEvent.click(within(dialog).getByRole('button', { name: '保存' }));
+
+    await waitFor(() => expect(api.patch).toHaveBeenCalledTimes(1));
+    const [path, body] = api.patch.mock.calls[0];
+    expect(path).toBe(
+      '/shipyard/inbound/receipt-exceptions/e-1/lines/ml-1?warehouse_id=1',
+    );
+    expect(Object.keys(body).sort()).toEqual([
+      'accepted_quantity',
+      'rejected_quantity',
+      'rejected_reason',
+    ]);
+    expect(body).toEqual({
+      accepted_quantity: 6,
+      rejected_quantity: 2,
+      rejected_reason: '边角变形',
+    });
+    expect(await screen.findByText('质量判定已更新。')).toBeInTheDocument();
+    await waitFor(() => expect(exceptionDetailCalls().length).toBeGreaterThan(1));
+  });
+
+=== 5) 退厂不需要库位 ===
+  it('退厂不请求库位，body 只有 decision 与 reason', async () => {
+    const dialog = await openQuarantineDialog('REJECT');
+    api.post.mockResolvedValue(okPost({ ticket: { ticket_id: 't-q', status: 'CANCELLED' } }));
+
+    expect(binsPathCalls()).toHaveLength(0);
+    expect(within(dialog).queryByLabelText('目标库位')).toBeNull();
+    fireEvent.change(within(dialog).getByLabelText('处置原因'), {
+      target: { value: '供应商拉回' },
+    });
+    fireEvent.click(within(dialog).getByRole('button', { name: '确认退厂' }));
+
+    await waitFor(() => expect(api.post).toHaveBeenCalledTimes(1));
+    expect(api.post.mock.calls[0]).toEqual([
+      '/shipyard/inbound/tickets/t-q/quarantine/release',
+      { decision: 'REJECT', reason: '供应商拉回' },
+    ]);
+    expect(await screen.findByText('已退厂。')).toBeInTheDocument();
+  });
+
+=== 6) 关单处置枚举顺序（QUARANTINED 在 ACCEPTED 之后） ===
+  it('关单处理结果包含「已隔离待检」并排在「已接受」之后', async () => {
+    mockApi({ exceptions: [exceptionOpen], exceptionsTotal: 1 });
+    await renderLoaded();
+    const section = await exceptionSection();
+    fireEvent.click(within(section).getByRole('button', { name: '关闭差异单' }));
+
+    const modal = (await screen.findByRole('heading', { name: '关闭差异单 IN-EX-1' }))
+      .closest('.modal');
+    const radios = within(modal).getAllByRole('radio');
+    expect(radios.map((radio) => radio.value)).toEqual([
+      'REPLENISHED',
+      'ACCEPTED',
+      'QUARANTINED',
+      'RETURNED',
+      'ADJUSTED',
+    ]);
+    expect(within(modal).getByRole('radio', { name: '已隔离待检' })).toBeInTheDocument();
+  });
+
+=== 实现：区域类型追加 QUARANTINE（admin/src/pages/Zones.jsx） ===
+const ZONE_TYPES = [
+  'RECEIVING',
+  'STORAGE',
+  'PICKING',
+  'STAGING',
+  'SHIPPING',
+  'QUARANTINE',
+];
+
+=== 实现：关单处置枚举 ===
+const EXCEPTION_RESOLUTIONS = [
+  'REPLENISHED',
+  'ACCEPTED',
+  'QUARANTINED',
+  'RETURNED',
+  'ADJUSTED',
+];
+
+=== 实现：服务端编码映射（前端只读 code，不渲染 message） ===
+const EXCEPTION_LINE_ERROR_KEY_BY_CODE = {
+  receipt_exception_line_quantity_invalid:
+    'shipyardAcceptance.exception.lineEdit.errors.overPlanned',
+  receipt_exception_state_conflict: 'shipyardAcceptance.exception.lineEdit.errors.closed',
+  receipt_exception_line_not_found: 'shipyardAcceptance.exception.lineEdit.errors.notFound',
+  role_forbidden: 'shipyardAcceptance.exception.lineEdit.errors.forbidden',
+};
+
+=== 实现：本地校验 + PATCH 载荷（ShipyardAcceptance.jsx） ===
+    // `planned_quantity` is null on a material line whose material never matched
+    // the manifest; the backend then skips the sum rule, so the page does too.
+    const planned = lineEdit.planned_quantity;
+    if (planned !== null && planned !== undefined && planned !== '') {
+      const total = (accepted ? Number(accepted) : Number(lineEdit.accepted_quantity) || 0)
+        + (rejected ? Number(rejected) : Number(lineEdit.rejected_quantity) || 0);
+      if (total > Number(planned)) {
+        setLineError(t('shipyardAcceptance.exception.lineEdit.errors.overPlanned', {
+          planned: String(planned),
+        }));
+        return;
+      }
+    }
+
+    // Only the fields the operator actually changed travel; the backend keeps
+    // the stored value of anything omitted.
+    const originalAccepted = lineQuantityText(lineEdit.accepted_quantity);
+    const originalRejected = lineQuantityText(lineEdit.rejected_quantity);
+    const originalReason = lineEdit.rejected_reason || '';
+    const body = {};
+    if (accepted && accepted !== originalAccepted) body.accepted_quantity = Number(accepted);
+    if (rejected && rejected !== originalRejected) body.rejected_quantity = Number(rejected);
+    if (reason !== originalReason) body.rejected_reason = reason;
+
+    if (Object.keys(body).length === 0) {
+      setLineError(t('shipyardAcceptance.exception.lineEdit.errors.noChange'));
+      return;
+    }
+
+=== 实现：release 载荷（QuarantineReleaseModal.jsx） ===
+    if (Array.from(trimmed).length > REASON_MAX_CODE_POINTS) {
+      setError(t('shipyardInventory.quarantine.errors.reasonTooLong'));
+      return;
+    }
+    if (isPass && !binId) {
+      setError(t('shipyardInventory.quarantine.errors.binRequired'));
+      return;
+    }
+
+    setBusy(true);
+    setError('');
+    const body = { decision, reason: trimmed };
+    if (isPass) body.bin_id = Number(binId);
+    try {
+      const response = await api.post(
+        `/shipyard/inbound/tickets/${encodeURIComponent(ticket.ticket_id)}/quarantine/release`,
+        body,
+      );
+      if (!response?.ok) {
+        let data = null;
+        try {
+          data = await response.json();
+
+=== 实现：隔离行两个按钮（ShipyardInventory.jsx） ===
+    // B67 / D-38: the two quality-control exits, only on quarantined rows.
+    ...(canQuarantine ? [{
+      key: 'quarantine_actions',
+      label: t('shipyardInventory.quarantine.column'),
+      render: (row) => (row.status === 'QUARANTINED' ? (
+        <div style={{ display: 'flex', gap: 4 }}>
+          <button
+            type="button"
+            className="btn btn-sm"
+            onClick={(event) => {
+              event.stopPropagation();
+              openQuarantine(row, 'PASS');
+            }}
+          >
+            {t('shipyardInventory.quarantine.pass')}
+          </button>
+          <button
+            type="button"
+            className="btn btn-sm"
+            onClick={(event) => {
+              event.stopPropagation();
+              openQuarantine(row, 'REJECT');
+            }}
+          >
+            {t('shipyardInventory.quarantine.reject')}
+          </button>
+        </div>
+      ) : null),
+    }] : []),
+  ];

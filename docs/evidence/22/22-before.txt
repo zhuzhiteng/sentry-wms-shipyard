@@ -1,0 +1,30 @@
+# B22 提交前（HEAD 不含手工出库端点）
+
+时间：2026-12-09T19:14:27
+HEAD：379e1d4 docs(backlog): B-01 差异完成，B-06 手工出库单在工（B20–B23）
+
+## 1. HEAD 中不存在手工出库端点/服务/请求模型
+命令：git show HEAD:api/routes/shipyard/formal_outbound.py | findstr /c:"manual-manifests"
+（无匹配，exit=1）
+
+命令：git show HEAD:api/services/shipyard/outbound_manifest_service.py | findstr /c:"create_manual_outbound_manifest"
+（无匹配，exit=1）
+
+命令：git show HEAD:api/schemas/shipyard.py | findstr /c:"ManualOutboundManifestRequest"
+（无匹配，exit=1）
+
+命令：git show HEAD:api/constants.py | findstr /c:"ACTION_SHIPYARD_OUTBOUND_MANIFEST_MANUAL"
+（无匹配，exit=1）
+
+## 2. 迁移号止于 091（本批零迁移）
+命令：git ls-tree -r --name-only HEAD db/migrations | tail -3
+db/migrations/090_shipyard_expected_arrival.sql
+db/migrations/091_shipyard_acceptance_sheets.sql
+db/migrations/README.md
+
+## 3. 提交前 db/ 无改动
+命令：git status --short -- db/
+（干净）
+
+## 4. 基线测试数（B20 验收值）
+后端全量 3106 passed / 59 skipped；船厂套件 108 passed

@@ -1,0 +1,18 @@
+# B27 交付后状态（2026-12-10 14:24）
+
+代码提交：798b53c  feat(admin): 增加出库撤销与处置界面（B27）
+基线提交：c45297d（B26 证据提交）
+本批文件：admin/src/components/OutboundReverseModal.jsx（新，124 行）
+          admin/src/components/OutboundReversalResolveModal.jsx（新，120 行）
+          admin/src/pages/ShipyardOutbound.jsx（957 → 1,236 行）
+          admin/src/i18n/zh-CN.json、en.json（各 +73 行 / +55 key）
+          admin/src/test/shipyard-outbound.test.jsx（1,138 → 1,577 行；30 → 44 用例）
+
+管理端全量     39 文件 / 338 项，exit 0（基线 39/324，+14）
+构建           JS 1,014,120 → 1,027,755 B（+13,635 B，+1.34%；gzip 261.80 kB）
+               CSS 29,654 B 不变，同 hash index-C-_3DjPE.css
+语言包         中英各 2,286 叶子（基线 2,231，+55；对称差 0）
+静态           两个新组件中文残留 0；本批新增页面行中文残留 0；eslint exit 0；
+               git grep '>[A-Z][A-Za-z ]{6,}<' 0 行
+既有断言       0 处改动（测试文件仅替换 useWarehouse mock 与 import 行）
+档位           L1（零迁移、未动公共接口、未改既有断言），未跑后端全量

@@ -1,0 +1,62 @@
+B25（区域改派界面）交付后实测
+================================
+
+基线 5fbc94a / 提交时 HEAD 5afa303（B24 已落地，只动 api/ db/ docs/）
+
+一、数字分轴
+------------
+测试文件        39 → 39（未新增测试文件）
+测试用例        311 → 324（+13；本文件 9 → 22）
+新增 key        2,203 → 2,231（zh 2,231 / en 2,231，only-zh / only-en 均为空）
+  shipyardInventory.move.* 共 28 个叶子（14 顶层 + 4 historyColumns + 10 errors）
+构建 JS         1,005,358 B → 1,014,120 B（+8,762 B，+0.87%；gzip 259.09 kB）
+构建 CSS        29,654 B 不变，文件名仍为 index-C-_3DjPE.css（本批未改 App.css）
+页面行数        620 → 770（ShipyardInventory.jsx）
+新组件          TicketMoveModal.jsx 254 行（新建）
+测试文件行数    338 → 644
+
+二、门禁
+--------
+1. 全量管理端测试（docker node:20-alpine，`npm test`，保留退出码）
+   39 文件 / 324 项全绿，exit 0 —— 见 B25-test.log
+2. 构建（同一镜像，`npm run build`）exit 0 —— 见 B25-build.log
+3. eslint（3 个改动文件）exit 0，无输出
+4. i18n-keys 套件通过（全量运行中含 4 项）
+5. 静态检查 —— 见 B25-static.txt
+   - `git grep -nE '>[A-Z][A-Za-z ]{6,}<'` 两个文件：0 命中（exit 1）
+   - 新组件中文字符：0
+   - 页面新增行中文字符：0
+   - 测试 diff 唯一删除行是 mockApi 的路由匹配行，9 个既有 it() 的断言 0 改动 → L1
+
+三、功能验证（22 个用例覆盖）
+-----------------------------
+- IN_STOCK 显示「改派区域」、EXPECTED 不显示、VIEWER 不显示
+- 打开弹窗只拉一次 bins（路径带 warehouse_id）、按 zone 分组（optgroup「A - A 区」）、
+  当前 bin 被排除、is_active:false 的 bin 被排除
+- bins 加载失败：显示错误 + 重试，不显示空态；点重试再拉一次并恢复选项
+- 原因为空不发 POST；提交 body 为 {bin_id: 数字, reason: 去首尾空白}
+- 成功：关闭弹窗、显示「改派成功」、详情 GET / moves GET / 列表 GET 各 +1
+- 409 ticket_move_not_allowed、409 ticket_move_noop、409 bin_inactive 各自中文且弹窗保留
+- 403 Permission denied 显示本地中文且不回显原文
+- 历史区渲染 from→to 路径 / 原因 / 操作人；无记录显示「暂无改派记录。」
+
+四、变异验证（见 B25-mutation.txt）
+----------------------------------
+M1 body bin_id 改成字符串 → 「POST 路径与 body 正确」用例红
+M2 noOptions 去掉 !binsError 守卫 → 「bins 加载失败…不显示空态」用例红
+M3 handleMoved 删掉 detailNonce 自增 → 「改派成功…刷新详情、历史与列表」用例红
+三处均从 .run/ 快照还原，Get-FileHash 比对一致，page numstat 回到 152/2。
+
+五、评审与修复
+--------------
+独立只读评审：0 P0 / 1 P1 / 7 P2 / 5 NIT。已修：
+P1 补 bin_not_found / bin_inactive 映射（后端真实错误码，原会落泛化文案）
+P2 选项文案重复 bin code（path 已含 code）→ 直接显示 location_path
+P2 bins 失败时同时显示空态 → noOptions 加 !binsError，空态改中性样式，失败态加重试
+P2 `.form-label` 类不存在 → 改用仓库既有 .form-group 结构
+P2 关详情不清 moveOpen → closeDetail/openDetail 复位
+P2 成功提示被详情弹窗遮罩挡住 → 提示条移入详情弹窗 body（页面级仅在无详情时渲染）
+P2 未选库位文案 → 新增 errors.targetRequired
+NIT 历史 from/to 去掉契约外字段、moves 加 Array.isArray 保护、关闭按钮 type="button"
+未修：reason textarea 未设 maxLength（有 500 码点前端校验兜底）；Modal 无焦点锁/Esc（共享组件既有问题）；
+     busy 双击只发一次 POST 未单独用例（按钮/取消已禁用，逻辑保留）。

@@ -1,0 +1,16 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.18, pytest-9.0.3, pluggy-1.7.0 -- /usr/local/bin/python
+cachedir: .pytest_cache
+rootdir: /app
+plugins: cov-7.1.0
+collecting ... collected 7 items
+
+tests/shipyard/test_acceptance_differences.py::test_identical_sheet_and_manifest_have_no_comparisons PASSED [ 14%]
+tests/shipyard/test_acceptance_differences.py::test_reports_missing_extra_and_mismatched_quantities PASSED [ 28%]
+tests/shipyard/test_acceptance_differences.py::test_aggregates_repeated_material_codes_with_trim_and_upper PASSED [ 42%]
+tests/shipyard/test_acceptance_differences.py::test_rows_without_material_code_match_on_name_and_spec PASSED [ 57%]
+tests/shipyard/test_acceptance_differences.py::test_missing_supplied_quantity_falls_back_to_qualified PASSED [ 71%]
+tests/shipyard/test_acceptance_differences.py::test_sheet_without_manifest_reports_no_comparison PASSED [ 85%]
+tests/shipyard/test_acceptance_differences.py::test_cross_warehouse_and_unknown_sheets_are_not_found PASSED [100%]
+
+============================== 7 passed in 10.74s ==============================

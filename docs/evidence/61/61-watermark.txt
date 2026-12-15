@@ -1,0 +1,22 @@
+B61 水印前后对比（同尺寸、可解码、hash 变化）。
+
+做法：容器内直接调 services.shipyard.photo_watermark.apply_watermark，
+      标签用 "2026-12-14 14:52:03 · Apartment Test Lab · demo_shipyard_receiver"。
+      两张图都是纯色（纯色压得最小，是水印体积占比的最坏情况；真实照片
+      几百 KB，占比会小得多）。不碰数据库。
+
+--- 原文 ---
+--- 640x480 PNG
+  size before/after : (640, 480) / (640, 480)
+  bytes before      : 1949
+  bytes after       : 7565  (+5616)
+  sha256 before     : c8e4aa7c6f10598dcc53414dd48d3e03995f2c23358611597e066ef828f1bb86
+  sha256 after      : 9ab35b9aa87c36c8fbacb53fd46aabf6d2d513dab6e3c0867cfefddefb1594a8
+  decodable after   : True
+--- 1280x960 JPEG
+  size before/after : (1280, 960) / (1280, 960)
+  bytes before      : 19827
+  bytes after       : 34656  (+14829)
+  sha256 before     : 82df9ab0064a1cb0346ef9e26ed7db505039737e240fda94611555bd1cb567a8
+  sha256 after      : b655660d1c04b59d3d4c45e9699f1cf7e3697f6bd09d23eef8b938f30dad365a
+  decodable after   : True

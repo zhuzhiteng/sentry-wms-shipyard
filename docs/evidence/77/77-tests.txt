@@ -1,0 +1,27 @@
+B77 test inventory
+
+Targeted run (admin/, Node v20.19.0):
+  npm test -- src/test/sidebar-permissions.test.jsx src/test/i18n.test.jsx
+  Result: 2 files / 12 tests passed (exit 0).
+
+New unit file admin/src/test/sidebar-permissions.test.jsx (7 tests):
+  1. ADMIN 未提供 allowed_pages 时仍可见全部目标链接
+  2. manager 六键：8 项可见、无基础数据
+  3. receiver 两键：只可见入库动态
+  4. outbound 三键：只可见库存看板与正式出库
+  5. viewer 五键：可见看板/出库/入库动态/审计，其余目标链接不可见
+  6. pageKeys 按任一可见：只有 bins 时基础数据可见且无仪表盘
+  7. roles 限制仍生效：USER 有页面键也看不到仅主管入口
+
+Full unit suite (admin/, npm test; E2E excluded):
+  45 files / 481 tests passed, exit 0.
+  Baseline was 44 files / 474 tests; B77 adds one file and 7 tests.
+  The only change to an existing test file is the /auth/me mock in
+  i18n.test.jsx; the three shell test assertions are unchanged.
+
+E2E (existing 4 tests, host mode, 1 worker):
+  1. business-chains.spec.js: 装车闸门 → 退回入库 → 撤销装车
+  2. business-chains.spec.js: 拆票：只拆 1 托，原票少 1 托、新票存在
+  3. business-chains.spec.js: 隔离合格回库：隔离 1 件后从库存页合格回库
+  4. smoke.spec.js: 打开一张已装车出库单的退回入库弹窗并取消，不提交
+  Result: 4 passed (10.9s), Playwright exit=0, restore exit=0.

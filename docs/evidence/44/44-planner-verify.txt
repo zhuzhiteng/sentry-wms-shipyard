@@ -1,0 +1,34 @@
+B44 验收复核（计划会话独立复跑，2026-12-11）
+============================================
+
+一、范围
+git diff b8934cc..HEAD 中属于本批：api/routes/shipyard/inventory.py、schemas/shipyard.py、
+inventory_query_service.py、ticket_move_service.py、两个既有测试各 1 处形状同步、
+新测试 test_temporary_storage.py、迁移 099、schema.sql；无前端、无小程序。
+
+二、门禁
+后端全量：3282 passed, 59 skipped, 11 warnings in 358.17 s
+（44 提交时报告 3268/59；本次连同 46 一起跑，46 的 +14 用例已计入，总数一致）。
+说明：首轮因在跑门禁的同时对 `sentry_test` 执行了 099 迁移，产生行锁，
+导致 3 项 webhook 用例报 "connection state corrupted" 并残留 idle-in-transaction 连接；
+清理连接后按"先迁移、后门禁、门禁期间不碰库"的顺序重跑，结果如上。
+
+三、迁移 099（门禁前单独执行，连跑两次）
+run1 exit=0（NOTICE: ix_shipyard_cargo_ticket_temporary already exists）
+run2 exit=0
+核验：`temporary_since`、`temporary_reason` 两列存在；部分索引 `ix_shipyard_cargo_ticket_temporary` 存在。
+
+四、Live 复核（重启 API 后）
+[OK] `GET /inventory/bins` 每项含 `zone_type` 与 `mapped_ship_nos`（16 个库位；
+     区域类型 PICKING/RECEIVING/STAGING/STORAGE；BULK-01 定置多个船号）
+[OK] 改派 `temporary: true` → 200，票货 `temporary_since` 有值
+[OK] `GET /inventory/tickets?temporary=true` → 200，命中 1 条
+[OK] 改派 `temporary: false` → 200，`temporary_since` 清空
+
+五、偏差确认（报告第 1-9 条，逐条接受）
+CHECK 显式判 NULL、改派响应多带 `zone_type`、`mapped_ship_nos` 在 `include_inactive` 下也返回、
+`temporary` 参数接受 true/1/yes 与 false/0/no、索引命名、迁移断言放套件内、审计不记临时字段——
+均属实现必然或既有口径延伸，未改变业务语义。
+
+六、结论
+数字与报告一致；临时标记三态与库位定置字段可用，无返工项。

@@ -1,0 +1,50 @@
+# B37 语言包新增段 shipyardInventory.batchMove
+基线提交：abacd5c
+
+叶子总数：改前 2622 / 改后 2662（新增 40，删除 0，改值 0）
+英文叶子：改前 2622 / 改后 2662（新增 40，删除 0，改值 0）
+中英新增键集合差：0（zh 独有 [] / en 独有 []）
+新增段：shipyardInventory.batchMove，zh 40 个叶子 / en 40 个叶子
+
+key                                            | zh-CN                                                          | en
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+action                                         | 批量换位置                                                          | Batch move
+title                                          | 批量换位置（{{count}} 票）                                             | Batch move ({{count}} tickets)
+note                                           | 逐票提交换位置，每票独立成功或失败；完成后刷新票货列表。                                   | Each ticket is moved with its own request, so one failure does not block the rest; the list refreshes when the batch is done.
+selectedCount                                  | 已选 {{count}} 票                                                 | {{count}} selected
+clearSelection                                 | 清空选择                                                           | Clear selection
+selectAll                                      | 全选当前页                                                          | Select all on this page
+selectRow                                      | 选择票货 {{ticketNo}}                                              | Select ticket {{ticketNo}}
+candidateRow                                   | 候选票货 {{ticketNo}}                                              | Candidate ticket {{ticketNo}}
+candidatesTitle                                | 本次换位置（{{count}} 票）                                             | Moving {{count}} tickets
+sameShipOnly                                   | 只允许同船号                                                         | Same vessel only
+sameShipFiltered                               | 已按船号 {{shipNo}} 过滤；取消勾选可选择其他船号                                 | Filtered by vessel {{shipNo}}; uncheck to choose other vessels
+sameShipTrimmed                                | 只允许同船号：已保留船号 {{shipNo}}，取消其余 {{count}} 票                       | Same vessel only: kept vessel {{shipNo}} and dropped {{count}} other ticket(s)
+noSelection                                    | 请先勾选要换位置的票货 → 在列表左侧勾选后再试。                                      | Select the tickets to move → tick them in the list first.
+targetLabel                                    | 目标库位                                                           | Target bin
+targetPlaceholder                              | 请选择目标库位                                                        | Select a target bin
+reasonLabel                                    | 换位置原因                                                          | Move reason
+reasonPlaceholder                              | 请填写换位置原因（必填，最多 500 字）                                          | Enter the move reason (required, max 500 characters)
+submit                                         | 确认批量换位置                                                        | Move selected tickets
+submitting                                     | 提交中（{{done}}/{{total}}）…                                       | Moving ({{done}}/{{total}})…
+mixedShipsTitle                                | 混船确认                                                           | Mixed vessels
+mixedShipsConfirm                              | 本次将把 {{count}} 个船号（{{shipNos}}）的货搬到同一库位，确认继续？                  | This moves cargo from {{count}} vessels ({{shipNos}}) into one bin. Continue?
+mixedShipsOk                                   | 确认继续                                                           | Continue
+mixedShipsBack                                 | 返回                                                             | Back
+resultAllOk                                    | 批量换位置完成：成功 {{count}} 票。                                        | Batch move finished: {{count}} tickets moved.
+resultPartial                                  | 批量换位置完成：成功 {{ok}} 票，失败 {{failed}} 票。                           | Batch move finished: {{ok}} moved, {{failed}} failed.
+failuresTitle                                  | 失败票货（{{count}} 票）                                              | Failed tickets ({{count}})
+copyFailures                                   | 复制失败清单                                                         | Copy failure list
+copied                                         | 已复制                                                            | Copied
+emptyBins                                      | 当前仓库没有可用的其他库位 → 先在基础数据中添加库位。                                   | No other active bin in this warehouse → add bins in master data first.
+binsLoad                                       | 库位加载失败 → 稍后重试。                                                 | Failed to load bins → try again later.
+errors.reasonRequired                          | 请填写换位置原因 → 补全后再提交。                                             | Reason required → fill it in and submit again.
+errors.reasonTooLong                           | 换位置原因不能超过 500 个字符 → 删减后重试。                                     | The reason must be at most 500 characters → shorten it and retry.
+errors.targetRequired                          | 请选择目标库位 → 从下拉列表中选一个。                                           | Select a target bin → pick one from the list.
+errors.notAllowed                              | 当前状态不允许换位置 → 刷新后确认票货状态。                                        | This status does not allow a move → refresh and check the ticket status.
+errors.noop                                    | 目标库位与当前库位相同 → 换一个库位。                                           | The target bin is the current bin → pick another bin.
+errors.notFound                                | 该票货已不存在 → 刷新列表后重试。                                             | This ticket no longer exists → refresh the list and retry.
+errors.binNotFound                             | 目标库位不存在 → 重新选择库位。                                              | The target bin does not exist → choose the bin again.
+errors.binInactive                             | 目标库位已停用 → 换一个库位。                                               | The target bin is inactive → pick another bin.
+errors.forbidden                               | 当前账号没有换位置权限 → 联系管理员开通权限。                                       | This account cannot move tickets → ask an administrator for the permission.
+errors.generic                                 | 换位置失败 → 稍后重试。                                                  | Move failed → try again later.

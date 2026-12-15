@@ -1,0 +1,44 @@
+B39 反证数据 —— 拆 2 组之后的库表原文（dev 库 sentry，清单号 IN-B39-EVID-74B9E208）
+
+命令：
+  docker exec -i sentry-db psql -U sentry -d sentry -c "<下列各查询>"
+
+1) 清单行：计划量 6.000，拆完仍是 6.000，行状态 RECEIVED
+
+ source_row_no | line_declared | line_status
+---------------+---------------+-------------
+ 1             |         6.000 | RECEIVED
+
+2) 三张票货：2 + 2 + 2 = 6（= 清单行计划量），库位 BULK-01 / BULK-02 / A-01-01
+
+        ticket_no         | part_index | declared_quantity | received_quantity | on_hand_quantity | bin_code |  status  | from_split
+--------------------------+------------+-------------------+-------------------+------------------+----------+----------+------------
+ SY-20261211-A81C36CCB26A |          1 |             2.000 |             2.000 |            2.000 | BULK-01  | IN_STOCK | f
+ SY-20261211-0AA11274FF8C |          2 |             2.000 |             2.000 |            2.000 | BULK-02  | IN_STOCK | t
+ SY-20261211-DE7E84CE8BF4 |          3 |             2.000 |             2.000 |            2.000 | A-01-01  | IN_STOCK | t
+
+3) 拆分记录 2 条：数量 2.000/2.000，托数各 1，拆完后原票余额 4.000 然后 2.000
+
+ quantity | pallet_count | source_balance_after |   reason   |       split_by        |           split_at
+----------+--------------+----------------------+------------+-----------------------+-------------------------------
+    2.000 |            1 |                4.000 | B 区放不下 | demo_shipyard_manager | 2026-12-11 07:37:44.867313+00
+    2.000 |            1 |                2.000 | C 区放不下 | demo_shipyard_manager | 2026-12-11 07:37:44.867313+00
+
+4) 托盘归属：1-1/1-2/1-3 分别落在 part_index 1/2/3
+
+ tag_suffix |        ticket_no         | part_index
+------------+--------------------------+------------
+ 1-1        | SY-20261211-A81C36CCB26A |          1
+ 1-2        | SY-20261211-0AA11274FF8C |          2
+ 1-3        | SY-20261211-DE7E84CE8BF4 |          3
+
+5) 同一清单的收货流水仍只有 1 条（拆票本身不写流水；本次实收 2.000 落在原票）
+
+ 见 39-after.txt 的 "receipt_ledger_rows": 1 与 "line_status": "RECEIVED"。
+
+6) 未到货报表（拆票前后各一次，同一清单行只有 1 行、数量不翻倍）
+
+ 命令：GET /api/shipyard/reports/undelivered?warehouse_id=1&limit=200（取 manifest_no = 该清单的行）
+ 拆前：declared 4.000 / received 0.000 / pending 4.000（1 行）
+ 拆后：declared 4.000 / received 3.000 / pending 1.000（1 行）
+ 断言原文见 api/tests/shipyard/test_ticket_split.py::test_undelivered_report_does_not_double_after_split

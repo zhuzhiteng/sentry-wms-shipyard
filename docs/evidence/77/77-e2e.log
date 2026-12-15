@@ -1,0 +1,48 @@
+=== [1/3] backup dev database 'sentry' ===
+backup: C:\Users\wang\IdeaProjects\sentry-wms-shipyard\.run\e2e-ui-backup-20261215-173549.dump (551661 bytes)
+rows before (also the restore target):
+  IN_STOCK_tickets=11
+  LOADED_orders=5
+  outbound_orders=15
+  outbound_returns=5
+  outbound_reversals=7
+  outbound_tasks=12
+  tickets=20
+  ticket_splits=4
+=== [2/3] run Playwright (admin/e2e) ===
+Playwright image 'mcr.microsoft.com/playwright:v1.66.0-noble' not available; running admin/e2e on the host (deviation from the container requirement).
+
+> admin@1.37.0 e2e
+> playwright test
+
+
+Running 4 tests using 1 worker
+
+  ok 1 [chromium] › e2e\business-chains.spec.js:25:1 › 装车闸门 → 退回入库 → 撤销装车 (4.3s)
+  ok 2 [chromium] › e2e\business-chains.spec.js:147:1 › 拆票：只拆 1 托，原票少 1 托、新票存在 (1.3s)
+  ok 3 [chromium] › e2e\business-chains.spec.js:214:1 › 隔离合格回库：隔离 1 件后从库存页合格回库 (1.6s)
+  ok 4 [chromium] › e2e\smoke.spec.js:7:1 › 打开一张已装车出库单的退回入库弹窗并取消，不提交 (1.6s)
+
+  4 passed (10.9s)
+Playwright exit code: 0
+=== [3/3] restore dev database ===
+rows after tests (before restore):
+  IN_STOCK_tickets=13
+  LOADED_orders=5
+  outbound_orders=16
+  outbound_returns=6
+  outbound_reversals=7
+  outbound_tasks=13
+  tickets=22
+  ticket_splits=5
+rows after restore:
+  IN_STOCK_tickets=11
+  LOADED_orders=5
+  outbound_orders=15
+  outbound_returns=5
+  outbound_reversals=7
+  outbound_tasks=12
+  tickets=20
+  ticket_splits=4
+restore verified: key row counts match the pre-run backup (C:\Users\wang\IdeaProjects\sentry-wms-shipyard\.run\e2e-ui-backup-20261215-173549.dump).
+=== summary: Playwright exit=0, restore exit=0 ===

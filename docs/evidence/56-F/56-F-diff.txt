@@ -1,0 +1,112 @@
+warning: in the working copy of 'admin/src/i18n/en.json', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'admin/src/i18n/zh-CN.json', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'admin/src/pages/ShipyardOutbound.jsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'admin/src/test/shipyard-outbound.test.jsx', LF will be replaced by CRLF the next time Git touches it
+diff --git a/admin/src/i18n/en.json b/admin/src/i18n/en.json
+index 9c990e4..caf2b87 100644
+--- a/admin/src/i18n/en.json
++++ b/admin/src/i18n/en.json
+@@ -3019,7 +3019,10 @@
+       "LOADED": "Loaded",
+       "SHORTAGE": "Insufficient stock",
+       "READY": "Ready to generate",
+-      "ALLOCATED": "Allocated"
++      "ALLOCATED": "Allocated",
++      "EXCEPTION": "Pending disposition",
++      "REVERSED": "Reversed",
++      "RETURNED": "Returned"
+     },
+     "errors": {
+       "loadManifests": "Could not load formal outbound manifests → click Refresh and try again.",
+diff --git a/admin/src/i18n/zh-CN.json b/admin/src/i18n/zh-CN.json
+index bd9c4ed..686d012 100644
+--- a/admin/src/i18n/zh-CN.json
++++ b/admin/src/i18n/zh-CN.json
+@@ -3019,7 +3019,10 @@
+       "LOADED": "已装车",
+       "SHORTAGE": "库存不足",
+       "READY": "可生成",
+-      "ALLOCATED": "已分配"
++      "ALLOCATED": "已分配",
++      "EXCEPTION": "待处置",
++      "REVERSED": "已撤销",
++      "RETURNED": "已退回"
+     },
+     "errors": {
+       "loadManifests": "无法读取正式出库清单 → 点「刷新」重试。",
+diff --git a/admin/src/pages/ShipyardOutbound.jsx b/admin/src/pages/ShipyardOutbound.jsx
+index 88aef84..6a126da 100644
+--- a/admin/src/pages/ShipyardOutbound.jsx
++++ b/admin/src/pages/ShipyardOutbound.jsx
+@@ -41,6 +41,9 @@ const FORMAL_STATUS = {
+   SHORTAGE: 'shipyardOutbound.status.SHORTAGE',
+   READY: 'shipyardOutbound.status.READY',
+   ALLOCATED: 'shipyardOutbound.status.ALLOCATED',
++  EXCEPTION: 'shipyardOutbound.status.EXCEPTION',
++  REVERSED: 'shipyardOutbound.status.REVERSED',
++  RETURNED: 'shipyardOutbound.status.RETURNED',
+ };
+ 
+ function formatTime(value) {
+@@ -1500,7 +1503,7 @@ export default function ShipyardOutbound() {
+                     </td>
+                     <td>
+                       <Status value={task.status} />
+-                      {task.returned && (
++                      {task.returned && task.status !== 'RETURNED' && (
+                         <div className="settings-note">
+                           {t('shipyardOutbound.return.returned')}
+                         </div>
+diff --git a/admin/src/test/shipyard-outbound.test.jsx b/admin/src/test/shipyard-outbound.test.jsx
+index 424642e..83f2736 100644
+--- a/admin/src/test/shipyard-outbound.test.jsx
++++ b/admin/src/test/shipyard-outbound.test.jsx
+@@ -2405,6 +2405,48 @@ describe('ShipyardOutbound', () => {
+     expect(screen.getByText(/2026/)).toBeInTheDocument();
+   });
+ 
++  // --- Task status labels (B56) --------------------------------------------
++
++  it('已退回任务显示本地中文「已退回」，不透出后端原始码', async () => {
++    mockReturnWorkspace(returnDetail({
++      tasks: [returnTask({ status: 'RETURNED', returned: true })],
++      returns: [returnedRecord],
++    }));
++    await openLoadedOrder();
++
++    expect(await screen.findByText('已退回')).toBeInTheDocument();
++    expect(screen.queryByText('RETURNED')).toBeNull();
++  });
++
++  it('已撤销与待处置任务各自显示本地中文', async () => {
++    mockReturnWorkspace(returnDetail({
++      tasks: [
++        returnTask({ status: 'REVERSED' }),
++        returnTask({
++          task_id: 'task-2',
++          ticket_no: 'T-2',
++          source_row_no: '2',
++          status: 'EXCEPTION',
++        }),
++      ],
++    }));
++    await openLoadedOrder();
++
++    expect(await screen.findByText('已撤销')).toBeInTheDocument();
++    expect(screen.getByText('待处置')).toBeInTheDocument();
++    expect(screen.queryByText('REVERSED')).toBeNull();
++    expect(screen.queryByText('EXCEPTION')).toBeNull();
++  });
++
++  it('未知任务状态仍回退显示原始码', async () => {
++    mockReturnWorkspace(returnDetail({
++      tasks: [returnTask({ status: 'PENDING_REVIEW' })],
++    }));
++    await openLoadedOrder();
++
++    expect(await screen.findByText('PENDING_REVIEW')).toBeInTheDocument();
++  });
++
+   // --- Change orders (B47) -------------------------------------------------
+ 
+   it('变更单入口按状态与写权限显隐', async () => {

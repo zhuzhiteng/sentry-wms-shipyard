@@ -1,0 +1,125 @@
+# B55 三条关键断言的原文（admin/src/test/shipyard-outbound.test.jsx）
+
+=== 断言一：退回入库入口只在 LOADED + 主管时渲染（line 2101..2125） ===
+ 2101| 
+ 2102|   it('退回入库入口只在已装车单据与主管角色下出现', async () => {
+ 2103|     mockLoadedWorkspace();
+ 2104|     const loaded = await openLoadedOrder();
+ 2105|     expect(screen.getByRole('button', { name: '退回入库' })).toBeInTheDocument();
+ 2106|     expect(screen.queryByText('退回记录')).toBeNull();
+ 2107|     loaded.unmount();
+ 2108| 
+ 2109|     vi.clearAllMocks();
+ 2110|     mockLoadedWorkspace({ status: 'OUTBOUND' });
+ 2111|     const outbound = await openLoadedOrder();
+ 2112|     expect(screen.queryByRole('button', { name: '退回入库' })).toBeNull();
+ 2113|     outbound.unmount();
+ 2114| 
+ 2115|     vi.clearAllMocks();
+ 2116|     mockRole.role = 'RECEIVER';
+ 2117|     mockLoadedWorkspace();
+ 2118|     await openLoadedOrder();
+ 2119|     expect(screen.queryByRole('button', { name: '退回入库' })).toBeNull();
+ 2120|   });
+ 2121| 
+ 2122|   it('退回弹窗只列出本单未退回的已出库票货', async () => {
+ 2123|     mockReturnWorkspace(returnDetail({
+ 2124|       tasks: [
+ 2125|         returnTask(),
+
+=== 断言二：失败重试复用同一幂等键，成功后换新键（line 2269..2313） ===
+ 2269| 
+ 2270|   it('退回失败重试复用同一幂等键，成功后再开弹窗换新键', async () => {
+ 2271|     mockReturnWorkspace(returnDetail());
+ 2272|     vi.mocked(api.post).mockResolvedValueOnce({
+ 2273|       ok: false,
+ 2274|       status: 409,
+ 2275|       json: () => Promise.resolve({
+ 2276|         error: 'outbound_return_exists',
+ 2277|         message: 'ticket already returned',
+ 2278|       }),
+ 2279|     });
+ 2280|     await openLoadedOrder();
+ 2281| 
+ 2282|     fireEvent.click(screen.getByRole('button', { name: '退回入库' }));
+ 2283|     fireEvent.change(screen.getByLabelText('退回票货'), {
+ 2284|       target: { value: 'ticket-load' },
+ 2285|     });
+ 2286|     fireEvent.change(screen.getByLabelText('退回原因'), {
+ 2287|       target: { value: '装错船' },
+ 2288|     });
+ 2289|     fireEvent.click(screen.getByRole('button', { name: '确认退回' }));
+ 2290| 
+ 2291|     expect(
+ 2292|       await screen.findByText('该票货已经退回入库 → 刷新后查看单据状态。'),
+ 2293|     ).toBeInTheDocument();
+ 2294|     expect(screen.queryByText(/ticket already returned/)).toBeNull();
+ 2295|     const firstKey = api.post.mock.calls.at(-1)[1].idempotency_key;
+ 2296| 
+ 2297|     vi.mocked(api.post).mockResolvedValue(okJson({ return: {}, ticket: {} }));
+ 2298|     fireEvent.click(screen.getByRole('button', { name: '确认退回' }));
+ 2299|     await waitFor(() => expect(api.post).toHaveBeenCalledTimes(2));
+ 2300|     expect(api.post.mock.calls.at(-1)[1].idempotency_key).toBe(firstKey);
+ 2301| 
+ 2302|     await waitFor(() => expect(screen.queryByRole('heading', { name: '退回入库' })).toBeNull());
+ 2303|     fireEvent.click(screen.getByRole('button', { name: '退回入库' }));
+ 2304|     fireEvent.change(screen.getByLabelText('退回票货'), {
+ 2305|       target: { value: 'ticket-load' },
+ 2306|     });
+ 2307|     fireEvent.change(screen.getByLabelText('退回原因'), {
+ 2308|       target: { value: '装错船' },
+ 2309|     });
+ 2310|     fireEvent.click(screen.getByRole('button', { name: '确认退回' }));
+ 2311|     await waitFor(() => expect(api.post).toHaveBeenCalledTimes(3));
+ 2312|     expect(api.post.mock.calls.at(-1)[1].idempotency_key).not.toBe(firstKey);
+ 2313|   });
+
+=== 断言三：退回三类 409 各自本地化、不透传后端原文（line 2314..2360） ===
+ 2314| 
+ 2315|   it('退回三类 409 各自本地化，不透传后端原文', async () => {
+ 2316|     const cases = [
+ 2317|       [
+ 2318|         'outbound_order_state_conflict',
+ 2319|         '该单据当前不是已装车 → 刷新后查看单据状态。',
+ 2320|       ],
+ 2321|       [
+ 2322|         'outbound_return_exists',
+ 2323|         '该票货已经退回入库 → 刷新后查看单据状态。',
+ 2324|       ],
+ 2325|       [
+ 2326|         'outbound_state_conflict',
+ 2327|         '该票货当前状态不允许退回 → 刷新后查看票货状态。',
+ 2328|       ],
+ 2329|     ];
+ 2330|     for (const [code, expected] of cases) {
+ 2331|       vi.clearAllMocks();
+ 2332|       mockReturnWorkspace(returnDetail());
+ 2333|       vi.mocked(api.post).mockResolvedValue({
+ 2334|         ok: false,
+ 2335|         status: 409,
+ 2336|         json: () => Promise.resolve({
+ 2337|           error: code,
+ 2338|           message: `backend says ${code}`,
+ 2339|         }),
+ 2340|       });
+ 2341|       const view = await openLoadedOrder();
+ 2342|       fireEvent.click(screen.getByRole('button', { name: '退回入库' }));
+ 2343|       fireEvent.change(screen.getByLabelText('退回票货'), {
+ 2344|         target: { value: 'ticket-load' },
+ 2345|       });
+ 2346|       fireEvent.change(screen.getByLabelText('退回原因'), {
+ 2347|         target: { value: '装错船' },
+ 2348|       });
+ 2349|       fireEvent.click(screen.getByRole('button', { name: '确认退回' }));
+ 2350| 
+ 2351|       expect(await screen.findByText(expected)).toBeInTheDocument();
+ 2352|       expect(screen.queryByText(new RegExp(`backend says ${code}`))).toBeNull();
+ 2353|       expect(screen.queryByText(new RegExp(code))).toBeNull();
+ 2354|       view.unmount();
+ 2355|     }
+ 2356|   });
+ 2357| 
+ 2358|   it('退回 404/403/400 各自本地化，且不渲染后端原文', async () => {
+ 2359|     const cases = [
+ 2360|       [404, 'ticket_not_found', '该票货不属于这张出库单 → 刷新后重新选择。'],
+

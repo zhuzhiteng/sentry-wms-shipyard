@@ -9,15 +9,19 @@
     "build": "vite build",
     "lint": "eslint .",
     "preview": "vite preview",
-    "test": "vitest run"
+    "test": "vitest run --exclude \"e2e/**\"",
+    "e2e": "playwright test"
   },
   "dependencies": {
+    "i18next": "^27.2.11",
     "react": "^19.2.4",
     "react-dom": "^19.2.4",
+    "react-i18next": "^18.0.3",
     "react-router-dom": "^7.14.0"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.4",
+    "@playwright/test": "1.66.0",
     "@testing-library/jest-dom": "^6.9.1",
     "@testing-library/react": "^16.3.2",
     "@types/react": "^19.2.14",

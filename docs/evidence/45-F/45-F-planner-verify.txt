@@ -1,0 +1,24 @@
+B45 验收复核（计划会话独立复跑，2026-12-11）
+============================================
+
+一、范围
+git diff 2520761..HEAD 中属于本批：TicketMoveModal、TicketBatchMoveModal、ShipyardInventory、
+两个语言包、shipyard-inventory.test.jsx；无 api/、无 db/、无 miniprogram/、无共享组件与 App.css。
+
+二、管理端门禁
+Test Files 41 passed (41) / Tests 412 passed (412)，exit 0（基线 41/401，+11，既有断言 0 改动）。
+
+三、构建
+index-CktQ9VZE.js = 1,131,017 B（基线 1,125,770 B，+5,247 B / +0.47%，与报告一致）；
+index-C-_3DjPE.css = 29,654 B（同 hash）；build exit 0。
+
+四、i18n
+zh=2691 / en=2691，集合差 0；`temporary` 段 10 条中英逐 key 对照，禁用词 0。
+
+五、契约对拍（对 44）
+- 改派 body 的 `temporary` 三态：未改动不传、标记传 true、取消传 false（不默认发 false）；
+- 库位字段 `zone_type`、`mapped_ship_nos` 用于「暂存区」分组与跨船软提示；
+- 列表筛选 `temporary=true`。
+
+六、结论
+与报告一致，无返工项。

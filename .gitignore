@@ -56,3 +56,11 @@ proxy/certs/*.pem
 # Local OCR acceptance evidence contains real label photos or raw extracted text.
 shipyard-ocr-report-*.json
 shipyard-ocr-report-*.md
+
+# 内部协作工作区：会话文件、任务书、报告、台账、现况。
+# 克隆仓库后这些文件不会存在，需要单独获取。
+docs/协作/
+docs/协作交接/
+
+# 本地运行产物
+.run/

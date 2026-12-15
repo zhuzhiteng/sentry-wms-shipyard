@@ -1,0 +1,7 @@
+B47 admin full suite
+
+ Test Files  41 passed (41)
+      Tests  424 passed (424)
+   Start at  11:20:01
+   Duration  27.18s (transform 49.17s, setup 18.52s, import 64.52s, tests 112.96s, environment 100.68s)
+

@@ -1,0 +1,142 @@
+# B36 页面 -> key 对照（本批新增 key；每行：文件 | 命中次数 | key | zh | en）
+
+## ShipyardOutbound.jsx（本批新增 key 引用 82 个，全部引用 key 134 个）
+ShipyardOutbound.jsx | 1 | shipyardOutbound.detail.columns.lineNo | 出库清单行 | Manifest line
+ShipyardOutbound.jsx | 1 | shipyardOutbound.detail.columns.material | 物料 | Material
+ShipyardOutbound.jsx | 1 | shipyardOutbound.detail.columns.outboundByTime | 出库人 / 时间 | Outbound by / time
+ShipyardOutbound.jsx | 1 | shipyardOutbound.detail.columns.status | 状态 | Status
+ShipyardOutbound.jsx | 1 | shipyardOutbound.detail.columns.tagSuffix | 托盘后缀 | Pallet suffixes
+ShipyardOutbound.jsx | 1 | shipyardOutbound.detail.columns.ticketArea | 票货 / 区域 | Ticket / Zone
+ShipyardOutbound.jsx | 1 | shipyardOutbound.detail.columns.ticketQuantity | 整票数量 | Full-ticket quantity
+ShipyardOutbound.jsx | 1 | shipyardOutbound.detail.empty | 该出库单没有可执行整票任务 → 先处理库存缺口，再刷新本页。 | This outbound order has no executable full-ticket task → clear the stock shortfall first, then refresh this page.
+ShipyardOutbound.jsx | 1 | shipyardOutbound.detail.outboundTickets | 已出库 {{count}} 票 | {{count}} tickets outbound
+ShipyardOutbound.jsx | 1 | shipyardOutbound.detail.pendingTickets | 待出库 {{count}} 票 | {{count}} tickets pending outbound
+ShipyardOutbound.jsx | 1 | shipyardOutbound.detail.title | 正式出库单 · {{orderNo}} | Formal outbound order · {{orderNo}}
+ShipyardOutbound.jsx | 1 | shipyardOutbound.errors.blocking | 仍有阻断项 → 先处理清单中的绑定或字段错误，再重新确认。 | Blocking issues remain → fix the binding or field errors in the manifest, then confirm again.
+ShipyardOutbound.jsx | 1 | shipyardOutbound.errors.confirmFailed | 生成正式出库单失败 → 刷新后重试。 | Could not generate the formal outbound order → refresh and try again.
+ShipyardOutbound.jsx | 1 | shipyardOutbound.errors.fileType | 首期只接受船厂下发的 .xlsx 正式出库清单 → 请重新导出后上传。 | Only the factory .xlsx formal outbound manifest is accepted for now → re-export the file and upload it again.
+ShipyardOutbound.jsx | 3 | shipyardOutbound.errors.loadManifests | 无法读取正式出库清单 → 点「刷新」重试。 | Could not load formal outbound manifests → click Refresh and try again.
+ShipyardOutbound.jsx | 1 | shipyardOutbound.errors.loadOrders | 无法读取正式出库单 → 点「刷新」重试。 | Could not load formal outbound orders → click Refresh and try again.
+ShipyardOutbound.jsx | 2 | shipyardOutbound.errors.loadTasks | 无法读取出库任务 → 点「刷新」重试。 | Could not load outbound tasks → click Refresh and try again.
+ShipyardOutbound.jsx | 1 | shipyardOutbound.errors.previewFailed | 正式出库清单识别失败 → 确认使用固定模板后重新上传。 | Could not read the formal outbound manifest → confirm the fixed template and upload it again.
+ShipyardOutbound.jsx | 1 | shipyardOutbound.formal.columns.factoryShipmentNo | 船厂出货单号 | Factory shipment no.
+ShipyardOutbound.jsx | 1 | shipyardOutbound.formal.columns.importNo | 导入号 | Import no.
+ShipyardOutbound.jsx | 1 | shipyardOutbound.formal.columns.lineCountQuantity | 行数 / 数量 | Rows / Quantity
+ShipyardOutbound.jsx | 1 | shipyardOutbound.formal.columns.outboundOrder | 出库单 | Outbound order
+ShipyardOutbound.jsx | 1 | shipyardOutbound.formal.columns.sourceFile | 来源文件 | Source file
+ShipyardOutbound.jsx | 1 | shipyardOutbound.formal.columns.status | 状态 | Status
+ShipyardOutbound.jsx | 1 | shipyardOutbound.formal.confirmSuccess | 正式出库单 {{orderNo}} 已生成，共 {{tasks}} 张整票任务 | Formal outbound order {{orderNo}} created with {{tasks}} full-ticket tasks
+ShipyardOutbound.jsx | 1 | shipyardOutbound.formal.dropHint | 将船厂正式出库清单拖到这里，或点击选择文件 | Drag the formal outbound manifest here or click to choose a file
+ShipyardOutbound.jsx | 1 | shipyardOutbound.formal.empty | 还没有正式出库清单 → 在上方导入船厂发货 .xlsx。 | No formal outbound manifest yet → import a factory shipping .xlsx above.
+ShipyardOutbound.jsx | 1 | shipyardOutbound.formal.factoryShipmentNoLabel | 船厂出货单号（文件未提供时填写） | Factory shipment no. (fill in when the file does not provide one)
+ShipyardOutbound.jsx | 1 | shipyardOutbound.formal.factoryShipmentNoPlaceholder | 例如 CX-20261027-001 | e.g. CX-20261027-001
+ShipyardOutbound.jsx | 1 | shipyardOutbound.formal.note | 按物料编码、品名、规格、船号/工程号/制作图和整票托盘匹配库存。物料编码或品名不一致时只显示缺口，不按名称猜测扣库。 | Inventory is matched by material code, item name, specification, vessel/engineering/drawing number and full-ticket pallets. When the material code or item name does not match, only the shortfall is shown; stock is never deducted by guessing from the name.
+ShipyardOutbound.jsx | 1 | shipyardOutbound.formal.sectionTitle | 导入正式出库清单 | Import formal outbound manifest
+ShipyardOutbound.jsx | 1 | shipyardOutbound.formal.tasks | 出库任务 | Outbound tasks
+ShipyardOutbound.jsx | 1 | shipyardOutbound.formal.templateHint | 固定模板 .xlsx；物料编码和品名为强制字段 | Fixed .xlsx template; material code and item name are mandatory fields
+ShipyardOutbound.jsx | 1 | shipyardOutbound.formal.upload | 识别并匹配库存 | Read and match inventory
+ShipyardOutbound.jsx | 1 | shipyardOutbound.formal.uploadSuccess | 已识别 {{lines}} 行，匹配 {{tasks}} 张整票任务 | Read {{lines}} rows, matched {{tasks}} full-ticket tasks
+ShipyardOutbound.jsx | 1 | shipyardOutbound.formal.uploadSuccessShortage | 已识别 {{lines}} 行，匹配 {{tasks}} 张整票任务，{{shortage}} 行库存不足 | Read {{lines}} rows, matched {{tasks}} full-ticket tasks, {{shortage}} rows short of stock
+ShipyardOutbound.jsx | 1 | shipyardOutbound.formal.uploading | 识别中… | Reading…
+ShipyardOutbound.jsx | 1 | shipyardOutbound.formal.view | 查看 | View
+ShipyardOutbound.jsx | 2 | shipyardOutbound.listSeparator | 、 | , 
+ShipyardOutbound.jsx | 1 | shipyardOutbound.orders.columns.factoryShipmentNo | 船厂出货单号 | Factory shipment no.
+ShipyardOutbound.jsx | 1 | shipyardOutbound.orders.columns.lineCount | 行数 | Rows
+ShipyardOutbound.jsx | 1 | shipyardOutbound.orders.columns.orderNo | 出库单号 | Outbound order
+ShipyardOutbound.jsx | 1 | shipyardOutbound.orders.columns.pending | 待出库 | Pending outbound
+ShipyardOutbound.jsx | 1 | shipyardOutbound.orders.columns.requiredFulfilled | 应出 / 已出 | Required / Fulfilled
+ShipyardOutbound.jsx | 1 | shipyardOutbound.orders.columns.status | 状态 | Status
+ShipyardOutbound.jsx | 1 | shipyardOutbound.orders.columns.ticketTasks | 整票任务 | Full-ticket tasks
+ShipyardOutbound.jsx | 1 | shipyardOutbound.orders.empty | 还没有正式出库单 → 先在出库清单预览中确认并生成。 | No formal outbound order yet → confirm and generate one in the manifest preview first.
+ShipyardOutbound.jsx | 1 | shipyardOutbound.orders.note | 每张任务对应一张不可拆的整票托组；现场小程序拍齐全部吊牌后才扣库，全部出库且无缺口后才能装车。 | Each task is one indivisible full-ticket pallet group. Stock is deducted only after the on-site mini program photographs every tag; loading starts only after every task is outbound with no shortfall.
+ShipyardOutbound.jsx | 1 | shipyardOutbound.orders.sectionTitle | 正式出库任务与装车 | Formal outbound tasks and loading
+ShipyardOutbound.jsx | 1 | shipyardOutbound.orders.view | 查看任务 | View tasks
+ShipyardOutbound.jsx | 1 | shipyardOutbound.page.loading | 读取中… | Loading…
+ShipyardOutbound.jsx | 1 | shipyardOutbound.page.refresh | 刷新 | Refresh
+ShipyardOutbound.jsx | 2 | shipyardOutbound.page.title | 船厂正式出库 | Shipyard outbound
+ShipyardOutbound.jsx | 1 | shipyardOutbound.page.warehouseRequired | 请先在顶部选择仓库。 | Select a warehouse at the top first.
+ShipyardOutbound.jsx | 1 | shipyardOutbound.preview.columns.allocated | 已分配 | Allocated
+ShipyardOutbound.jsx | 1 | shipyardOutbound.preview.columns.area | 区域 / 托盘后缀 | Zone / Pallet suffix
+ShipyardOutbound.jsx | 1 | shipyardOutbound.preview.columns.demand | 需求 | Demand
+ShipyardOutbound.jsx | 1 | shipyardOutbound.preview.columns.lineNo | 出库清单行 | Manifest line
+ShipyardOutbound.jsx | 1 | shipyardOutbound.preview.columns.matchedTickets | 匹配票货 | Matched tickets
+ShipyardOutbound.jsx | 1 | shipyardOutbound.preview.columns.material | 物料编码 / 品名 | Material code / Item name
+ShipyardOutbound.jsx | 1 | shipyardOutbound.preview.columns.ship | 船号 / 制作图 | Vessel no. / Drawing
+ShipyardOutbound.jsx | 1 | shipyardOutbound.preview.columns.shortage | 缺口 | Shortfall
+ShipyardOutbound.jsx | 1 | shipyardOutbound.preview.columns.status | 状态 | Status
+ShipyardOutbound.jsx | 1 | shipyardOutbound.preview.confirm | 确认并生成正式出库单 | Confirm and generate formal outbound order
+ShipyardOutbound.jsx | 1 | shipyardOutbound.preview.confirming | 生成中… | Generating…
+ShipyardOutbound.jsx | 1 | shipyardOutbound.preview.download | 下载原文件 | Download source file
+ShipyardOutbound.jsx | 1 | shipyardOutbound.preview.factoryShipmentNo | 船厂出货单号 {{shipmentNo}} | Factory shipment no. {{shipmentNo}}
+ShipyardOutbound.jsx | 1 | shipyardOutbound.preview.fixBindings | 去处理船号与区域绑定 | Fix vessel and zone bindings
+ShipyardOutbound.jsx | 1 | shipyardOutbound.preview.shortage | 缺口 {{shortage}} | Shortfall {{shortage}}
+ShipyardOutbound.jsx | 1 | shipyardOutbound.preview.taskCount | 可匹配 {{tasks}} 张整票任务 | {{tasks}} full-ticket tasks can be matched
+ShipyardOutbound.jsx | 1 | shipyardOutbound.preview.title | 正式出库清单预览 · {{manifestNo}} | Formal outbound manifest preview · {{manifestNo}}
+ShipyardOutbound.jsx | 1 | shipyardOutbound.status.ALLOCATED | 已分配 | Allocated
+ShipyardOutbound.jsx | 1 | shipyardOutbound.status.CONFIRMED | 已生成出库单 | Outbound order created
+ShipyardOutbound.jsx | 1 | shipyardOutbound.status.IN_PROGRESS | 出库中 | Outbound in progress
+ShipyardOutbound.jsx | 1 | shipyardOutbound.status.LOADED | 已装车 | Loaded
+ShipyardOutbound.jsx | 1 | shipyardOutbound.status.OUTBOUND | 已出库 | Outbound
+ShipyardOutbound.jsx | 1 | shipyardOutbound.status.PARSED | 待确认 | Pending confirmation
+ShipyardOutbound.jsx | 1 | shipyardOutbound.status.PARTIAL | 部分出库 | Partially outbound
+ShipyardOutbound.jsx | 1 | shipyardOutbound.status.PENDING | 待出库 | Pending outbound
+ShipyardOutbound.jsx | 1 | shipyardOutbound.status.READY | 可生成 | Ready to generate
+ShipyardOutbound.jsx | 1 | shipyardOutbound.status.SHORTAGE | 库存不足 | Insufficient stock
+ShipyardOutbound.jsx | 1 | shipyardOutbound.status.VOID | 已作废 | Voided
+
+## ShipyardSettings.jsx（本批新增 key 引用 54 个，全部引用 key 56 个）
+ShipyardSettings.jsx | 2 | shipyardSettings.actions.activate | 启用 | Enable
+ShipyardSettings.jsx | 2 | shipyardSettings.actions.cancelEdit | 取消编辑 | Cancel editing
+ShipyardSettings.jsx | 1 | shipyardSettings.actions.createBinding | 新增绑定 | Add binding
+ShipyardSettings.jsx | 1 | shipyardSettings.actions.createMapping | 新增定置 | Add mapping
+ShipyardSettings.jsx | 2 | shipyardSettings.actions.deactivate | 停用 | Disable
+ShipyardSettings.jsx | 2 | shipyardSettings.actions.saveChanges | 保存修改 | Save changes
+ShipyardSettings.jsx | 1 | shipyardSettings.bindings.columns.drawing | 制作图 | Drawing
+ShipyardSettings.jsx | 1 | shipyardSettings.bindings.columns.effectiveFrom | 生效时间 | Effective from
+ShipyardSettings.jsx | 1 | shipyardSettings.bindings.columns.engineeringNo | 工程号 | Engineering no.
+ShipyardSettings.jsx | 1 | shipyardSettings.bindings.columns.manufacturer | 厂家 | Manufacturer
+ShipyardSettings.jsx | 1 | shipyardSettings.bindings.columns.shipNo | 船号 | Vessel no.
+ShipyardSettings.jsx | 1 | shipyardSettings.bindings.columns.status | 状态 | Status
+ShipyardSettings.jsx | 1 | shipyardSettings.bindings.empty | 还没有船号绑定 → 在上方表单新增绑定。 | No vessel bindings yet → add one with the form above.
+ShipyardSettings.jsx | 1 | shipyardSettings.bindings.note | 所有仓库共享这组船号主数据。修改需要船厂主管角色和设置页权限，并会写入审计；仓库隔离适用于入库与出库清单、票货、托盘、照片和区域定置。 | All warehouses share this vessel master data. Changing it needs the shipyard manager role and settings permission, and is audited. Warehouse isolation applies to inbound and outbound manifests, tickets, pallets, photos and zone mappings.
+ShipyardSettings.jsx | 1 | shipyardSettings.bindings.title | 全局船号 / 工程号 / 制作图绑定 | Global vessel / engineering / drawing bindings
+ShipyardSettings.jsx | 1 | shipyardSettings.errors.bindingStatus | 更新绑定状态失败 → 刷新后重试。 | Could not update the binding status → refresh and try again.
+ShipyardSettings.jsx | 1 | shipyardSettings.errors.loadBindings | 无法读取船号绑定 → 点「刷新」重试。 | Could not load vessel bindings → click Refresh and try again.
+ShipyardSettings.jsx | 1 | shipyardSettings.errors.loadLocations | 无法读取区域选项 → 点「刷新」重试。 | Could not load zone options → click Refresh and try again.
+ShipyardSettings.jsx | 1 | shipyardSettings.errors.loadMappings | 无法读取区域定置 → 点「刷新」重试。 | Could not load zone mappings → click Refresh and try again.
+ShipyardSettings.jsx | 1 | shipyardSettings.errors.mappingStatus | 更新区域状态失败 → 刷新后重试。 | Could not update the zone mapping status → refresh and try again.
+ShipyardSettings.jsx | 1 | shipyardSettings.errors.saveBinding | 保存船号绑定失败 → 检查必填项后重试。 | Could not save the vessel binding → check the required fields and try again.
+ShipyardSettings.jsx | 1 | shipyardSettings.errors.saveMapping | 保存区域定置失败 → 检查必填项后重试。 | Could not save the zone mapping → check the required fields and try again.
+ShipyardSettings.jsx | 1 | shipyardSettings.fields.bin | 库位 | Bin
+ShipyardSettings.jsx | 1 | shipyardSettings.fields.binPlaceholder | 选择库位 | Select a bin
+ShipyardSettings.jsx | 2 | shipyardSettings.fields.effectiveFrom | 生效时间 | Effective from
+ShipyardSettings.jsx | 1 | shipyardSettings.fields.engineeringNo | 工程号 | Engineering no.
+ShipyardSettings.jsx | 1 | shipyardSettings.fields.isPrimary | 作为主区域 | Primary zone
+ShipyardSettings.jsx | 1 | shipyardSettings.fields.manufacturer | 厂家 | Manufacturer
+ShipyardSettings.jsx | 1 | shipyardSettings.fields.productionDrawingNo | 制作图编号 | Production drawing no.
+ShipyardSettings.jsx | 2 | shipyardSettings.fields.shipNo | 船号 | Vessel no.
+ShipyardSettings.jsx | 1 | shipyardSettings.mappings.columns.effectiveFrom | 生效时间 | Effective from
+ShipyardSettings.jsx | 1 | shipyardSettings.mappings.columns.primary | 主区域 | Primary
+ShipyardSettings.jsx | 1 | shipyardSettings.mappings.columns.shipNo | 船号 | Vessel no.
+ShipyardSettings.jsx | 1 | shipyardSettings.mappings.columns.status | 状态 | Status
+ShipyardSettings.jsx | 1 | shipyardSettings.mappings.columns.zoneBin | 区域 / 库位 | Zone / Bin
+ShipyardSettings.jsx | 1 | shipyardSettings.mappings.empty | 还没有区域定置 → 在上方表单新增定置。 | No zone mappings yet → add one with the form above.
+ShipyardSettings.jsx | 1 | shipyardSettings.mappings.no | 否 | No
+ShipyardSettings.jsx | 1 | shipyardSettings.mappings.note | 当前仓库：每条船号同一时间只能配置一个主区域。 | Current warehouse: each vessel can have only one primary zone at a time.
+ShipyardSettings.jsx | 1 | shipyardSettings.mappings.title | 区域 / 船号定置 | Zone / vessel mappings
+ShipyardSettings.jsx | 1 | shipyardSettings.mappings.yes | 是 | Yes
+ShipyardSettings.jsx | 1 | shipyardSettings.messages.bindingCreated | 船号绑定已创建 | Vessel binding created
+ShipyardSettings.jsx | 1 | shipyardSettings.messages.bindingDisabled | 绑定已停用 | Binding disabled
+ShipyardSettings.jsx | 1 | shipyardSettings.messages.bindingEnabled | 绑定已启用 | Binding enabled
+ShipyardSettings.jsx | 1 | shipyardSettings.messages.bindingUpdated | 船号绑定已更新 | Vessel binding updated
+ShipyardSettings.jsx | 1 | shipyardSettings.messages.mappingCreated | 区域定置已创建 | Zone mapping created
+ShipyardSettings.jsx | 1 | shipyardSettings.messages.mappingDisabled | 区域定置已停用 | Zone mapping disabled
+ShipyardSettings.jsx | 1 | shipyardSettings.messages.mappingEnabled | 区域定置已启用 | Zone mapping enabled
+ShipyardSettings.jsx | 1 | shipyardSettings.messages.mappingUpdated | 区域定置已更新 | Zone mapping updated
+ShipyardSettings.jsx | 1 | shipyardSettings.page.loading | 读取中… | Loading…
+ShipyardSettings.jsx | 1 | shipyardSettings.page.refresh | 刷新 | Refresh
+ShipyardSettings.jsx | 2 | shipyardSettings.page.title | 船厂后台设置 | Shipyard settings
+ShipyardSettings.jsx | 1 | shipyardSettings.page.warehouseRequired | 请先在顶部选择仓库。 | Select a warehouse at the top first.
+ShipyardSettings.jsx | 2 | shipyardSettings.status.active | 生效 | Active
+ShipyardSettings.jsx | 2 | shipyardSettings.status.inactive | 停用 | Inactive
+

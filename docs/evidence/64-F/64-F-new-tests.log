@@ -1,0 +1,100 @@
+TAP version 13
+# Subtest: a sign-off entry only appears for a LOADED order
+ok 1 - a sign-off entry only appears for a LOADED order
+  ---
+  duration_ms: 13.6593
+  ...
+# Subtest: receiver and admin roles do not see the sign-off entry
+ok 2 - receiver and admin roles do not see the sign-off entry
+  ---
+  duration_ms: 1.9433
+  ...
+# Subtest: outbound role can open the sign-off sheet and fields start empty
+ok 3 - outbound role can open the sign-off sheet and fields start empty
+  ---
+  duration_ms: 1.8054
+  ...
+# Subtest: an empty receiver name is blocked before any request
+ok 4 - an empty receiver name is blocked before any request
+  ---
+  duration_ms: 3.0492
+  ...
+# Subtest: a photo is optional: the photo-less branch posts multipart without a file part
+ok 5 - a photo is optional: the photo-less branch posts multipart without a file part
+  ---
+  duration_ms: 3.1436
+  ...
+# Subtest: a chosen photo goes through wx.uploadFile with the same two fields
+ok 6 - a chosen photo goes through wx.uploadFile with the same two fields
+  ---
+  duration_ms: 4.2046
+  ...
+# Subtest: a second tap while submitting does not send another handover
+ok 7 - a second tap while submitting does not send another handover
+  ---
+  duration_ms: 11.2901
+  ...
+# Subtest: success closes the sheet, refreshes the order and shows the signed line
+ok 8 - success closes the sheet, refreshes the order and shows the signed line
+  ---
+  duration_ms: 3.4974
+  ...
+# Subtest: a 409 keeps the sheet open with a local message
+ok 9 - a 409 keeps the sheet open with a local message
+  ---
+  duration_ms: 2.8429
+  ...
+# Subtest: a 415 splits the two backend photo messages
+ok 10 - a 415 splits the two backend photo messages
+  ---
+  duration_ms: 5.3303
+  ...
+# Subtest: 403 and a broken network each get a local message
+ok 11 - 403 and a broken network each get a local message
+  ---
+  duration_ms: 5.6255
+  ...
+# Subtest: timestamps render in Beijing time even when the process runs in another zone
+ok 12 - timestamps render in Beijing time even when the process runs in another zone
+  ---
+  duration_ms: 5.1121
+  ...
+# Subtest: records list the sign-off and an authenticated photo download can be previewed
+ok 13 - records list the sign-off and an authenticated photo download can be previewed
+  ---
+  duration_ms: 3.6524
+  ...
+# Subtest: a UTC timestamp is shifted to Beijing time
+ok 14 - a UTC timestamp is shifted to Beijing time
+  ---
+  duration_ms: 1.8146
+  ...
+# Subtest: a timestamp that already carries +08:00 is left at the same wall clock
+ok 15 - a timestamp that already carries +08:00 is left at the same wall clock
+  ---
+  duration_ms: 0.2679
+  ...
+# Subtest: a UTC evening timestamp rolls over to the next Beijing day
+ok 16 - a UTC evening timestamp rolls over to the next Beijing day
+  ---
+  duration_ms: 0.2687
+  ...
+# Subtest: month, day, hour and minute are all zero padded
+ok 17 - month, day, hour and minute are all zero padded
+  ---
+  duration_ms: 0.3209
+  ...
+# Subtest: empty and unparsable values are passed through, never shown as now
+ok 18 - empty and unparsable values are passed through, never shown as now
+  ---
+  duration_ms: 0.2271
+  ...
+1..18
+# tests 18
+# suites 0
+# pass 18
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 167.2497

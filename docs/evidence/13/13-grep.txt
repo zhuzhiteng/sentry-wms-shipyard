@@ -1,0 +1,3 @@
+=== B13 read-only SQL gate ===
+matches: 
+exit=1 (1 = none)

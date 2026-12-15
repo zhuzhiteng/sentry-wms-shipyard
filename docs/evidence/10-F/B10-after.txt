@@ -1,0 +1,91 @@
+# B10 交付后实测（批次 10-F / A-01 到货清单导入页）
+
+采集时间：2026-12-09 15:2x｜分支 `wang`｜HEAD 基线 `e631e19`（B09 已由后端会话提交）
+
+## 1. 工作树（只应有 admin/ 与本证据目录）
+```
+ M admin/src/App.jsx
+ M admin/src/components/Sidebar.jsx
+ M admin/src/i18n/en.json
+ M admin/src/i18n/zh-CN.json
+?? admin/src/pages/ShipyardInbound.jsx
+?? admin/src/test/shipyard-inbound.test.jsx
+?? docs/evidence/10-F/
+```
+
+## 2. 管理端测试（docker node:20-alpine，npm test）
+```
+ Test Files  37 passed (37)
+   Duration  12.67s (transform 27.93s, setup 11.44s, import 38.67s, tests 37.78s, environment 73.81s)
+Tests  231 passed (231)
+基线 36 文件 / 224 项 → 交付 37 文件 / 231 项（+1 文件 / +7 用例）
+```
+
+## 3. 构建产物（docker node:20-alpine，npm run build）
+```
+index-CsB4SIRc.css  28755 B
+index-CTpuGSqL.js  933650 B
+基线 JS 913,915 B → 933,650 B（+19,735 B，+2.16%）；CSS 28,755 B 不变
+gzip：229.09/236.90 kB → 241.76 kB
+```
+
+## 4. 语言包（node 叶子计数）
+```
+en.json 1924 / zh-CN.json 1924（基线 1846/1846，各 +78）
+shipyardInbound 命名空间 76 条 + nav.shipyard-inbound 1 + fallback.shipyardInbound 1 = 78
+test/i18n-keys.test.js 覆盖：叶子集合相等 / 无空值 / 无重复键（本次全绿）
+```
+
+## 5. 英文残留 grep（任务书验收第 4 条）
+```
+$ git grep -nE '>[A-Z][A-Za-z ]{6,}<' -- admin/src/pages/ShipyardInbound.jsx
+（无输出，exit=1）
+$ git grep -nE '>[a-z][A-Za-z ]{6,}<' -- admin/src/pages/ShipyardInbound.jsx
+（无输出，exit=1）
+$ git grep -nE '(label|header|title|placeholder|desc|emptyText|confirmText)="[A-Za-z]' -- admin/src/pages/ShipyardInbound.jsx
+（无输出，exit=1）
+```
+
+## 6. 新增文件规模
+```
+admin/src/pages/ShipyardInbound.jsx      672 行（新建）
+admin/src/test/shipyard-inbound.test.jsx 300 行（新建，7 用例）
+admin/src/App.jsx                        +2 行（import + Route，带 fallback.shipyardInbound）
+admin/src/components/Sidebar.jsx         220 → 236 行（Outbound 组新增 nav 项 + roles 可选过滤）
+admin/src/i18n/en.json / zh-CN.json      各 +78 leaf key
+```
+
+## 7. 中英文抽查（节选，双向语义一致、非英文照搬）
+```
+title
+  EN: Inbound Manifest Import
+  ZH: 到货清单导入
+upload.submit
+  EN: Parse manifest
+  ZH: 识别清单
+preview.confirm
+  EN: Confirm import
+  ZH: 确认导入
+preview.zoneMissing
+  EN: These ships have no primary inbound zone: {{shipNos}}
+  ZH: 以下船号未配置主入库区域：{{shipNos}}
+void.reasonRequired
+  EN: A void reason is required.
+  ZH: 请填写作废原因。
+errors.fileTooLarge
+  EN: The file is too large. Compress or split it and try again.
+  ZH: 文件过大，请压缩或拆分后再上传。
+status.CONFIRMED
+  EN: Confirmed
+  ZH: 已确认
+```
+
+## 8. 已知偶发（非本批引入）
+```
+tokens-scope-checkboxes.test.jsx 在全量并发下偶发 1 条失败（Unable to find checkbox /sales_orders/）：
+  - 单独跑该文件 6 轮：6/6 通过；
+  - 全量连跑：本轮 4 次全量中 1 次失败、3 次全绿；
+  - 台账 B03 行已记录「既有 token 套件偶发」，本批未改该文件。
+详见 B10-flake.txt
+```
+

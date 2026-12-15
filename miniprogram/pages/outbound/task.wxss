@@ -150,3 +150,52 @@
 .picker-cancel {
   margin-top: 18rpx;
 }
+
+.pending-card {
+  border-color: #d8e2ea;
+}
+
+.exception-button {
+  margin: 0;
+  padding: 0 20rpx;
+  min-height: 56rpx;
+  color: #8a4a13;
+  background: #fdf1e3;
+  border-radius: 10rpx;
+  font-size: 22rpx;
+  line-height: 56rpx;
+}
+
+.exception-button::after {
+  border: 0;
+}
+
+.exception-button[disabled] {
+  color: #a8a8a8;
+  background: #f3f3f3;
+}
+
+.exception-progress {
+  margin-top: 10rpx;
+  color: #6b7c88;
+  font-size: 22rpx;
+}
+
+.exception-summary {
+  margin-top: 12rpx;
+  color: #8a4a13;
+  font-size: 23rpx;
+}
+
+.exception-photos {
+  display: flex;
+  gap: 12rpx;
+  margin-top: 16rpx;
+}
+
+.exception-photo {
+  width: 180rpx;
+  height: 180rpx;
+  border-radius: 12rpx;
+  background: #eef2f5;
+}

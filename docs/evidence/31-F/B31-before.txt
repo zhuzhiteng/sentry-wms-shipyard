@@ -1,0 +1,21 @@
+B31 改前基线
+HEAD = c6c1657
+管理端基线：39 文件 / 351 项（B29 验收数）
+JS 基线：1,050,372 B（index-z8vDG51N.js）；CSS 基线：29,654 B（index-C-_3DjPE.css）
+中英语言包叶子：2,361 / 2,361
+
+船厂页面禁用词基线（git show HEAD 逐文件扫描）：
+  admin/src/pages/ShipyardInbound.jsx: 0 处
+  admin/src/pages/ShipyardOutbound.jsx: 0 处
+  admin/src/pages/ShipyardAcceptance.jsx: 0 处
+  admin/src/pages/ShipyardInventory.jsx: 0 处
+  admin/src/pages/ShipyardSettings.jsx: 3 处
+    L50: requireJson(locationResponse, '无法读取库区选项'),
+    L410: 当前仓库：每条船号同一时间只能配置一个主入库区域。
+    L465: <span>作为主入库区域</span>
+  admin/src/components/ShipyardCountCreateModal.jsx: 0 处
+  admin/src/components/ShipyardCountDetailModal.jsx: 0 处
+
+船厂语言包四个 section 的禁用词（HEAD）：
+  shipyardAcceptance.itemColumns.storage_location: 存放位置 -> 存放位置
+  shipyardInbound.preview.zoneMissing: 库区 -> 以下船号未配置主入库区域：{{shipNos}}

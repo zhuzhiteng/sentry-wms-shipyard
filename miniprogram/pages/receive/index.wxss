@@ -99,6 +99,73 @@
   border: 0;
 }
 
+.mini-action-alt {
+  color: #174b70;
+  background: #eef5f9;
+}
+
+.scan-side {
+  flex: 0 0 180rpx;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8rpx;
+}
+
+.scan-target {
+  color: #174b70;
+  font-size: 21rpx;
+  font-weight: 700;
+  line-height: 1.45;
+  word-break: break-all;
+}
+
+.scan-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 8rpx;
+}
+
+.sheet-mask {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 20;
+  display: flex;
+  align-items: flex-end;
+  background: rgba(12, 32, 46, 0.45);
+}
+
+.sheet {
+  width: 100%;
+  max-height: 70vh;
+  padding: 28rpx 32rpx 36rpx;
+  border-radius: 24rpx 24rpx 0 0;
+  background: #ffffff;
+  box-sizing: border-box;
+}
+
+.sheet-title {
+  margin-bottom: 16rpx;
+  color: #123041;
+  font-size: 30rpx;
+  font-weight: 700;
+}
+
+.sheet-list {
+  /* scroll-view needs a fixed height for scroll-y to work on every base library. */
+  height: 46vh;
+}
+
+.sheet-item {
+  padding: 24rpx 20rpx;
+  border-bottom: 1rpx solid #e8edf1;
+  color: #174b70;
+  font-size: 28rpx;
+}
+
 .ocr-note {
   margin-top: 12rpx;
   color: #647684;
@@ -113,6 +180,95 @@
   border-radius: 10rpx;
   color: #73420d;
   background: #fff4e5;
+  font-size: 23rpx;
+  line-height: 1.55;
+}
+
+.summary {
+  margin-top: 24rpx;
+  padding: 22rpx 24rpx;
+  border: 1rpx solid #dde4ea;
+  border-radius: 20rpx;
+  background: #ffffff;
+}
+
+.summary-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16rpx;
+}
+
+.summary-title {
+  color: #123041;
+  font-size: 28rpx;
+  font-weight: 700;
+}
+
+.summary-asof {
+  color: #7b8a99;
+  font-size: 21rpx;
+}
+
+.summary-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12rpx;
+  margin-top: 18rpx;
+}
+
+.summary-overdue {
+  color: #9c3434;
+  font-weight: 700;
+}
+
+.summary-fallback {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16rpx;
+}
+
+.summary-fallback-text {
+  flex: 1;
+  min-width: 0;
+  color: #73420d;
+  font-size: 23rpx;
+  line-height: 1.5;
+}
+
+.shortage-line {
+  display: flex;
+  align-items: center;
+  gap: 14rpx;
+  margin-top: 18rpx;
+}
+
+.shortage-quantity {
+  color: #8a3030;
+  font-size: 24rpx;
+  font-weight: 700;
+}
+
+.shortage-action {
+  margin-top: 16rpx;
+  align-self: flex-start;
+}
+
+.shortage-error {
+  margin-top: 16rpx;
+  padding: 14rpx 16rpx;
+  border-left: 6rpx solid #b26a20;
+  border-radius: 10rpx;
+  color: #73420d;
+  background: #fff4e5;
+  font-size: 23rpx;
+  line-height: 1.5;
+}
+
+.sheet-subtitle {
+  margin-bottom: 8rpx;
+  color: #647684;
   font-size: 23rpx;
   line-height: 1.55;
 }

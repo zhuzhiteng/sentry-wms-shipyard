@@ -1,0 +1,32 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.18, pytest-9.0.3, pluggy-1.7.0 -- /usr/local/bin/python
+cachedir: .pytest_cache
+rootdir: /app
+plugins: cov-7.1.0
+collecting ... collected 23 items
+
+tests/shipyard/test_shipyard_acceptance_sheets.py::test_upload_parses_sheet_and_links_manifest_by_delivery_note PASSED [  4%]
+tests/shipyard/test_shipyard_acceptance_sheets.py::test_ocr_failure_still_stores_the_photo PASSED [  8%]
+tests/shipyard/test_shipyard_acceptance_sheets.py::test_duplicate_upload_is_rejected PASSED [ 13%]
+tests/shipyard/test_shipyard_acceptance_sheets.py::test_non_image_upload_is_rejected PASSED [ 17%]
+tests/shipyard/test_shipyard_acceptance_sheets.py::test_upload_requires_a_valid_warehouse_id PASSED [ 21%]
+tests/shipyard/test_shipyard_acceptance_sheets.py::test_list_detail_and_file_download PASSED [ 26%]
+tests/shipyard/test_shipyard_acceptance_sheets.py::test_explicit_manifest_id_skips_delivery_note_matching PASSED [ 30%]
+tests/shipyard/test_shipyard_acceptance_sheets.py::test_cross_warehouse_lookup_is_not_found PASSED [ 34%]
+tests/shipyard/test_shipyard_acceptance_sheets.py::test_revision_merges_fields_and_keeps_the_rest PASSED [ 39%]
+tests/shipyard/test_shipyard_acceptance_sheets.py::test_revision_replaces_the_item_table PASSED [ 43%]
+tests/shipyard/test_shipyard_acceptance_sheets.py::test_revision_writes_an_audit_row PASSED [ 47%]
+tests/shipyard/test_shipyard_acceptance_sheets.py::test_revision_rejects_invalid_bodies[body0] PASSED [ 52%]
+tests/shipyard/test_shipyard_acceptance_sheets.py::test_revision_rejects_invalid_bodies[body1] PASSED [ 56%]
+tests/shipyard/test_shipyard_acceptance_sheets.py::test_revision_rejects_invalid_bodies[body2] PASSED [ 60%]
+tests/shipyard/test_shipyard_acceptance_sheets.py::test_revision_rejects_invalid_bodies[body3] PASSED [ 65%]
+tests/shipyard/test_shipyard_acceptance_sheets.py::test_revision_rejects_invalid_bodies[body4] PASSED [ 69%]
+tests/shipyard/test_shipyard_acceptance_sheets.py::test_revision_rejects_invalid_bodies[body5] PASSED [ 73%]
+tests/shipyard/test_shipyard_acceptance_sheets.py::test_revision_rejects_invalid_bodies[body6] PASSED [ 78%]
+tests/shipyard/test_shipyard_acceptance_sheets.py::test_revision_rejects_invalid_bodies[body7] PASSED [ 82%]
+tests/shipyard/test_shipyard_acceptance_sheets.py::test_revision_rejects_invalid_bodies[body8] PASSED [ 86%]
+tests/shipyard/test_shipyard_acceptance_sheets.py::test_revision_requires_json_content_type PASSED [ 91%]
+tests/shipyard/test_shipyard_acceptance_sheets.py::test_revision_leaves_evidence_and_manifest_untouched PASSED [ 95%]
+tests/shipyard/test_shipyard_acceptance_sheets.py::test_revision_across_warehouses_is_not_found PASSED [100%]
+
+============================== 23 passed in 7.07s ==============================

@@ -14,6 +14,15 @@
 船厂业务位于独立 `shipyard` 领域，通用 WMS 的认证、仓库、区域、用户、
 审计和基础库存能力仍作为技术基座使用。
 
+## 本仓版本策略
+
+本仓 `api/version.py` 的 `__version__` 采用 `上游版本-shipyard.N` 形式
+（当前 `1.37.0-shipyard.1`）：`1.37.0` 是基座上游版本，`-shipyard.N` 是本仓
+在基座之上的改动序号。升级上游时整体换成新的上游版本并把 `N` 归 1；
+本仓自身功能变更只递增 `N`。`api/Dockerfile` 会把这行字符串原样写入
+`BUILD_VERSION`，`api/tests/test_build_version_check.py` 据此比对镜像与代码
+版本，因此**版本号只在 `api/version.py` 一处维护**。
+
 ## 当前业务闭环
 
 1. 管理端维护船号、工程号、制作图绑定与区域船号定置。

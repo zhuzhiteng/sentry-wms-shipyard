@@ -1,0 +1,28 @@
+# B10 开工前基线（批次 10-F / A-01 到货清单导入页）
+
+采集时间：2026-12-09 15:1x（本会话开工前状态，代码尚未改动）
+
+## 1. 分支与工作树
+```
+e631e19 docs(evidence): 记录库存查询与船号看板 API 证据（B09）
+branch: wang
+（开工时 git status --porcelain 为空）
+```
+
+## 2. 基线数字（来源：docs/协作/计划/STATUS.md 锚点表 + 本会话复算）
+```
+管理端测试：36 文件 / 224 项（STATUS.md，计划会话实测）
+构建产物：JS 913,915 B（同上）
+语言包叶子 key：en 1846 / zh-CN 1846（本会话 node 复算，与任务书第 29 行一致）
+```
+
+## 3. 任务书给定的接口事实（api/routes/shipyard/inbound.py 核对）
+```
+44: @shipyard_bp.get("/inbound/manifests")
+60: @shipyard_bp.get("/inbound/summary")
+75: @shipyard_bp.post("/inbound/manifests/preview")
+154: @shipyard_bp.get("/inbound/manifests/<uuid:manifest_id>")
+166: @shipyard_bp.get("/inbound/manifests/<uuid:manifest_id>/file")
+184: @shipyard_bp.post("/inbound/manifests/<uuid:manifest_id>/confirm")
+204: @shipyard_bp.post("/inbound/manifests/<uuid:manifest_id>/void")
+```

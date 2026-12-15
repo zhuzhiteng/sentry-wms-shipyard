@@ -1,0 +1,819 @@
+diff --git a/admin/src/i18n/en.json b/admin/src/i18n/en.json
+index 3d1aa31..9c990e4 100644
+--- a/admin/src/i18n/en.json
++++ b/admin/src/i18n/en.json
+@@ -2883,6 +2883,41 @@
+         "generic": "Undoing the loading failed → try again."
+       }
+     },
++    "return": {
++      "action": "Return to stock",
++      "title": "Return to stock",
++      "note": "Returning puts this one ticket back into stock; the outbound order and its loading record stay as they are.",
++      "ticket": "Ticket to return",
++      "ticketPlaceholder": "Choose the ticket to return",
++      "noTickets": "No ticket on this order can be returned → refresh to check the order status.",
++      "reason": "Return reason",
++      "reasonPlaceholder": "Enter the reason for returning to stock",
++      "reasonRequired": "A return reason is required → fill it in before submitting.",
++      "reasonTooLong": "The return reason cannot exceed 500 characters → shorten it and try again.",
++      "ticketRequired": "Choose the ticket to return → select one before submitting.",
++      "submit": "Confirm return",
++      "submitting": "Returning…",
++      "success": "The ticket is back in stock.",
++      "returned": "Returned",
++      "recordsTitle": "Returns",
++      "columns": {
++        "ticketNo": "Ticket",
++        "quantity": "Returned quantity",
++        "reason": "Reason",
++        "returnedBy": "Returned by",
++        "createdAt": "Returned at"
++      },
++      "errors": {
++        "notLoaded": "This order is not loaded right now → refresh to check its status.",
++        "alreadyReturned": "This ticket is already back in stock → refresh to check the order status.",
++        "ticketState": "The ticket status does not allow a return → refresh to check the ticket.",
++        "orderNotFound": "The outbound order does not exist → refresh and try again.",
++        "ticketNotFound": "This ticket does not belong to the order → refresh and choose again.",
++        "forbidden": "Your account may not return to stock → ask an administrator for access.",
++        "invalid": "The request was rejected → check the ticket and reason, then try again.",
++        "generic": "Returning to stock failed → try again."
++      }
++    },
+     "reverse": {
+       "action": "Reverse",
+       "title": "Reverse outbound",
+diff --git a/admin/src/i18n/zh-CN.json b/admin/src/i18n/zh-CN.json
+index 5435947..bd9c4ed 100644
+--- a/admin/src/i18n/zh-CN.json
++++ b/admin/src/i18n/zh-CN.json
+@@ -2883,6 +2883,41 @@
+         "generic": "撤销装车失败 → 稍后重试。"
+       }
+     },
++    "return": {
++      "action": "退回入库",
++      "title": "退回入库",
++      "note": "退回只把这一票货放回库存，出库单与装车记录保持不变。",
++      "ticket": "退回票货",
++      "ticketPlaceholder": "选择要退回的票货",
++      "noTickets": "该单没有可退回的票货 → 刷新后查看单据状态。",
++      "reason": "退回原因",
++      "reasonPlaceholder": "请填写退回入库的原因",
++      "reasonRequired": "请填写退回原因 → 补全后再提交。",
++      "reasonTooLong": "退回原因不能超过 500 个字符 → 删减后重试。",
++      "ticketRequired": "请选择要退回的票货 → 选择后再提交。",
++      "submit": "确认退回",
++      "submitting": "退回中…",
++      "success": "票货已退回入库。",
++      "returned": "已退回",
++      "recordsTitle": "退回记录",
++      "columns": {
++        "ticketNo": "票号",
++        "quantity": "退回数量",
++        "reason": "退回原因",
++        "returnedBy": "操作人",
++        "createdAt": "操作时间"
++      },
++      "errors": {
++        "notLoaded": "该单据当前不是已装车 → 刷新后查看单据状态。",
++        "alreadyReturned": "该票货已经退回入库 → 刷新后查看单据状态。",
++        "ticketState": "该票货当前状态不允许退回 → 刷新后查看票货状态。",
++        "orderNotFound": "出库单不存在 → 刷新后重试。",
++        "ticketNotFound": "该票货不属于这张出库单 → 刷新后重新选择。",
++        "forbidden": "当前账号没有退回入库的权限 → 联系管理员开通权限。",
++        "invalid": "提交内容不符合要求 → 检查票货与原因后重试。",
++        "generic": "退回入库失败 → 稍后重试。"
++      }
++    },
+     "reverse": {
+       "action": "撤销出库",
+       "title": "撤销出库",
+diff --git a/admin/src/pages/ShipyardOutbound.jsx b/admin/src/pages/ShipyardOutbound.jsx
+index d8f5ab2..88aef84 100644
+--- a/admin/src/pages/ShipyardOutbound.jsx
++++ b/admin/src/pages/ShipyardOutbound.jsx
+@@ -88,6 +88,46 @@ function unloadErrorMessage(status, body, t) {
+   return t('shipyardOutbound.unload.errors.generic');
+ }
+ 
++// The admin panel has no shared idempotency helper, so the return dialog owns
++// one: a retried request must carry the same key or it could create a second
++// return row. `crypto.randomUUID` is preferred; the timestamp fallback keeps
++// older runtimes (and jsdom test setups without randomUUID) working.
++function newReturnIdempotencyKey() {
++  const cryptoApi = typeof globalThis !== 'undefined' ? globalThis.crypto : null;
++  if (cryptoApi && typeof cryptoApi.randomUUID === 'function') {
++    return cryptoApi.randomUUID();
++  }
++  return `${Date.now()}-${Math.random().toString(36).slice(2)}`;
++}
++
++// Map the return endpoint's status/code pair to local copy. The raw backend
++// message is never read. The three 409s are distinct situations: the order is
++// no longer LOADED, this ticket was already returned, or the ticket itself is
++// not OUTBOUND any more.
++function returnErrorMessage(status, body, t) {
++  if (status === 409) {
++    if (body?.error === 'outbound_order_state_conflict') {
++      return t('shipyardOutbound.return.errors.notLoaded');
++    }
++    if (body?.error === 'outbound_return_exists') {
++      return t('shipyardOutbound.return.errors.alreadyReturned');
++    }
++    if (body?.error === 'outbound_state_conflict') {
++      return t('shipyardOutbound.return.errors.ticketState');
++    }
++    return t('shipyardOutbound.return.errors.generic');
++  }
++  if (status === 404) {
++    if (body?.error === 'ticket_not_found') {
++      return t('shipyardOutbound.return.errors.ticketNotFound');
++    }
++    return t('shipyardOutbound.return.errors.orderNotFound');
++  }
++  if (status === 403) return t('shipyardOutbound.return.errors.forbidden');
++  if (status === 400) return t('shipyardOutbound.return.errors.invalid');
++  return t('shipyardOutbound.return.errors.generic');
++}
++
+ async function loadFormalWorkspace(warehouseId, t) {
+   const responses = await Promise.all([
+     api.get(`/shipyard/outbound/formal-manifests?warehouse_id=${warehouseId}`),
+@@ -147,6 +187,16 @@ export default function ShipyardOutbound() {
+   const [unloadReason, setUnloadReason] = useState('');
+   const [unloadError, setUnloadError] = useState('');
+   const [unloadBusy, setUnloadBusy] = useState(false);
++  // Return-to-stock dialog (D-27). Same derivation rules as the unload dialog
++  // (warehouse + the exact order detail it was opened on), plus the
++  // idempotency key: generated once when the dialog opens, reused by every
++  // retry of that attempt, replaced only after a success.
++  const [returnTarget, setReturnTarget] = useState(null);
++  const [returnTicketId, setReturnTicketId] = useState('');
++  const [returnReason, setReturnReason] = useState('');
++  const [returnError, setReturnError] = useState('');
++  const [returnBusy, setReturnBusy] = useState(false);
++  const [returnKey, setReturnKey] = useState('');
+   const [photoTask, setPhotoTask] = useState(null);
+   const [failedPhotoIds, setFailedPhotoIds] = useState({});
+   const [manualOpen, setManualOpen] = useState(false);
+@@ -194,6 +244,31 @@ export default function ShipyardOutbound() {
+     setUnloadError('');
+   }
+ 
++  const returnOpen = Boolean(
++    returnTarget
++    && returnTarget.warehouseId === warehouseId
++    && returnTarget.order === selectedFormalOrder,
++  );
++  if (returnTarget && returnTarget.warehouseId !== warehouseId) {
++    setReturnTarget(null);
++    setReturnTicketId('');
++    setReturnReason('');
++    setReturnError('');
++  }
++
++  // A ticket is returnable only while it is OUTBOUND and this order has not
++  // already returned it. Dedupe by ticket: a ticket normally has one task, but
++  // the contract does not forbid more than one row for the same ticket.
++  const returnableTickets = (() => {
++    const seen = new Set();
++    return (selectedFormalOrder?.tasks || []).filter((task) => {
++      if (task.status !== 'OUTBOUND' || task.returned === true) return false;
++      if (!task.ticket_id || seen.has(task.ticket_id)) return false;
++      seen.add(task.ticket_id);
++      return true;
++    });
++  })();
++
+   const refreshFormalWorkspace = useCallback(async () => {
+     if (!warehouseId) {
+       setLoading(false);
+@@ -692,6 +767,80 @@ export default function ShipyardOutbound() {
+     }
+   }
+ 
++  function openReturn() {
++    if (!selectedFormalOrder || !selectedFormalOrderId) return;
++    setReturnTarget({
++      order: selectedFormalOrder,
++      orderId: selectedFormalOrderId,
++      warehouseId,
++    });
++    setReturnTicketId('');
++    setReturnReason('');
++    setReturnError('');
++    // One key per opened dialog: retrying the same attempt must reuse it.
++    setReturnKey(newReturnIdempotencyKey());
++  }
++
++  function closeReturn() {
++    if (returnBusy) return;
++    setReturnTarget(null);
++    setReturnTicketId('');
++    setReturnReason('');
++    setReturnError('');
++  }
++
++  // The backend derives the quantity from the ticket's own OUTBOUND ledger row,
++  // so only the ticket, the reason and the idempotency key are sent. A failed
++  // attempt keeps the key: pressing submit again is the same attempt.
++  async function submitReturn() {
++    if (returnBusy || !returnOpen) return;
++    if (!returnTicketId) {
++      setReturnError(t('shipyardOutbound.return.ticketRequired'));
++      return;
++    }
++    const reason = returnReason.trim();
++    if (!reason) {
++      setReturnError(t('shipyardOutbound.return.reasonRequired'));
++      return;
++    }
++    if ([...reason].length > 500) {
++      setReturnError(t('shipyardOutbound.return.reasonTooLong'));
++      return;
++    }
++    const orderId = returnTarget.orderId;
++    setReturnBusy(true);
++    setReturnError('');
++    try {
++      const response = await api.post(
++        `/shipyard/outbound/orders/${orderId}/returns`,
++        {
++          ticket_id: returnTicketId,
++          reason,
++          idempotency_key: returnKey || newReturnIdempotencyKey(),
++        },
++      );
++      if (!response.ok) {
++        const body = await response.json().catch(() => ({}));
++        setReturnError(returnErrorMessage(response.status, body, t));
++        return;
++      }
++      setReturnTarget(null);
++      setReturnTicketId('');
++      setReturnReason('');
++      setReturnKey(newReturnIdempotencyKey());
++      const refreshed = await refreshFormalWorkspace();
++      if (!refreshed) return;
++      setNotice({
++        type: 'success',
++        message: t('shipyardOutbound.return.success'),
++      });
++    } catch {
++      setReturnError(t('shipyardOutbound.return.errors.generic'));
++    } finally {
++      setReturnBusy(false);
++    }
++  }
++
+   if (!warehouseId) {
+     return (
+       <div>
+@@ -1282,9 +1431,14 @@ export default function ShipyardOutbound() {
+               </p>
+             </div>
+             {canWrite && selectedFormalOrder.order.status === 'LOADED' && (
+-              <button className="btn btn-sm" onClick={openUnload}>
+-                {t('shipyardOutbound.unload.action')}
+-              </button>
++              <div className="shipyard-actions">
++                <button className="btn btn-sm" onClick={openUnload}>
++                  {t('shipyardOutbound.unload.action')}
++                </button>
++                <button className="btn btn-sm" onClick={openReturn}>
++                  {t('shipyardOutbound.return.action')}
++                </button>
++              </div>
+             )}
+           </div>
+           <div className="table-wrap shipyard-table-wrap">
+@@ -1344,7 +1498,14 @@ export default function ShipyardOutbound() {
+                         ? `${task.confirmation.outbound_by} · ${formatTime(task.confirmation.outbound_at)}`
+                         : '—'}
+                     </td>
+-                    <td><Status value={task.status} /></td>
++                    <td>
++                      <Status value={task.status} />
++                      {task.returned && (
++                        <div className="settings-note">
++                          {t('shipyardOutbound.return.returned')}
++                        </div>
++                      )}
++                    </td>
+                     <td>
+                       {canWrite && task.status === 'OUTBOUND' && (
+                         <button
+@@ -1367,6 +1528,35 @@ export default function ShipyardOutbound() {
+               </tbody>
+             </table>
+           </div>
++          {!!selectedFormalOrder.returns?.length && (
++            <div style={{ marginTop: 16 }}>
++              <h4>{t('shipyardOutbound.return.recordsTitle')}</h4>
++              <div className="table-wrap shipyard-table-wrap">
++                <table>
++                  <thead>
++                    <tr>
++                      <th>{t('shipyardOutbound.return.columns.ticketNo')}</th>
++                      <th>{t('shipyardOutbound.return.columns.quantity')}</th>
++                      <th>{t('shipyardOutbound.return.columns.reason')}</th>
++                      <th>{t('shipyardOutbound.return.columns.returnedBy')}</th>
++                      <th>{t('shipyardOutbound.return.columns.createdAt')}</th>
++                    </tr>
++                  </thead>
++                  <tbody>
++                    {selectedFormalOrder.returns.map((record) => (
++                      <tr key={record.return_id}>
++                        <td>{record.ticket_no}</td>
++                        <td>{record.quantity}</td>
++                        <td>{record.reason}</td>
++                        <td>{record.returned_by}</td>
++                        <td>{formatTime(record.created_at)}</td>
++                      </tr>
++                    ))}
++                  </tbody>
++                </table>
++              </div>
++            </div>
++          )}
+         </section>
+       )}
+ 
+@@ -1532,6 +1722,80 @@ export default function ShipyardOutbound() {
+         </Modal>
+       )}
+ 
++      {returnOpen && (
++        <Modal
++          title={t('shipyardOutbound.return.title')}
++          onClose={returnBusy ? undefined : closeReturn}
++          footer={(
++            <>
++              <button
++                className="btn"
++                onClick={closeReturn}
++                disabled={returnBusy}
++              >
++                {t('common.cancel')}
++              </button>
++              <button
++                className="btn btn-primary"
++                onClick={submitReturn}
++                disabled={returnBusy || !returnableTickets.length}
++              >
++                {returnBusy
++                  ? t('shipyardOutbound.return.submitting')
++                  : t('shipyardOutbound.return.submit')}
++              </button>
++            </>
++          )}
++        >
++          <p className="settings-note">{t('shipyardOutbound.return.note')}</p>
++          <div className="settings-note">
++            <div>
++              {t('shipyardOutbound.unload.orderNo')}
++              {' '}
++              {selectedFormalOrder?.order?.outbound_order_no || '—'}
++            </div>
++          </div>
++          <label>
++            <span>{t('shipyardOutbound.return.ticket')}</span>
++            <select
++              className="form-input"
++              value={returnTicketId}
++              onChange={(event) => {
++                setReturnTicketId(event.target.value);
++                setReturnError('');
++              }}
++              aria-label={t('shipyardOutbound.return.ticket')}
++            >
++              <option value="">{t('shipyardOutbound.return.ticketPlaceholder')}</option>
++              {returnableTickets.map((task) => (
++                <option key={task.ticket_id} value={task.ticket_id}>
++                  {task.ticket_no}
++                </option>
++              ))}
++            </select>
++          </label>
++          {!returnableTickets.length && (
++            <div className="shipyard-error-text">
++              {t('shipyardOutbound.return.noTickets')}
++            </div>
++          )}
++          <label>
++            <span>{t('shipyardOutbound.return.reason')}</span>
++            <textarea
++              className="input"
++              value={returnReason}
++              onChange={(event) => {
++                setReturnReason(event.target.value);
++                setReturnError('');
++              }}
++              placeholder={t('shipyardOutbound.return.reasonPlaceholder')}
++              aria-label={t('shipyardOutbound.return.reason')}
++            />
++          </label>
++          {returnError && <div className="shipyard-error-text">{returnError}</div>}
++        </Modal>
++      )}
++
+       {reverseTarget && reverseTarget.warehouseId === warehouseId && (
+         <OutboundReverseModal
+           task={reverseTarget.task}
+diff --git a/admin/src/test/shipyard-outbound.test.jsx b/admin/src/test/shipyard-outbound.test.jsx
+index b67c11f..424642e 100644
+--- a/admin/src/test/shipyard-outbound.test.jsx
++++ b/admin/src/test/shipyard-outbound.test.jsx
+@@ -1361,6 +1361,28 @@ describe('ShipyardOutbound', () => {
+     total_fulfilled_quantity: '4.000',
+   };
+ 
++  // One outbound task row of the loaded order. The return dialog reads
++  // `ticket_id`/`returned` from these rows, so they carry the same fields the
++  // backend sends (B53).
++  function returnTask(overrides = {}) {
++    return {
++      task_id: 'task-load',
++      source_row_no: '1',
++      material_code: 'MAT-LOAD',
++      item_name: '撤装车物料',
++      item_spec: 'S-LOAD',
++      ticket_id: 'ticket-load',
++      ticket_no: 'T-LOAD',
++      location_path_snapshot: 'C 区 / C3',
++      planned_quantity: '4.000',
++      expected_tag_suffixes: ['1-1'],
++      status: 'OUTBOUND',
++      returned: false,
++      confirmation: null,
++      ...overrides,
++    };
++  }
++
+   function loadedOrderDetail(status = 'LOADED') {
+     return {
+       order: {
+@@ -1379,22 +1401,33 @@ describe('ShipyardOutbound', () => {
+           : null,
+       },
+       summary: { pending_task_count: 0, outbound_task_count: 1 },
+-      tasks: [{
+-        task_id: 'task-load',
+-        source_row_no: '1',
+-        material_code: 'MAT-LOAD',
+-        item_name: '撤装车物料',
+-        item_spec: 'S-LOAD',
+-        ticket_no: 'T-LOAD',
+-        location_path_snapshot: 'C 区 / C3',
+-        planned_quantity: '4.000',
+-        expected_tag_suffixes: ['1-1'],
+-        status: 'OUTBOUND',
+-        confirmation: null,
+-      }],
++      returns: [],
++      tasks: [returnTask()],
+     };
+   }
+ 
++  // Same workspace as `mockLoadedWorkspace`, but the caller owns the detail
++  // object so a test can swap in the post-return payload before the refresh.
++  function mockReturnWorkspace(detail) {
++    vi.mocked(api.get).mockImplementation((path) => {
++      if (path.includes('/outbound/orders/order-load')) return okJson(detail);
++      if (path.includes('/outbound/reversals?')) return okJson({ items: [], total: 0 });
++      if (path.includes('formal-manifests')) return okJson(formalManifests);
++      if (path.includes('/outbound/orders')) {
++        return okJson({ orders: [{ ...loadedOrderRow, status: detail.order.status }] });
++      }
++      return okJson({});
++    });
++  }
++
++  function returnDetail({ tasks = [returnTask()], returns = [] } = {}) {
++    return { ...loadedOrderDetail(), tasks, returns };
++  }
++
++  function returnDialog() {
++    return screen.getByRole('heading', { name: '退回入库' }).closest('.modal');
++  }
++
+   function mockLoadedWorkspace({ status = 'LOADED' } = {}) {
+     vi.mocked(api.get).mockImplementation((path) => {
+       if (path.includes('/outbound/orders/order-load')) {
+@@ -2064,6 +2097,314 @@ describe('ShipyardOutbound', () => {
+     ).toBeNull();
+   });
+ 
++  // --- Return to stock (B55) ------------------------------------------------
++
++  it('退回入库入口只在已装车单据与主管角色下出现', async () => {
++    mockLoadedWorkspace();
++    const loaded = await openLoadedOrder();
++    expect(screen.getByRole('button', { name: '退回入库' })).toBeInTheDocument();
++    expect(screen.queryByText('退回记录')).toBeNull();
++    loaded.unmount();
++
++    vi.clearAllMocks();
++    mockLoadedWorkspace({ status: 'OUTBOUND' });
++    const outbound = await openLoadedOrder();
++    expect(screen.queryByRole('button', { name: '退回入库' })).toBeNull();
++    outbound.unmount();
++
++    vi.clearAllMocks();
++    mockRole.role = 'RECEIVER';
++    mockLoadedWorkspace();
++    await openLoadedOrder();
++    expect(screen.queryByRole('button', { name: '退回入库' })).toBeNull();
++  });
++
++  it('退回弹窗只列出本单未退回的已出库票货', async () => {
++    mockReturnWorkspace(returnDetail({
++      tasks: [
++        returnTask(),
++        returnTask({
++          task_id: 'task-2',
++          ticket_id: 'ticket-2',
++          ticket_no: 'T-2',
++          returned: true,
++        }),
++        returnTask({
++          task_id: 'task-3',
++          ticket_id: 'ticket-3',
++          ticket_no: 'T-3',
++          status: 'RETURNED',
++        }),
++      ],
++    }));
++    await openLoadedOrder();
++
++    fireEvent.click(screen.getByRole('button', { name: '退回入库' }));
++    const dialog = returnDialog();
++
++    const options = within(dialog).getAllByRole('option').map((option) => option.textContent);
++    expect(options).toEqual(['选择要退回的票货', 'T-LOAD']);
++    expect(within(dialog).queryByText('T-2')).toBeNull();
++    expect(within(dialog).queryByText('T-3')).toBeNull();
++    expect(within(dialog).getByText(/OUT-LOAD/)).toBeInTheDocument();
++  });
++
++  it('没有可退回票货时弹窗提示并禁用提交', async () => {
++    mockReturnWorkspace(returnDetail({
++      tasks: [returnTask({ returned: true, status: 'RETURNED' })],
++    }));
++    await openLoadedOrder();
++
++    fireEvent.click(screen.getByRole('button', { name: '退回入库' }));
++    const dialog = returnDialog();
++
++    expect(
++      within(dialog).getByText('该单没有可退回的票货 → 刷新后查看单据状态。'),
++    ).toBeInTheDocument();
++    const submit = within(dialog).getByRole('button', { name: '确认退回' });
++    expect(submit).toBeDisabled();
++    fireEvent.click(submit);
++    expect(api.post).not.toHaveBeenCalled();
++  });
++
++  it('退回原因为空时不发请求并在弹窗内提示', async () => {
++    mockReturnWorkspace(returnDetail());
++    await openLoadedOrder();
++
++    fireEvent.click(screen.getByRole('button', { name: '退回入库' }));
++    fireEvent.change(screen.getByLabelText('退回票货'), {
++      target: { value: 'ticket-load' },
++    });
++    fireEvent.change(screen.getByLabelText('退回原因'), {
++      target: { value: '   ' },
++    });
++    fireEvent.click(screen.getByRole('button', { name: '确认退回' }));
++
++    expect(api.post).not.toHaveBeenCalled();
++    expect(
++      screen.getByText('请填写退回原因 → 补全后再提交。'),
++    ).toBeInTheDocument();
++    expect(
++      screen.getByRole('heading', { name: '退回入库' }),
++    ).toBeInTheDocument();
++  });
++
++  it('未选票货或原因超长时本地拦截，不发请求', async () => {
++    mockReturnWorkspace(returnDetail());
++    await openLoadedOrder();
++
++    fireEvent.click(screen.getByRole('button', { name: '退回入库' }));
++    fireEvent.change(screen.getByLabelText('退回原因'), {
++      target: { value: '装错船' },
++    });
++    fireEvent.click(screen.getByRole('button', { name: '确认退回' }));
++    expect(api.post).not.toHaveBeenCalled();
++    expect(
++      screen.getByText('请选择要退回的票货 → 选择后再提交。'),
++    ).toBeInTheDocument();
++
++    fireEvent.change(screen.getByLabelText('退回票货'), {
++      target: { value: 'ticket-load' },
++    });
++    fireEvent.change(screen.getByLabelText('退回原因'), {
++      target: { value: 'x'.repeat(501) },
++    });
++    fireEvent.click(screen.getByRole('button', { name: '确认退回' }));
++    expect(api.post).not.toHaveBeenCalled();
++    expect(
++      screen.getByText('退回原因不能超过 500 个字符 → 删减后重试。'),
++    ).toBeInTheDocument();
++  });
++
++  const returnedRecord = {
++    return_id: 'return-1',
++    ticket_id: 'ticket-load',
++    ticket_no: 'T-LOAD',
++    quantity: '4.000',
++    reason: '装错船，退回仓库',
++    returned_by: '张班长',
++    created_at: '2026-12-12T09:30:00+08:00',
++  };
++
++  it('提交退回只发三个键，成功后关弹窗、刷新详情与列表并提示', async () => {
++    const returned = returnDetail({
++      tasks: [returnTask({ status: 'RETURNED', returned: true })],
++      returns: [returnedRecord],
++    });
++    mockReturnWorkspace(returnDetail());
++    vi.mocked(api.post).mockResolvedValue(okJson({ return: {}, ticket: {} }));
++    await openLoadedOrder();
++    await waitFor(() => expect(loadedOrderDetailCalls()).toBe(1));
++
++    fireEvent.click(screen.getByRole('button', { name: '退回入库' }));
++    fireEvent.change(screen.getByLabelText('退回票货'), {
++      target: { value: 'ticket-load' },
++    });
++    fireEvent.change(screen.getByLabelText('退回原因'), {
++      target: { value: '  装错船，退回仓库  ' },
++    });
++    // The refresh after a successful return reads the returned payload.
++    mockReturnWorkspace(returned);
++    fireEvent.click(screen.getByRole('button', { name: '确认退回' }));
++
++    await waitFor(() => expect(api.post).toHaveBeenCalled());
++    const [path, body] = api.post.mock.calls.at(-1);
++    expect(path).toBe('/shipyard/outbound/orders/order-load/returns');
++    expect(Object.keys(body)).toEqual([
++      'ticket_id',
++      'reason',
++      'idempotency_key',
++    ]);
++    expect(body.ticket_id).toBe('ticket-load');
++    expect(body.reason).toBe('装错船，退回仓库');
++    expect(body.idempotency_key.length).toBeGreaterThanOrEqual(8);
++
++    expect(await screen.findByText('票货已退回入库。')).toBeInTheDocument();
++    expect(screen.queryByRole('heading', { name: '退回入库' })).toBeNull();
++    await waitFor(() => expect(loadedOrderDetailCalls()).toBe(2));
++    expect(orderListCalls()).toBe(2);
++    expect(await screen.findByText('退回记录')).toBeInTheDocument();
++    expect(await screen.findByText('已退回')).toBeInTheDocument();
++  });
++
++  it('退回失败重试复用同一幂等键，成功后再开弹窗换新键', async () => {
++    mockReturnWorkspace(returnDetail());
++    vi.mocked(api.post).mockResolvedValueOnce({
++      ok: false,
++      status: 409,
++      json: () => Promise.resolve({
++        error: 'outbound_return_exists',
++        message: 'ticket already returned',
++      }),
++    });
++    await openLoadedOrder();
++
++    fireEvent.click(screen.getByRole('button', { name: '退回入库' }));
++    fireEvent.change(screen.getByLabelText('退回票货'), {
++      target: { value: 'ticket-load' },
++    });
++    fireEvent.change(screen.getByLabelText('退回原因'), {
++      target: { value: '装错船' },
++    });
++    fireEvent.click(screen.getByRole('button', { name: '确认退回' }));
++
++    expect(
++      await screen.findByText('该票货已经退回入库 → 刷新后查看单据状态。'),
++    ).toBeInTheDocument();
++    expect(screen.queryByText(/ticket already returned/)).toBeNull();
++    const firstKey = api.post.mock.calls.at(-1)[1].idempotency_key;
++
++    vi.mocked(api.post).mockResolvedValue(okJson({ return: {}, ticket: {} }));
++    fireEvent.click(screen.getByRole('button', { name: '确认退回' }));
++    await waitFor(() => expect(api.post).toHaveBeenCalledTimes(2));
++    expect(api.post.mock.calls.at(-1)[1].idempotency_key).toBe(firstKey);
++
++    await waitFor(() => expect(screen.queryByRole('heading', { name: '退回入库' })).toBeNull());
++    fireEvent.click(screen.getByRole('button', { name: '退回入库' }));
++    fireEvent.change(screen.getByLabelText('退回票货'), {
++      target: { value: 'ticket-load' },
++    });
++    fireEvent.change(screen.getByLabelText('退回原因'), {
++      target: { value: '装错船' },
++    });
++    fireEvent.click(screen.getByRole('button', { name: '确认退回' }));
++    await waitFor(() => expect(api.post).toHaveBeenCalledTimes(3));
++    expect(api.post.mock.calls.at(-1)[1].idempotency_key).not.toBe(firstKey);
++  });
++
++  it('退回三类 409 各自本地化，不透传后端原文', async () => {
++    const cases = [
++      [
++        'outbound_order_state_conflict',
++        '该单据当前不是已装车 → 刷新后查看单据状态。',
++      ],
++      [
++        'outbound_return_exists',
++        '该票货已经退回入库 → 刷新后查看单据状态。',
++      ],
++      [
++        'outbound_state_conflict',
++        '该票货当前状态不允许退回 → 刷新后查看票货状态。',
++      ],
++    ];
++    for (const [code, expected] of cases) {
++      vi.clearAllMocks();
++      mockReturnWorkspace(returnDetail());
++      vi.mocked(api.post).mockResolvedValue({
++        ok: false,
++        status: 409,
++        json: () => Promise.resolve({
++          error: code,
++          message: `backend says ${code}`,
++        }),
++      });
++      const view = await openLoadedOrder();
++      fireEvent.click(screen.getByRole('button', { name: '退回入库' }));
++      fireEvent.change(screen.getByLabelText('退回票货'), {
++        target: { value: 'ticket-load' },
++      });
++      fireEvent.change(screen.getByLabelText('退回原因'), {
++        target: { value: '装错船' },
++      });
++      fireEvent.click(screen.getByRole('button', { name: '确认退回' }));
++
++      expect(await screen.findByText(expected)).toBeInTheDocument();
++      expect(screen.queryByText(new RegExp(`backend says ${code}`))).toBeNull();
++      expect(screen.queryByText(new RegExp(code))).toBeNull();
++      view.unmount();
++    }
++  });
++
++  it('退回 404/403/400 各自本地化，且不渲染后端原文', async () => {
++    const cases = [
++      [404, 'ticket_not_found', '该票货不属于这张出库单 → 刷新后重新选择。'],
++      [404, 'outbound_order_not_found', '出库单不存在 → 刷新后重试。'],
++      [403, 'role_forbidden', '当前账号没有退回入库的权限 → 联系管理员开通权限。'],
++      [400, 'validation_error', '提交内容不符合要求 → 检查票货与原因后重试。'],
++    ];
++    for (const [status, code, expected] of cases) {
++      vi.clearAllMocks();
++      mockReturnWorkspace(returnDetail());
++      vi.mocked(api.post).mockResolvedValue({
++        ok: false,
++        status,
++        json: () => Promise.resolve({
++          error: code,
++          message: `backend says ${code}`,
++        }),
++      });
++      const view = await openLoadedOrder();
++      fireEvent.click(screen.getByRole('button', { name: '退回入库' }));
++      fireEvent.change(screen.getByLabelText('退回票货'), {
++        target: { value: 'ticket-load' },
++      });
++      fireEvent.change(screen.getByLabelText('退回原因'), {
++        target: { value: '装错船' },
++      });
++      fireEvent.click(screen.getByRole('button', { name: '确认退回' }));
++
++      expect(await screen.findByText(expected)).toBeInTheDocument();
++      expect(screen.queryByText(new RegExp(`backend says ${code}`))).toBeNull();
++      view.unmount();
++    }
++  });
++
++  it('已退回的票货显示已退回标记与退回记录表', async () => {
++    mockReturnWorkspace(returnDetail({
++      tasks: [returnTask({ status: 'RETURNED', returned: true })],
++      returns: [returnedRecord],
++    }));
++    await openLoadedOrder();
++
++    expect(await screen.findByText('已退回')).toBeInTheDocument();
++    expect(screen.getByText('退回记录')).toBeInTheDocument();
++    expect(screen.getByText('退回数量')).toBeInTheDocument();
++    expect(screen.getByText('张班长')).toBeInTheDocument();
++    expect(screen.getByText('装错船，退回仓库')).toBeInTheDocument();
++    expect(screen.getAllByText('4.000').length).toBeGreaterThanOrEqual(2);
++    expect(screen.getByText(/2026/)).toBeInTheDocument();
++  });
++
+   // --- Change orders (B47) -------------------------------------------------
+ 
+   it('变更单入口按状态与写权限显隐', async () => {

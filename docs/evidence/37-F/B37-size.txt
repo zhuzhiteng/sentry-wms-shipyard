@@ -1,0 +1,17 @@
+# B37 构建体积
+
+构建命令：docker run ... npm run build（CI=1，node:20-alpine）
+
+| 产物 | 体积 | gzip | 对比基线 |
+| --- | --- | --- | --- |
+| JS 基线（B36 后） | 1,105,737 B | 276.84 kB | — |
+| JS 本批 | 1,121,149 B | 279.94 kB | +15,412 B / +1.39% |
+| CSS | 29,654 B（index-C-_3DjPE.css） | 6.18 kB | 同 hash，0 改动 |
+| index.html | 0.77 kB | 0.53 kB | 无变化 |
+
+## 构建输出尾部
+
+dist/index.html                     0.77 kB │ gzip:   0.53 kB
+dist/assets/index-C-_3DjPE.css     29.65 kB │ gzip:   6.18 kB
+dist/assets/index-DEavdzlz.js   1,121.14 kB │ gzip: 279.94 kB
+✓ built in 1.59s

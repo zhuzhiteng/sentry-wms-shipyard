@@ -1,0 +1,52 @@
+# B66 / 迁移 106（含返工：isolated pallet 与 close resolution=QUARANTINED）：dev 库 sentry 连跑两次
+## RUN 1 (exit=0)
+SET
+SET
+BEGIN
+DO
+ALTER TABLE
+psql:<stdin>:56: NOTICE:  column "quarantined_at" of relation "shipyard_cargo_tickets" already exists, skipping
+psql:<stdin>:56: NOTICE:  column "quarantine_reason" of relation "shipyard_cargo_tickets" already exists, skipping
+DO
+psql:<stdin>:77: NOTICE:  relation "ix_shipyard_cargo_ticket_quarantine" already exists, skipping
+CREATE INDEX
+DO
+COMMENT
+COMMENT
+COMMENT
+COMMIT
+## RUN 2 (exit=0)
+SET
+SET
+BEGIN
+DO
+ALTER TABLE
+psql:<stdin>:56: NOTICE:  column "quarantined_at" of relation "shipyard_cargo_tickets" already exists, skipping
+psql:<stdin>:56: NOTICE:  column "quarantine_reason" of relation "shipyard_cargo_tickets" already exists, skipping
+DO
+psql:<stdin>:77: NOTICE:  relation "ix_shipyard_cargo_ticket_quarantine" already exists, skipping
+CREATE INDEX
+DO
+COMMENT
+COMMENT
+COMMENT
+COMMIT
+## 库内对象
+    column_name    |        data_type         | is_nullable 
+-------------------+--------------------------+-------------
+ quarantine_reason | character varying        | YES
+ quarantined_at    | timestamp with time zone | YES
+(2 rows)
+
+                                                                                                                                             pg_get_constraintdef                                                                                                                                              
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ CHECK (((quarantine_reason IS NULL) OR (btrim((quarantine_reason)::text) <> ''::text)))
+ CHECK (((resolution IS NULL) OR ((resolution)::text = ANY ((ARRAY['REPLENISHED'::character varying, 'ACCEPTED'::character varying, 'RETURNED'::character varying, 'ADJUSTED'::character varying, 'QUARANTINED'::character varying])::text[]))))
+ CHECK (((status)::text = ANY ((ARRAY['EXPECTED'::character varying, 'PARTIAL'::character varying, 'IN_STOCK'::character varying, 'ALLOCATED'::character varying, 'OUTBOUND'::character varying, 'CANCELLED'::character varying, 'EXCEPTION'::character varying, 'QUARANTINED'::character varying])::text[])))
+(3 rows)
+
+                                                                                 indexdef                                                                                 
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ CREATE INDEX ix_shipyard_cargo_ticket_quarantine ON public.shipyard_cargo_tickets USING btree (assigned_bin_id, created_at) WHERE ((status)::text = 'QUARANTINED'::text)
+(1 row)
+

@@ -1,0 +1,280 @@
+===== B68 #1 拆 2/3 成功（POST /api/shipyard/inbound/tickets/{id}/split） =====
+{
+  "request": {
+    "tag_suffixes": [
+      "1-1",
+      "1-2"
+    ],
+    "reason": "急单先提两托"
+  },
+  "status_code": 200,
+  "response": {
+    "new_ticket": {
+      "batch_nos": [],
+      "bin_code": "RECV-01",
+      "bin_id": 1,
+      "created_at": "2026-12-15T03:20:01.815629+00:00",
+      "declared_quantity": "6.000",
+      "engineering_no": "",
+      "expected_pallet_count": 2,
+      "item_name": "舾装件",
+      "item_spec": null,
+      "location_path": "RCV / RECV-01",
+      "manufacturer_name": "测试船舶配件有限公司",
+      "material_code": "MAT-21E000A8",
+      "on_hand_quantity": "6.000",
+      "pallet_count": 2,
+      "pallets": [
+        {
+          "batch_no": null,
+          "factory_pallet_no": null,
+          "installation_pallet_no": null,
+          "pallet_id": "27c05c74-6a32-4c1c-be13-387ec9eb0282",
+          "received_at": "2026-12-15T03:20:01.815629+00:00",
+          "status": "STORED",
+          "tag_suffix": "1-1"
+        },
+        {
+          "batch_no": null,
+          "factory_pallet_no": null,
+          "installation_pallet_no": null,
+          "pallet_id": "983cc474-71b6-4999-87fd-b538d9ccd6dc",
+          "received_at": "2026-12-15T03:20:01.815629+00:00",
+          "status": "STORED",
+          "tag_suffix": "1-2"
+        }
+      ],
+      "production_drawing_no": "D-001",
+      "quarantine_reason": null,
+      "quarantined_at": null,
+      "received_quantity": "6.000",
+      "ship_no": "H0F587CC9",
+      "shortage_quantity": "0.000",
+      "shortage_status": "NONE",
+      "status": "IN_STOCK",
+      "tag_suffixes": [
+        "1-1",
+        "1-2"
+      ],
+      "temporary_reason": null,
+      "temporary_since": null,
+      "ticket_id": "1e8bffd1-a757-4c25-a94d-3b72a11f015c",
+      "ticket_no": "SY-20261215-B40B7DE80AA5",
+      "zone_code": "RCV",
+      "zone_id": 1,
+      "zone_name": "Receiving Area",
+      "zone_type": "RECEIVING"
+    },
+    "source_ticket": {
+      "batch_nos": [],
+      "bin_code": "RECV-01",
+      "bin_id": 1,
+      "created_at": "2026-12-15T03:20:01.815629+00:00",
+      "declared_quantity": "3.000",
+      "engineering_no": "",
+      "expected_pallet_count": 1,
+      "item_name": "舾装件",
+      "item_spec": null,
+      "location_path": "RCV / RECV-01",
+      "manufacturer_name": "测试船舶配件有限公司",
+      "material_code": "MAT-21E000A8",
+      "on_hand_quantity": "3.000",
+      "pallet_count": 1,
+      "pallets": [
+        {
+          "batch_no": null,
+          "factory_pallet_no": null,
+          "installation_pallet_no": null,
+          "pallet_id": "1ea8caa7-3879-4215-9a09-02e4c0221679",
+          "received_at": "2026-12-15T03:20:01.815629+00:00",
+          "status": "STORED",
+          "tag_suffix": "1-3"
+        }
+      ],
+      "production_drawing_no": "D-001",
+      "quarantine_reason": null,
+      "quarantined_at": null,
+      "received_quantity": "3.000",
+      "ship_no": "H0F587CC9",
+      "shortage_quantity": "0.000",
+      "shortage_status": "NONE",
+      "status": "IN_STOCK",
+      "tag_suffixes": [
+        "1-3"
+      ],
+      "temporary_reason": null,
+      "temporary_since": null,
+      "ticket_id": "14f590a3-7cdf-433f-980d-8130206db583",
+      "ticket_no": "SY-20261215-D98313200A43",
+      "zone_code": "RCV",
+      "zone_id": 1,
+      "zone_name": "Receiving Area",
+      "zone_type": "RECEIVING"
+    },
+    "split": {
+      "bin_id": 1,
+      "location_path_snapshot": "RCV / RECV-01",
+      "new_ticket_id": "1e8bffd1-a757-4c25-a94d-3b72a11f015c",
+      "new_ticket_no": "SY-20261215-B40B7DE80AA5",
+      "pallet_count": 2,
+      "part_index": 2,
+      "quantity": "6.000",
+      "reason": "急单先提两托",
+      "source_balance_after": "3.000",
+      "source_ticket_id": "14f590a3-7cdf-433f-980d-8130206db583",
+      "source_ticket_no": "SY-20261215-D98313200A43",
+      "split_at": "2026-12-15T03:20:01.815629+00:00",
+      "split_by": "admin",
+      "split_id": "6fb1c14e-1bde-42ad-a932-ac347053cbfd",
+      "tag_suffixes": [
+        "1-1",
+        "1-2"
+      ]
+    }
+  },
+  "sql_source_ticket": {
+    "declared_received_on_hand": [
+      "3.000",
+      "3.000",
+      "3.000"
+    ],
+    "part_index": 1,
+    "expected_pallet_count": 1,
+    "pallet_suffixes": [
+      "1-3"
+    ]
+  },
+  "sql_new_ticket": {
+    "declared_received_on_hand": [
+      "6.000",
+      "6.000",
+      "6.000"
+    ],
+    "part_index": 2,
+    "split_from_ticket_id": "14f590a3-7cdf-433f-980d-8130206db583",
+    "assigned_bin_id": 1,
+    "status": "IN_STOCK",
+    "pallet_suffixes": [
+      "1-1",
+      "1-2"
+    ]
+  },
+  "sql_ticket_splits": [
+    {
+      "split_id": "6fb1c14e-1bde-42ad-a932-ac347053cbfd",
+      "new_ticket_id": "1e8bffd1-a757-4c25-a94d-3b72a11f015c",
+      "quantity": "6.000",
+      "pallet_count": 2,
+      "source_balance_after": "3.000",
+      "reason": "急单先提两托",
+      "split_by": "admin",
+      "warehouse_id": 1
+    }
+  ],
+  "audit_rows": 1,
+  "audit_details": {
+    "bin_id": 1,
+    "reason": "急单先提两托",
+    "quantity": "6.000",
+    "split_id": "6fb1c14e-1bde-42ad-a932-ac347053cbfd",
+    "manifest_id": "01e6fdfb-e1f3-45b0-b2a7-a853eba0e2ed",
+    "pallet_count": 2,
+    "tag_suffixes": [
+      "1-1",
+      "1-2"
+    ],
+    "new_ticket_id": "1e8bffd1-a757-4c25-a94d-3b72a11f015c",
+    "new_ticket_no": "SY-20261215-B40B7DE80AA5",
+    "source_ticket_id": "14f590a3-7cdf-433f-980d-8130206db583",
+    "source_ticket_no": "SY-20261215-D98313200A43",
+    "source_balance_after": "3.000",
+    "source_ticket_status": "IN_STOCK",
+    "location_path_snapshot": "RCV / RECV-01"
+  },
+  "conservation": {
+    "before_declared_received_on_hand": [
+      "9.000",
+      "9.000",
+      "9.000"
+    ],
+    "sum_declared": "9.000",
+    "sum_received": "9.000",
+    "sum_on_hand": "9.000"
+  }
+}
+.===== B68 #2 全选 3/3 → 400（不拆空） =====
+{
+  "request": {
+    "tag_suffixes": [
+      "1-1",
+      "1-2",
+      "1-3"
+    ],
+    "reason": "全选"
+  },
+  "status_code": 400,
+  "response": {
+    "available_tag_suffixes": [
+      "1-1",
+      "1-2",
+      "1-3"
+    ],
+    "error": "ticket_split_selection_invalid",
+    "message": "不允许把原票拆空",
+    "selected_tag_suffixes": [
+      "1-1",
+      "1-2",
+      "1-3"
+    ],
+    "ticket_id": "11301c9d-ce53-4083-9805-8510e616f380"
+  },
+  "source_unchanged": [
+    "9.000",
+    "9.000",
+    "9.000"
+  ],
+  "split_rows": 0
+}
+.===== B68 #3 QUARANTINED 票 → 409 =====
+{
+  "request": {
+    "tag_suffixes": [
+      "1-1"
+    ],
+    "reason": "隔离票不可拆"
+  },
+  "status_code": 409,
+  "response": {
+    "allowed_statuses": [
+      "IN_STOCK",
+      "PARTIAL"
+    ],
+    "error": "ticket_state_conflict",
+    "message": "当前票货状态不允许手动拆票",
+    "status": "QUARANTINED",
+    "ticket_id": "46b84188-b072-4de9-8d81-e0705dfcf90d"
+  },
+  "split_rows": 0
+}
+.===== B68 #4 拆完两票都在分配候选（SQL 候选谓词） =====
+{
+  "source_ticket_id": "ae5eb89c-7097-44e9-bcf3-33c51a4a520c",
+  "new_ticket_id": "1164e2d6-a25a-4937-a86e-f4af7a02610a",
+  "candidates": [
+    {
+      "ticket_id": "ae5eb89c-7097-44e9-bcf3-33c51a4a520c",
+      "ticket_no": "SY-20261215-CC82D88109FF",
+      "status": "IN_STOCK",
+      "on_hand_quantity": "3.000"
+    },
+    {
+      "ticket_id": "1164e2d6-a25a-4937-a86e-f4af7a02610a",
+      "ticket_no": "SY-20261215-ABD360B4E7B4",
+      "status": "IN_STOCK",
+      "on_hand_quantity": "6.000"
+    }
+  ],
+  "both_present": true
+}
+.
+4 passed in 5.79s

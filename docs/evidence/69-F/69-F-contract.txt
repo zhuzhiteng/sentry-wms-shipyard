@@ -1,0 +1,59 @@
+B69 载荷与后端契约对拍（B68 已上线接口）
+
+=== 后端路由（api/routes/shipyard/inventory.py:242-262） ===
+@shipyard_bp.post("/inbound/tickets/<uuid:ticket_id>/split")
+@require_auth
+@require_shipyard_roles(*INVENTORY_EDIT_ROLES)
+@require_admin_or_page_permission("inventory")
+@validate_body(ManualTicketSplitRequest)
+@with_db
+def split_inbound_ticket(ticket_id, validated):
+    context = get_ticket_context(g.db, str(ticket_id))
+    ok, denied = check_warehouse_access(context.warehouse_id)
+    if not ok:
+        return denied
+    payload = split_ticket_manually(
+        g.db, warehouse_id=context.warehouse_id, ticket_id=str(ticket_id),
+        tag_suffixes=validated.tag_suffixes, reason=validated.reason,
+        split_by=g.current_user["username"],
+    )
+    return jsonify(payload)
+
+=== 前端提交（admin/src/components/TicketSplitModal.jsx） ===
+api.post(
+  `/shipyard/inbound/tickets/${encodeURIComponent(ticket.ticket_id)}/split`,
+  { tag_suffixes: tagSuffixes, reason: trimmed },
+)
+- 路径与后端一致（前端 api 基础路径已含 /api）。
+- body 只有两个键：tag_suffixes、reason。
+- tag_suffixes 按票明细 pallets 的顺序取 pallet.tag_suffix，只含被勾选的托：
+    const tagSuffixes = pallets
+      .map((pallet) => pallet.tag_suffix)
+      .filter((tagSuffix) => selected.includes(tagSuffix));
+- reason 去首尾空白，本地限制 1–500 码点。
+
+=== 成功响应（api/services/shipyard/ticket_split_service.py:769-789） ===
+{
+  "split": { "split_id": ..., "source_ticket_no": ..., "new_ticket_no": ...,
+             "part_index": ..., "quantity": ..., "pallet_count": ...,
+             "tag_suffixes": [...], ... },
+  "source_ticket": <get_ticket(source)>,
+  "new_ticket": <get_ticket(new)>,
+}
+前端提示取 data.split.new_ticket_no（回退 data.new_ticket.ticket_no）：
+  已拆票：新票 {{ticketNo}}
+
+=== 错误映射（TicketSplitModal.jsx ERROR_KEY_BY_CODE + 状态兜底） ===
+400 ticket_split_selection_invalid -> shipyardInventory.split.errors.selectionInvalid
+409 ticket_state_conflict         -> shipyardInventory.split.errors.stateConflict
+404 ticket_not_found              -> shipyardInventory.split.errors.notFound
+403 role_forbidden                -> shipyardInventory.split.errors.forbidden
+无匹配 error 时按 status：403 forbidden / 409 stateConflict / 404 notFound / 其它 generic。
+后端原始 error / message 文本从不渲染（测试断言 queryByText(<原始码>) 为 null）。
+
+=== 用例对拍（shipyard-inventory.test.jsx 新增 7 条） ===
+- 路径 '/shipyard/inbound/tickets/t-1/split'
+- body { tag_suffixes: ['P-01'], reason: '拆分急件' }
+- Object.keys(body) === ['tag_suffixes', 'reason']
+- 全选（两托都勾）不发 POST；原因为空不发 POST
+- 成功提示 '已拆票：新票 TK-001-2'，详情与列表各重新请求一次

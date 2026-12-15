@@ -1,0 +1,169 @@
+# B20 后证据：验收单与清单差异检测（只读端点）
+生成时间(UTC): 2026-12-09T10:51:44Z
+
+## 1. 运行中容器已加载最终代码（重启 sentry-api 后）
+$ docker exec sentry-api python -c "<列出 acceptance 路由>"
+['POST'] /api/shipyard/inbound/acceptance-sheets
+['GET'] /api/shipyard/inbound/acceptance-sheets
+['GET'] /api/shipyard/inbound/acceptance-sheets/<uuid:sheet_id>
+['GET'] /api/shipyard/inbound/acceptance-sheets/<uuid:sheet_id>/file
+['PATCH'] /api/shipyard/inbound/acceptance-sheets/<uuid:sheet_id>
+['GET'] /api/shipyard/inbound/acceptance-sheets/<uuid:sheet_id>/differences
+
+## 2. 零迁移：db/ 无改动
+$ git status --short -- db/
+(空)
+$ git diff --stat -- db/
+(空)
+
+## 3. 实测（sentry 库，HTTP 原文；脚本 .run/20_live_check.py）
+清单经 preview 上传生成（MAT-001 10 / MAT-002 5），验收单经 B16 上传 + B18 PATCH 造数。
+
+login 200
+
+=== POST manifest preview -> 201
+{
+  "lines": [
+    {
+      "assigned_bin_id": null,
+      "binding": {
+        "message": "该船号尚未配置船号/工程号/制作图绑定",
+        "status": "NOT_CONFIGURED"
+      },
+      "declared_quantity": "10.000",
+      "delivery_note_no": null,
+      "drawing_name": "制作图A",
+      "engineering_no": "",
+      "item_name": "舾装件",
+      "item_spec": "S-100",
+      "line_id": "ad006e6c-e42c-493e-b8ba-a91434857053",
+      "manufacturer_name": "实测船厂配件有限公司",
+      "material_code": "MAT-001",
+      "po_no": null,
+      "production_drawing_no": "D-001",
+      "raw_data": {
+        "excel_row": 4,
+        "form_template": "factory_inbound_manifest",
+        "sheet_name": "外高桥",
+        "件数": 10,
+        "品名": "舾装件",
+        "图号": "D-001",
+        "图名": "制作图A",
+        "型号规格": "S-100",
+        "序号": "1",
+        "物料编码": "MAT-001",
+        "船号": "H9001"
+      },
+      "ship_no": "H9001",
+      "source_row_no": "1",
+   
+POST upload warehouse 1 -> 201
+sheet_id = 61f0b699-01b0-48ee-a34d-849040193412 manifest_id = 8022d26c-831a-4eef-bb84-a771eaf6f7b0
+
+PATCH items (一致) -> 200
+
+=== GET differences（完全一致） -> 200
+{
+  "comparisons": [],
+  "matched_manifest": {
+    "created_at": "2026-12-09T10:51:08.363988+00:00",
+    "expected_arrival_date": null,
+    "manifest_id": "8022d26c-831a-4eef-bb84-a771eaf6f7b0",
+    "manifest_no": "IN-B20-831874e8",
+    "source_file_name": "外高桥发货清单.xlsx",
+    "status": "PARSED"
+  },
+  "totals": {
+    "difference": "0.000",
+    "manifest_quantity": "15.000",
+    "mismatch_count": 0,
+    "sheet_quantity": "15.000"
+  },
+  "warnings": []
+}
+
+PATCH items (三类差异) -> 200
+
+=== GET differences（缺/多/数量不符） -> 200
+{
+  "comparisons": [
+    {
+      "difference": "-5.000",
+      "item_name": "托架",
+      "item_spec": "S-200",
+      "key": "MAT-002",
+      "manifest_quantity": "5.000",
+      "material_code": "MAT-002",
+      "sheet_quantity": "0.000",
+      "type": "MISSING_IN_SHEET"
+    },
+    {
+      "difference": "2.000",
+      "item_name": "扶梯",
+      "item_spec": "S-300",
+      "key": "MAT-003",
+      "manifest_quantity": "0.000",
+      "material_code": "MAT-003",
+      "sheet_quantity": "2.000",
+      "type": "EXTRA_IN_SHEET"
+    },
+    {
+      "difference": "-2.000",
+      "item_name": "舾装件",
+      "item_spec": "S-100",
+      "key": "MAT-001",
+      "manifest_quantity": "10.000",
+      "material_code": "MAT-001",
+      "sheet_quantity": "8.000",
+      "type": "QUANTITY_MISMATCH"
+    }
+  ],
+  "matched_manifest": {
+    "created_at": "2026-12-09T10:51:08.363988+00:00",
+    "expected_arrival_date": null,
+    "manifest_id": "8022d26c-831a-4eef-bb84-a771eaf6f7b0",
+    "manifest_no": "IN-B20-831874e8",
+    "source_file_name": "外高桥发货清单.xlsx",
+    "status": "PARSED"
+  },
+  "totals": {
+    "difference": "-5.000",
+    "manifest_quantity": "15.000",
+    "mismatch_count": 3,
+    "sheet_quantity": "10.000"
+  },
+  "warnings": []
+}
+POST upload warehouse 1 -> 201
+
+=== GET differences（未匹配清单） -> 200
+{
+  "comparisons": [],
+  "matched_manifest": null,
+  "totals": {
+    "difference": "0.000",
+    "manifest_quantity": "0.000",
+    "mismatch_count": 0,
+    "sheet_quantity": "0.000"
+  },
+  "warnings": [
+    "该验收单未匹配到入库清单"
+  ]
+}
+POST upload warehouse 2 -> 201
+
+POST create receiver -> 201
+PUT permissions -> 200
+receiver login -> 200
+
+=== GET differences（跨仓库） -> 404
+{
+  "error": "acceptance_sheet_not_found",
+  "message": "验收单不存在"
+}
+
+=== GET differences（不存在的验收单） -> 404
+{
+  "error": "acceptance_sheet_not_found",
+  "message": "验收单不存在"
+}

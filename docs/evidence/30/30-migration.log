@@ -1,0 +1,81 @@
+
+== 095 在 sentry_test 连跑两次 ==
+$ Get-Content db/migrations/095_shipyard_receipt_exceptions.sql -Raw | docker exec -i sentry-db psql -v ON_ERROR_STOP=1 -U sentry -d sentry_test -q
+NOTICE:  relation "shipyard_receipt_exceptions" already exists, skipping
+NOTICE:  relation "ix_shipyard_receipt_exception_warehouse" already exists, skipping
+NOTICE:  relation "shipyard_receipt_exception_lines" already exists, skipping
+NOTICE:  relation "uq_shipyard_receipt_exception_line_key" already exists, skipping
+NOTICE:  relation "ix_shipyard_receipt_exception_line_exception" already exists, skipping
+exit=0
+
+== 第二次（幂等） ==
+NOTICE:  relation "shipyard_receipt_exceptions" already exists, skipping
+NOTICE:  relation "ix_shipyard_receipt_exception_warehouse" already exists, skipping
+NOTICE:  relation "shipyard_receipt_exception_lines" already exists, skipping
+NOTICE:  relation "uq_shipyard_receipt_exception_line_key" already exists, skipping
+NOTICE:  relation "ix_shipyard_receipt_exception_line_exception" already exists, skipping
+exit=0
+
+== 表结构 ==
+                         Table "public.shipyard_receipt_exceptions"
+    Column    |           Type           | Collation | Nullable |          Default          
+--------------+--------------------------+-----------+----------+---------------------------
+ exception_id | uuid                     |           | not null | gen_random_uuid()
+ warehouse_id | integer                  |           | not null | 
+ manifest_id  | uuid                     |           | not null | 
+ status       | character varying(16)    |           | not null | 'OPEN'::character varying
+ resolution   | character varying(24)    |           |          | 
+ note         | character varying(500)   |           |          | 
+ created_by   | character varying(100)   |           | not null | 
+ created_at   | timestamp with time zone |           | not null | now()
+ closed_by    | character varying(100)   |           |          | 
+ closed_at    | timestamp with time zone |           |          | 
+Indexes:
+    "shipyard_receipt_exceptions_pkey" PRIMARY KEY, btree (exception_id)
+    "ix_shipyard_receipt_exception_warehouse" btree (warehouse_id, status, created_at)
+    "uq_shipyard_receipt_exception_manifest" UNIQUE CONSTRAINT, btree (manifest_id)
+Check constraints:
+    "shipyard_receipt_exception_closed" CHECK (status::text <> 'CLOSED'::text OR resolution IS NOT NULL AND closed_at IS NOT NULL)
+    "shipyard_receipt_exception_resolution" CHECK (resolution IS NULL OR (resolution::text = ANY (ARRAY['REPLENISHED'::character varying, 'ACCEPTED'::character varying, 'RETURNED'::character varying, 'ADJUSTED'::character varying]::text[])))
+    "shipyard_receipt_exception_status" CHECK (status::text = ANY (ARRAY['OPEN'::character varying, 'CLOSED'::character varying]::text[]))
+Foreign-key constraints:
+    "shipyard_receipt_exceptions_manifest_id_fkey" FOREIGN KEY (manifest_id) REFERENCES shipyard_inbound_manifests(manifest_id)
+    "shipyard_receipt_exceptions_warehouse_id_fkey" FOREIGN KEY (warehouse_id) REFERENCES warehouses(warehouse_id)
+Referenced by:
+    TABLE "shipyard_receipt_exception_lines" CONSTRAINT "shipyard_receipt_exception_lines_exception_id_fkey" FOREIGN KEY (exception_id) REFERENCES shipyard_receipt_exceptions(exception_id) ON DELETE CASCADE
+
+                    Table "public.shipyard_receipt_exception_lines"
+      Column       |          Type          | Collation | Nullable |      Default      
+-------------------+------------------------+-----------+----------+-------------------
+ line_id           | uuid                   |           | not null | gen_random_uuid()
+ exception_id      | uuid                   |           | not null | 
+ line_kind         | character varying(16)  |           | not null | 
+ delivery_note_no  | character varying(128) |           |          | 
+ material_code     | character varying(128) |           |          | 
+ item_spec         | text                   |           |          | 
+ planned_quantity  | numeric(18,3)          |           |          | 
+ accepted_quantity | numeric(18,3)          |           |          | 
+ rejected_quantity | numeric(18,3)          |           |          | 
+ rejected_reason   | character varying(500) |           |          | 
+ received_quantity | numeric(18,3)          |           |          | 
+ inbound_line_id   | uuid                   |           |          | 
+ ticket_id         | uuid                   |           |          | 
+ shortage_status   | character varying(24)  |           |          | 
+Indexes:
+    "shipyard_receipt_exception_lines_pkey" PRIMARY KEY, btree (line_id)
+    "ix_shipyard_receipt_exception_line_exception" btree (exception_id, line_kind)
+    "uq_shipyard_receipt_exception_line_key" UNIQUE, btree (exception_id, line_kind, COALESCE(delivery_note_no, ''::character varying), COALESCE(material_code, ''::character varying), COALESCE(item_spec, ''::text), COALESCE(ticket_id, '00000000-0000-0000-0000-000000000000'::uuid))
+Check constraints:
+    "shipyard_receipt_exception_line_kind" CHECK (line_kind::text = ANY (ARRAY['MATERIAL'::character varying, 'TICKET'::character varying]::text[]))
+Foreign-key constraints:
+    "shipyard_receipt_exception_lines_exception_id_fkey" FOREIGN KEY (exception_id) REFERENCES shipyard_receipt_exceptions(exception_id) ON DELETE CASCADE
+    "shipyard_receipt_exception_lines_inbound_line_id_fkey" FOREIGN KEY (inbound_line_id) REFERENCES shipyard_inbound_lines(line_id)
+    "shipyard_receipt_exception_lines_ticket_id_fkey" FOREIGN KEY (ticket_id) REFERENCES shipyard_cargo_tickets(ticket_id)
+
+== 应用到 sentry（开发库） ==
+NOTICE:  relation "shipyard_receipt_exceptions" already exists, skipping
+NOTICE:  relation "ix_shipyard_receipt_exception_warehouse" already exists, skipping
+NOTICE:  relation "shipyard_receipt_exception_lines" already exists, skipping
+NOTICE:  relation "uq_shipyard_receipt_exception_line_key" already exists, skipping
+NOTICE:  relation "ix_shipyard_receipt_exception_line_exception" already exists, skipping
+exit=0

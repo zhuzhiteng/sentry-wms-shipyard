@@ -50,6 +50,20 @@ jobs:
       - name: Run mini-program tests
         run: node --test miniprogram/tests/*.test.js
 
+      - name: Run admin (React SPA) tests
+        # B08: the admin suite had no CI step, so its i18n key-parity
+        # gate (src/test/i18n-keys.test.js) and the localized page
+        # assertions only ever ran on a developer machine. vitest runs
+        # on jsdom with fetch/API calls stubbed, so this needs no
+        # service containers. `npm ci --ignore-scripts` installs from
+        # the committed lockfile and skips lifecycle scripts; the
+        # bundler's native binary arrives as an optional dependency,
+        # so nothing in the test run depends on a postinstall hook.
+        working-directory: admin
+        run: |
+          npm ci --ignore-scripts
+          npm test
+
       - name: Validate operations Compose overlay
         run: >-
           docker compose --env-file .env.example

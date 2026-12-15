@@ -1,0 +1,35 @@
+--- receiver -> receiving-bins wh1
+GET http://127.0.0.1:5000/api/shipyard/inbound/receiving-bins?warehouse_id=1 -> 404 text/html; charset=utf-8
+<!doctype html>
+<html lang=en>
+<title>404 Not Found</title>
+<h1>Not Found</h1>
+<p>The requested URL was not found on the server. If you entered the URL manually please check your spelling and try again.</p>
+
+--- receiver -> receiving-bins wh2 (cross warehouse)
+GET http://127.0.0.1:5000/api/shipyard/inbound/receiving-bins?warehouse_id=2 -> 404 text/html; charset=utf-8
+<!doctype html>
+<html lang=en>
+<title>404 Not Found</title>
+<h1>Not Found</h1>
+<p>The requested URL was not found on the server. If you entered the URL manually please check your spelling and try again.</p>
+
+--- receiver -> receiving-bins (missing param)
+GET http://127.0.0.1:5000/api/shipyard/inbound/receiving-bins -> 404 text/html; charset=utf-8
+<!doctype html>
+<html lang=en>
+<title>404 Not Found</title>
+<h1>Not Found</h1>
+<p>The requested URL was not found on the server. If you entered the URL manually please check your spelling and try again.</p>
+
+--- receiver -> receiving-bins warehouse_id=abc
+GET http://127.0.0.1:5000/api/shipyard/inbound/receiving-bins?warehouse_id=abc -> 404 text/html; charset=utf-8
+<!doctype html>
+<html lang=en>
+<title>404 Not Found</title>
+<h1>Not Found</h1>
+<p>The requested URL was not found on the server. If you entered the URL manually please check your spelling and try again.</p>
+
+--- receiver -> inventory/bins wh1 (unchanged permission)
+GET http://127.0.0.1:5000/api/shipyard/inventory/bins?warehouse_id=1 -> 403 application/json
+{"error": "Permission denied", "page_key": "inventory"}

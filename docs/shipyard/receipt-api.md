@@ -78,6 +78,63 @@
 `status` 支持 `REPORTED`（已报工厂）和 `IN_TRANSIT`（补货在途）。只有尚未
 全部到货的票货可以登记。
 
+### 不合格数量与隔离待检
+
+依据 **D-37/D-38**：**只有验收判定不合格才隔离**；出库侧的漏装、错装、掉吊牌一律不隔离（那些货是好的）。
+
+**① 人工改差异单行的合格/不合格数量**
+
+```
+PATCH /api/shipyard/inbound/receipt-exceptions/<exception_id>/lines/<line_id>?warehouse_id=1
+{ "accepted_quantity": 7, "rejected_quantity": 3, "rejected_reason": "外观划伤 + 变形" }
+```
+
+校验 `accepted + rejected <= planned`（`planned` 为空时只校验非负与三位小数）；差异单已关闭 → 409；
+**只改单据、不动库存、不写流水**（录入与隔离是两个动作）。
+
+**② 拆出隔离票**
+
+```
+POST /api/shipyard/inbound/tickets/<ticket_id>/quarantine
+{ "quantity": 2, "reason": "外观划伤" }
+```
+
+按数量从原票拆出**新票**（`Σ` 守恒、剩余不能为 0、只能隔离 `IN_STOCK`/`PARTIAL` 的票）：
+
+- 新票 `status=QUARANTINED`、位置 = 隔离区（`zones.zone_type='QUARANTINE'` 的那个区）、
+  `quarantined_at`/`quarantine_reason` 落库；
+- **新票带 1 条托行**（`tag_suffix='1-1'`、`STORED`）——不合格品按一托登记，
+  否则回库后装车口扫不了、核销不了；
+- 响应 `{quarantine: 新票, ticket: 原票}`；
+- 隔离区未配置 → 409 `quarantine_zone_missing`（先在仓库区域配置里建一个 `QUARANTINE` 类型的区）；
+- 隔离票**不进分配候选**（候选只捞 `IN_STOCK`/`PARTIAL`），查它用
+  `GET /api/shipyard/inventory/tickets?status=QUARANTINED`（票列表/详情多返回
+  `quarantined_at`/`quarantine_reason`）。
+
+**③ 隔离处置（两个出口）**
+
+```
+POST /api/shipyard/inbound/tickets/<ticket_id>/quarantine/release
+{ "decision": "PASS", "reason": "外观复检通过", "bin_id": 1 }
+{ "decision": "REJECT", "reason": "厂家返修" }
+```
+
+| 决定 | 结果 |
+| --- | --- |
+| `PASS` | 票回 `IN_STOCK`、位置改回指定 bin（必须是正常区，传隔离区 bin → 400）、清 `quarantined_at`、保留原因；不写流水 |
+| `REJECT` | 票 → `CANCELLED`、`on_hand=0`、写一条负向 `ADJUSTMENT` 流水（退厂）；托行置 `OUTBOUND` |
+
+**④ 差异单关闭**支持 `QUARANTINED` 作为处置值（与 `REPLENISHED`/`ACCEPTED`/`RETURNED`/`ADJUSTED` 并列）。
+
+### 错件记录（D-23 / D-47）
+
+吊牌字段与票货/清单不符时，系统写一条 `shipyard_label_mismatches`（票、厂家、船号、扫描值、期望值、操作人、时间）；
+现场在**拍摄识别**阶段就被拦下，因此记录如今在**识别时**写入（带 `photo_id`/`recognition_id`，
+同一张照片只记一条），确认被拒的旧路径不再对同一照片重复记。
+到货没有“序号”——把错件记录按 `created_at` 与该票 `shipyard_receipts.received_at` 对齐即可看时间线。
+`report_service.quality_report` 的「厂家错件率」= `shipyard_label_mismatches` 计数 ÷ 到货票数，
+口径为“扫到不符的次数”（含现场剔除的）。按 D-30 不提供查询页面/接口，只查库或审计。
+
 ### 查看照片
 
 `GET /api/shipyard/photos/<photo_id>`

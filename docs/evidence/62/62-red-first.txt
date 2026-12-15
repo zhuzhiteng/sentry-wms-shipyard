@@ -1,0 +1,25 @@
+    
+        response = _upload_label(
+            client, auth_headers, ticket, original, name="rotated.jpg"
+        )
+        assert response.status_code == 201, response.get_json()
+    
+        stored = bytes(_photo_row(response.get_json()["photo"]["photo_id"])[5])
+        with _open(stored) as after:
+>           assert after.size == (2, 4)  # rotated upright: width/height swapped
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           assert (4, 2) == (2, 4)
+E             
+E             At index 0 diff: 4 != 2
+E             Use -v to get more diff
+
+tests/shipyard/test_photo_finish.py:292: AssertionError
+=========================== short test summary info ============================
+FAILED tests/shipyard/test_photo_finish.py::test_ensure_decodable_accepts_a_real_png_and_rejects_the_stub
+FAILED tests/shipyard/test_photo_finish.py::test_ensure_decodable_rejects_a_mislabelled_content_type
+FAILED tests/shipyard/test_photo_finish.py::test_a_broken_image_is_rejected_and_stores_no_photo
+FAILED tests/shipyard/test_photo_finish.py::test_a_broken_image_is_rejected_by_the_acceptance_sheet_upload
+FAILED tests/shipyard/test_photo_finish.py::test_a_broken_image_is_rejected_by_both_outbound_uploads
+FAILED tests/shipyard/test_photo_finish.py::test_an_oversized_pixel_count_is_rejected
+FAILED tests/shipyard/test_photo_finish.py::test_an_exif_rotated_photo_is_stored_upright
+7 failed, 5 passed in 7.72s

@@ -1,0 +1,144 @@
+B61 HTTP 端点原文（开发库 sentry，只做「可调用 / 参数校验 / 权限」）。
+
+证据红线（本轮踩过）：取证据不关触发器、不在共享 dev 库跑全局 purge。
+因此本文件只包含读请求与必然 4xx 的请求；purge 的行级事实（行数不变、
+字节变小、审计 1 条）与 void 的字节不变，全部由 sentry_test 夹具断言，
+见 61-datalayer.txt（夹具随测试事务回滚，不落库）。
+
+跑法：docker exec -w /app sentry-api python /tmp/b61_http_evidence.py
+
+--- 原文 ---
+login demo_shipyard_admin -> role=ADMIN warehouses=[1]
+login demo_shipyard_receiver -> role=RECEIVER warehouses=[1]
+
+### retention: dry run, read-only
+GET /api/shipyard/photos/retention
+-> 200
+{
+  "cutoff": "2026-09-15T06:47:38.726993+00:00",
+  "expired_bytes": 0,
+  "expired_count": 0,
+  "oldest_created_at": "2026-12-09T12:00:01+00:00",
+  "retention_days": 90
+}
+
+### verify: unknown photo (route is live, warehouse-scoped 404)
+GET /api/shipyard/photos/a7c5949c-e25b-428a-935b-8bf5679b2afe/verify
+-> 404
+{
+  "error": "photo_not_found",
+  "message": "照片不存在",
+  "photo_id": "a7c5949c-e25b-428a-935b-8bf5679b2afe"
+}
+
+### verify: no token
+GET /api/shipyard/photos/a7c5949c-e25b-428a-935b-8bf5679b2afe/verify
+-> 401
+{
+  "error": "Unauthorized"
+}
+
+### purge: wrong confirmation word (rejected before any write)
+POST /api/shipyard/photos/purge  body={"confirm": "purge"}
+-> 400
+{
+  "details": [
+    {
+      "loc": [
+        "confirm"
+      ],
+      "msg": "Input should be 'PURGE'",
+      "type": "literal_error"
+    }
+  ],
+  "error": "validation_error"
+}
+
+### purge: missing body field
+POST /api/shipyard/photos/purge  body={}
+-> 400
+{
+  "details": [
+    {
+      "loc": [
+        "confirm"
+      ],
+      "msg": "Field required",
+      "type": "missing"
+    }
+  ],
+  "error": "validation_error"
+}
+
+### purge: limit out of range
+POST /api/shipyard/photos/purge  body={"confirm": "PURGE", "limit": 5000}
+-> 400
+{
+  "details": [
+    {
+      "loc": [
+        "limit"
+      ],
+      "msg": "Input should be less than or equal to 1000",
+      "type": "less_than_equal"
+    }
+  ],
+  "error": "validation_error"
+}
+
+### void: unknown photo (route is live, 404 before any write)
+POST /api/shipyard/photos/a7c5949c-e25b-428a-935b-8bf5679b2afe/void  body={"reason": "误传"}
+-> 404
+{
+  "error": "photo_not_found",
+  "message": "照片不存在",
+  "photo_id": "a7c5949c-e25b-428a-935b-8bf5679b2afe"
+}
+
+### void: blank reason
+POST /api/shipyard/photos/a7c5949c-e25b-428a-935b-8bf5679b2afe/void  body={"reason": "   "}
+-> 400
+{
+  "details": [
+    {
+      "loc": [
+        "reason"
+      ],
+      "msg": "Value error, 必须填写作废原因",
+      "type": "value_error"
+    }
+  ],
+  "error": "validation_error"
+}
+
+### retention: RECEIVER is not a supervisor
+GET /api/shipyard/photos/retention
+-> 403
+{
+  "error": "role_forbidden",
+  "required_roles": [
+    "SHIPYARD_MANAGER"
+  ]
+}
+
+### purge: RECEIVER is not a supervisor
+POST /api/shipyard/photos/purge  body={"confirm": "PURGE"}
+-> 403
+{
+  "error": "role_forbidden",
+  "required_roles": [
+    "SHIPYARD_MANAGER"
+  ]
+}
+
+### void: RECEIVER is not a supervisor
+POST /api/shipyard/photos/a7c5949c-e25b-428a-935b-8bf5679b2afe/void  body={"reason": "误传"}
+-> 403
+{
+  "error": "role_forbidden",
+  "required_roles": [
+    "SHIPYARD_MANAGER"
+  ]
+}
+
+### (no write happened: every call above is a 4xx)

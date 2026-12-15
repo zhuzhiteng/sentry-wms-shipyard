@@ -1,0 +1,19 @@
+B77 change scope
+
+git status --short:
+ M admin/src/components/Sidebar.jsx
+ M admin/src/test/i18n.test.jsx
+?? admin/src/test/sidebar-permissions.test.jsx
+?? docs/evidence/77/
+
+Tracked diff stat:
+ admin/src/components/Sidebar.jsx | 26 ++++++++++++++++++++++------
+ admin/src/test/i18n.test.jsx     |  8 +++++++-
+ 2 files changed, 27 insertions(+), 7 deletions(-)
+
+Boundary: only admin/src/components/Sidebar.jsx, admin/src/test/i18n.test.jsx,
+new admin/src/test/sidebar-permissions.test.jsx, and docs/evidence/77/.
+No E2E files, playwright config, run.ps1, api/, db/, miniprogram/,
+dependency, permission template, migration or NAV data changes.
+No existing test assertion was changed; only the /auth/me test mock in
+i18n.test.jsx now returns a signed-in ADMIN.

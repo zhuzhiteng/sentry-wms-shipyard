@@ -1,0 +1,21 @@
+# B20 前基线：验收单与清单差异检测
+生成时间(UTC): 2026-12-09T10:43:50Z
+
+$ git rev-parse --short HEAD
+b68a49f
+$ git log -1 --format=%s
+docs(backlog): B-01 修正完成，差异检测在工（B18/B19/B20/B21）
+$ git show HEAD:api/routes/shipyard/acceptance.py | Select-String "differences|compare_acceptance"
+(无匹配，exit=1) —— HEAD 上不存在差异端点
+$ git show HEAD:api/services/shipyard/acceptance_sheet_service.py | Select-String "compare_acceptance_to_manifest"
+(无匹配，exit=1) —— 差异服务尚不存在
+$ git ls-tree -r --name-only HEAD db/migrations | Select-Object -Last 2
+db/migrations/091_shipyard_acceptance_sheets.sql
+db/migrations/README.md
+$ git diff --stat HEAD -- db/
+(空) —— db/ 零改动（本批零迁移）
+$ docker ps --format "{{.Names}}" | Select-String sentry
+sentry-admin
+sentry-api
+sentry-db
+sentry-redis

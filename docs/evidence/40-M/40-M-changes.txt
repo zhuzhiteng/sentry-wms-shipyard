@@ -1,0 +1,38 @@
+B40 · 改动与数字
+日期: 2026-12-11
+
+== 提交（本地 wang，未推送） ==
+5b7d525 feat(miniprogram): 收货页逐托拆票（B40）
+
+ miniprogram/pages/receive/index.js   | 152 +++++++++++++++++-
+ miniprogram/pages/receive/index.wxml |  49 +++++-
+ miniprogram/pages/receive/index.wxss |  67 ++++++++
+ miniprogram/tests/page-flows.test.js | 299 +++++++++++++++++++++++++++++++++++
+ miniprogram/tests/payload.test.js    |  55 +++++++
+ miniprogram/utils/payload.js         |  11 ++
+ miniprogram/utils/receipt.js         |  67 ++++++++
+ 7 files changed, 691 insertions(+), 9 deletions(-)
+
+== git status --porcelain（提交后） ==
+?? docs/evidence/40-M/
+
+== 文件行数（改后，含空行） ==
+   700  miniprogram/pages/receive/index.js
+   196  miniprogram/pages/receive/index.wxml
+   185  miniprogram/pages/receive/index.wxss
+    48  miniprogram/utils/payload.js
+   151  miniprogram/utils/receipt.js
+  1391  miniprogram/tests/page-flows.test.js
+   110  miniprogram/tests/payload.test.js
+
+== 越界检查（应为空：api/ db/ admin/） ==
+
+== WXML 标签配平 ==
+view: open 92, self-closed 0, close 92, balanced true
+button: open 7, self-closed 0, close 7, balanced true
+scroll-view: open 1, self-closed 0, close 1, balanced true
+block: open 1, self-closed 0, close 1, balanced true
+image: open 1, self-closed 1, close 0, balanced true
+input: open 1, self-closed 1, close 0, balanced true
+textarea: open 1, self-closed 1, close 0, balanced true
+wxml tag balance: true

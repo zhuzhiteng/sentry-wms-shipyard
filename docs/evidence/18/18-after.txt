@@ -1,0 +1,198 @@
+# B18 后证据：验收单人工修正接口（PATCH）
+生成时间(UTC): 2026-12-09T10:27:37Z
+
+## 1. 运行中容器已加载最终代码（重启 sentry-api 后）
+$ docker exec sentry-api python -c "<列出 acceptance 路由>"
+['POST'] /api/shipyard/inbound/acceptance-sheets
+['GET'] /api/shipyard/inbound/acceptance-sheets
+['GET'] /api/shipyard/inbound/acceptance-sheets/<uuid:sheet_id>
+['GET'] /api/shipyard/inbound/acceptance-sheets/<uuid:sheet_id>/file
+['PATCH'] /api/shipyard/inbound/acceptance-sheets/<uuid:sheet_id>
+
+## 2. 零迁移：db/ 无改动
+$ git status --short -- db/
+(空)
+$ git diff --stat -- db/
+(空)
+
+## 3. 实测（sentry 库，HTTP 原文；脚本 .run/18_live_check.py）
+
+login 200
+POST upload warehouse 1 -> 201
+sheet_id = 344fb10c-aa33-422f-a02e-0f5bb9e78d4b ocr_status = FAILED
+
+=== PATCH success -> 200
+{
+  "sheet": {
+    "buyer": null,
+    "content_type": "image/png",
+    "created_at": "2026-12-09T10:26:31.095853+00:00",
+    "delivered_by": null,
+    "delivery_note_no": null,
+    "file_name": "acceptance-fef767ab.png",
+    "file_sha256": "c94acc634717781eed4c1f27e1dbefccad22f8103041376fb8359dd377904864",
+    "file_size": 65,
+    "manifest_id": null,
+    "ocr_status": "FAILED",
+    "parsed": {
+      "fields": {
+        "po_no": "SWS2026-LIVE",
+        "supplier": "实测修正供应商",
+        "urgent": true
+      },
+      "items": [],
+      "warnings": []
+    },
+    "po_no": "SWS2026-LIVE",
+    "project_no": null,
+    "sheet_id": "344fb10c-aa33-422f-a02e-0f5bb9e78d4b",
+    "supplier": "实测修正供应商",
+    "uploaded_by": "demo_shipyard_admin",
+    "urgent": true,
+    "warehouse_id": 1
+  }
+}
+
+=== GET detail after PATCH -> 200
+{
+  "sheet": {
+    "buyer": null,
+    "content_type": "image/png",
+    "created_at": "2026-12-09T10:26:31.095853+00:00",
+    "delivered_by": null,
+    "delivery_note_no": null,
+    "file_name": "acceptance-fef767ab.png",
+    "file_sha256": "c94acc634717781eed4c1f27e1dbefccad22f8103041376fb8359dd377904864",
+    "file_size": 65,
+    "manifest_id": null,
+    "ocr_status": "FAILED",
+    "parsed": {
+      "fields": {
+        "po_no": "SWS2026-LIVE",
+        "supplier": "实测修正供应商",
+        "urgent": true
+      },
+      "items": [],
+      "warnings": []
+    },
+    "po_no": "SWS2026-LIVE",
+    "project_no": null,
+    "sheet_id": "344fb10c-aa33-422f-a02e-0f5bb9e78d4b",
+    "supplier": "实测修正供应商",
+    "uploaded_by": "demo_shipyard_admin",
+    "urgent": true,
+    "warehouse_id": 1
+  }
+}
+
+=== PATCH unknown key -> 422
+{
+  "details": [
+    {
+      "loc": [
+        "fields"
+      ],
+      "msg": "Value error, 未知字段：unknown_key",
+      "type": "value_error"
+    }
+  ],
+  "error": "validation_error"
+}
+
+=== PATCH empty body -> 422
+{
+  "details": [
+    {
+      "loc": [],
+      "msg": "Value error, fields 与 items 至少提供一个",
+      "type": "value_error"
+    }
+  ],
+  "error": "validation_error"
+}
+
+=== PATCH blank note -> 422
+{
+  "details": [
+    {
+      "loc": [
+        "revision_note"
+      ],
+      "msg": "Value error, revision_note 不能为空",
+      "type": "value_error"
+    }
+  ],
+  "error": "validation_error"
+}
+
+=== PATCH text/plain body -> 415
+{
+  "error": "unsupported_media_type",
+  "message": "Content-Type must be application/json"
+}
+POST upload warehouse 2 -> 201
+
+POST create receiver -> 201
+PUT permissions -> 200
+receiver login -> 200
+
+=== PATCH cross-warehouse (receiver of warehouse 1) -> 404
+{
+  "error": "acceptance_sheet_not_found",
+  "message": "验收单不存在"
+}
+
+=== PATCH same-warehouse as RECEIVER -> 200
+{
+  "sheet": {
+    "buyer": null,
+    "content_type": "image/png",
+    "created_at": "2026-12-09T10:26:31.095853+00:00",
+    "delivered_by": "收货员实测",
+    "delivery_note_no": null,
+    "file_name": "acceptance-fef767ab.png",
+    "file_sha256": "c94acc634717781eed4c1f27e1dbefccad22f8103041376fb8359dd377904864",
+    "file_size": 65,
+    "manifest_id": null,
+    "ocr_status": "FAILED",
+    "parsed": {
+      "fields": {
+        "delivered_by": "收货员实测",
+        "po_no": "SWS2026-LIVE",
+        "supplier": "实测修正供应商",
+        "urgent": true
+      },
+      "items": [],
+      "warnings": []
+    },
+    "po_no": "SWS2026-LIVE",
+    "project_no": null,
+    "sheet_id": "344fb10c-aa33-422f-a02e-0f5bb9e78d4b",
+    "supplier": "实测修正供应商",
+    "uploaded_by": "demo_shipyard_admin",
+    "urgent": true,
+    "warehouse_id": 1
+  }
+}
+
+GET file after PATCH -> 200 image/png bytes match: True
+
+## 4. 审计行原文（psql -x，action_type = SHIPYARD_ACCEPTANCE_SHEET_REVISED）
+
+-[ RECORD 1 ]+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+log_id       | 16
+action_type  | SHIPYARD_ACCEPTANCE_SHEET_REVISED
+entity_type  | shipyard_acceptance_sheet
+entity_id    | 0
+user_id      | acceptance-live-30713c1f
+warehouse_id | 1
+details      | {"note": null, "after": {"items": [], "fields": {"po_no": "SWS2026-LIVE", "urgent": true, "supplier": "实测修正供应商", "delivered_by": "收货员实测"}, "warnings": []}, "before": {"items": [], "fields": {"po_no": "SWS2026-LIVE", "urgent": true, "supplier": "实测修正供应商"}, "warnings": []}, "sheet_id": "344fb10c-aa33-422f-a02e-0f5bb9e78d4b"}
+-[ RECORD 2 ]+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+log_id       | 15
+action_type  | SHIPYARD_ACCEPTANCE_SHEET_REVISED
+entity_type  | shipyard_acceptance_sheet
+entity_id    | 0
+user_id      | demo_shipyard_admin
+warehouse_id | 1
+details      | {"note": "B18 端到端实测", "after": {"items": [], "fields": {"po_no": "SWS2026-LIVE", "urgent": true, "supplier": "实测修正供应商"}, "warnings": []}, "before": {"items": [], "fields": {}, "warnings": []}, "sheet_id": "344fb10c-aa33-422f-a02e-0f5bb9e78d4b"}
+

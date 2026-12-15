@@ -1,0 +1,89 @@
+# B19 交付后实测（批次 19-F / 验收单人工修正界面）
+
+采集时间：2026-12-09 18:36（Asia/Shanghai）｜分支 `wang`｜基线 `4713802`
+实现分支：`wang`（未推送）
+改动文件（4 个，全部 `admin/`）：
+
+```
+admin/src/pages/ShipyardAcceptance.jsx          1072 行（+373 / −2）
+admin/src/test/shipyard-acceptance.test.jsx      579 行（+266 / −1）
+admin/src/i18n/en.json                           +13 行
+admin/src/i18n/zh-CN.json                        +13 行
+```
+
+## 1. 测试（docker node:20-alpine，全量）
+
+```
+Test Files  39 passed (39)
+     Tests  288 passed (288)
+  Duration  13.83s
+退出码 0
+```
+
+原始日志：[B19-test.log](B19-test.log)（`sed` 去 ANSI 后的完整输出）
+
+对比基线：文件数 39 → 39（不变），用例 276 → **288**（+12：修正界面 12 条，其中首轮 7 条、
+评审后补 5 条）；预期 ≥281，实际 288。既有 9 条验收单用例 0 改（仅 mock 增加 `patch: vi.fn()`
+与两个辅助函数）。
+
+## 2. 构建（docker node:20-alpine）
+
+```
+dist/index.html                   0.77 kB │ gzip:   0.52 kB
+dist/assets/index-C-_3DjPE.css   29.65 kB │ gzip:   6.18 kB   → 29,654 B（与基线同哈希，未变）
+dist/assets/index-BBdAR6mU.js   990.29 kB │ gzip: 253.94 kB   → 990,291 B
+✓ built in 756ms
+退出码 0
+```
+
+原始日志：[B19-build.log](B19-build.log)
+
+对比基线：JS 984,342 → **990,291 B**（+5,949 B，+0.60%）；CSS 29,654 B **不变**
+（本批未改 `App.css`，源文件仍 33,019 B）；gzip 252.47 → 253.94 kB。
+
+## 3. 语言包
+
+```
+en 2153 leaf / zh-CN 2153 leaf；集合差集 0
+```
+
+对比基线：2,142 → **2,153**（+11，`shipyardAcceptance.edit.*`：action / save / saving /
+cancel / revisionNote / revisionNotePlaceholder / noteCounter / noteTooLong / noChanges /
+success / invalid）。字段与明细标签复用既有 `fields.*` / `itemColumns.*`；404/403 复用
+`errors.notFound` / `errors.forbidden`；未新增其它前缀键。
+
+## 4. 英文残留与静态检查
+
+```
+git grep -nE '>[A-Z][A-Za-z ]{6,}<' -- admin/src/pages/ShipyardAcceptance.jsx
+→ 0 匹配（exit 1）
+git grep -P '[\x{4e00}-\x{9fff}]' -- admin/src/pages/ShipyardAcceptance.jsx
+→ 0 命中（含注释在内整页无中文字面量，文案全部走 t()）
+npx eslint src/pages/ShipyardAcceptance.jsx src/test/shipyard-acceptance.test.jsx
+→ 0 error
+```
+
+## 5. 工作树与越界检查
+
+```
+git status --porcelain -- admin docs/evidence/19-F
+ M admin/src/i18n/en.json
+ M admin/src/i18n/zh-CN.json
+ M admin/src/pages/ShipyardAcceptance.jsx
+ M admin/src/test/shipyard-acceptance.test.jsx
+?? docs/evidence/19-F/
+```
+
+`admin/` 侧仅上述 4 个文件；`api/`、`db/`、`miniprogram/`、依赖、`App.css` 均无本批改动
+（工作树中 `api/*` 与 `docs/evidence/18/` 属后端 18 号会话在途，未触碰）。
+
+## 6. 功能实测点（测试覆盖，均为中文默认语）
+
+- 写权限（`ADMIN`/`SHIPYARD_MANAGER`）详情显示「修正」，只读角色不显示；
+- 改一个单值字段 → PATCH body 只含该键，成功后详情更新并退出编辑态；
+- 改一个明细数量 → body 含完整 `items`（每行 10 键，数量为 number/空为 null）；
+- 未修改点保存 → 不发请求、弹窗内提示「没有修改。」；
+- 修正说明随包发送；501 码点（`Array.from` 计数）→ 不发请求并提示「修正说明不能超过 500 个字符。」；
+- 422 / 404 / 403 → 各自中文，保持编辑态并保留输入，不回显后端 `message`；
+- 保存请求在途时关闭并对同一张单重新打开 → 迟到响应被会话序号拦住，不覆盖新会话；
+- 取消编辑 → 不发请求且恢复原详情。

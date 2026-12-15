@@ -1,0 +1,53 @@
+B45 与 B44 契约逐字段对拍（前端只读契约，未改后端）
+
+后端契约来源（HEAD 55c8b94，B44 已合并）
+1) 票货列表/详情字段
+   api/services/shipyard/inventory_query_service.py:55   SELECT ... z.zone_type
+   api/services/shipyard/inventory_query_service.py:59   t.temporary_since
+   api/services/shipyard/inventory_query_service.py:60   t.temporary_reason
+   api/services/shipyard/inventory_query_service.py:244  "zone_type": row.zone_type
+   api/services/shipyard/inventory_query_service.py:248  "temporary_since": _iso(row.temporary_since)
+   api/services/shipyard/inventory_query_service.py:249  "temporary_reason": row.temporary_reason
+   → 未标记时 two fields 为 null（_iso(None) → None）。前端判定一律用 truthy（Boolean(ticket?.temporary_since) / row.temporary_since && ...），
+     不区分 null 与 undefined，也不把空字符串当成标记。
+
+2) 列表筛选 GET /shipyard/inventory/tickets?...&temporary=true|false
+   api/routes/shipyard/inventory.py:60   _temporary_flag()
+   api/routes/shipyard/inventory.py:67   取 request.args["temporary"]，空 → None（不筛）
+   api/routes/shipyard/inventory.py:114  列表路由接上
+   api/services/shipyard/inventory_query_service.py:213-216  True → IS NOT NULL / False → IS NULL
+   → 前端实现：ShipyardInventory.jsx:284 `if (temporaryOnly) params.set('temporary', 'true')`；
+     关掉时整条参数不出现（不是 `temporary=`、也不是 `temporary=false`）。断言：
+     `「只看临时存放」勾选时列表请求带 temporary=true，取消后不带该参数`（第二次点击后 `not.toContain('temporary')`）。
+
+3) 改派 body 可选 temporary（三态：缺省=保持 / true=标记 / false=清除）
+   api/schemas/shipyard.py:475-482   TicketMoveRequest.temporary: bool | None = None
+   api/services/shipyard/ticket_move_service.py:202  move_ticket(..., temporary=None)
+   api/services/shipyard/ticket_move_service.py:206-207  None 不动标记
+   api/services/shipyard/ticket_move_service.py:257-266  True 置 NOW()/reason，False 置 NULL/NULL，且 true 用同一条 reason 当临时原因
+   → 前端实现：
+     TicketMoveModal.jsx:62-63  initiallyTemporary = Boolean(ticket?.temporary_since)，勾选态初值跟随它
+     TicketMoveModal.jsx:147    `if (temporaryChecked !== initiallyTemporary) body.temporary = temporaryChecked;`
+     即：没动过 → body 不含 temporary；勾上 → true；把已有标记取消 → false。
+     批量：TicketBatchMoveModal.jsx:249-250 只在勾选时对每票发 `temporary: true`，不勾时完全不发（不发 false）。
+     「true 时原因复用改派原因」在后端成立，所以前端不新增原因输入框，沿用既有的必填「改派原因」；
+     勾选时原因必填因此由既有校验兜住（空原因先被本地拦下，不发请求）。
+
+4) 库位条目 zone_type / mapped_ship_nos（/inventory/bins 与 /inbound/receiving-bins）
+   api/services/shipyard/ticket_move_service.py:35   z.zone_type
+   api/services/shipyard/ticket_move_service.py:49   mapped_ship_nos 子查询（ACTIVE + 有效期覆盖当下，DISTINCT ORDER BY）
+   api/services/shipyard/ticket_move_service.py:79   "zone_type": row.zone_type
+   api/services/shipyard/ticket_move_service.py:82   "mapped_ship_nos": list(row.mapped_ship_nos or [])
+   → 前端实现：
+     分组标签：两个弹窗 buildGroups() 里 `bin.zone_type === 'STAGING'` → `${zone_code} - 暂存区`（TicketMoveModal.jsx:36-37 /
+       TicketBatchMoveModal.jsx:62-63）；其他区域仍是 `${zone_code} - ${zone_name}`。
+     选项文本仍是 location_path（25-F 口径，未改）。
+     软提示：TicketMoveModal.jsx:110-113 / TicketBatchMoveModal.jsx:179-185
+       mappedShipNos 为空数组或字段缺失 → 永不提示（“没有定置”）；非空且不含本票 ship_no → 提示。
+     前端不再过滤失效/过期定置（44 已保证只返回 ACTIVE 且有效期覆盖当下）。
+
+5) 后端错误码：本批未新增任何错误码，也没有把 temporary 相关文案绑到错误码上；
+   既有的 ticket_move_not_allowed / ticket_move_noop / bin_inactive 等映射未改（ERROR_KEY_BY_CODE 原样）。
+
+结论：前端用到的 5 组字段/参数（temporary_since、temporary_reason、temporary 筛选参数、body.temporary 三态、
+zone_type、mapped_ship_nos）与 B44 实现逐条一致；无契约缺口，无需后端配合。

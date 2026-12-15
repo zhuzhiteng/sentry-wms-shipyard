@@ -1,0 +1,42 @@
+B39 验收复核（计划会话独立复跑，2026-12-11）
+============================================
+
+一、范围
+git diff 1465d3b..93190f3：11 个文件，全部在 api/ 与 db/（含 097 迁移、schema.sql、
+ticket_split_service、manifest/receipt/report 三个既有服务与两个测试文件）；
+无 admin/、无 miniprogram/、无新依赖。
+
+二、门禁
+后端全量：3241 passed, 59 skipped, 11 warnings in 421.38 s（基线 3227/59，+14，与报告一致）。
+
+三、迁移 097（sentry_test 连跑两次）
+run1 exit=0（NOTICE: ix_shipyard_ticket_split_warehouse already exists）
+run2 exit=0
+结构核验：
+- 旧约束 `uq_shipyard_cargo_ticket_line` 已不存在；新约束 `uq_shipyard_cargo_ticket_line_part` 存在；
+- `shipyard_cargo_tickets` 已有 `part_index`、`split_from_ticket_id`；
+- `sentry` 库 `shipyard_ticket_splits` 有 4 行（开发期 live 数据，未清理，见第五节）。
+
+四、Live 复核（重启 API 加载新代码后）
+[OK] GET /shipyard/reports/undelivered?warehouse_id=1 → 200
+     items 3 条、totals {pending_ticket_count 9, pending_quantity 69.000, overdue_ticket_count 0}；
+     items 现在是**每清单行一条**（如 IN-B09-EVID-8542d7：declared 12.000 / received 5.000），
+     与报告偏差 6 一致，未出现重复行。
+[OK] GET /shipyard/inbound/manifests → 200（既有响应形状未变）。
+
+五、偏差确认（报告第五节，逐条接受）
+1. 每组实收=该组计划份额（拆票语义为整托已到）——合理，总量守恒。
+2. 拆空拒绝多一个 `reason=RECEIVED` 分支——既有 CHECK 与幂等要求所致，接受。
+3. `expected_pallet_count` 随拆分调整——必须改，否则出库候选会被永久挡住，接受。
+4. 拆出票无独立 `shipyard_receipts` 记录：已知后果是质量报表及时率与
+   `received_ticket_count_today` 不计拆出票。**接受为已知限制**，若要"每票一条收货记录"需另开账务改造。
+5. 新票状态按自身数量判定（IN_STOCK）+ shortage NONE——更符合实际，接受。
+6. 未到货报表改按清单行聚合——实跑确认（第四节）。
+7. 响应只增字段（splits[]、part_index、split_from_ticket_id），既有键未改。
+8. 份额基数用清单行计划量/托数，余数给最大序号；托数在清单未声明时靠已到托盘推断——
+   总量守恒，属已知限制（建议后续清单解析落 expected_pallet_count）。
+9. 错误码 400 / 422 与任务书的差异——同族一致，接受。
+
+六、结论
+数字与报告逐项一致；功能可用，无返工项。遗留三项已记录：
+（a）拆出票无独立收货记录；（b）托数推断依赖清单预计托数；（c）dev 库留 4 条拆分演示数据。

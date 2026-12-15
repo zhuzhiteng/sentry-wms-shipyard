@@ -1,0 +1,107 @@
+# B21 交付后实测（批次 21-F / 验收单与清单差异视图）
+
+采集时间：2026-12-09 19:00（Asia/Shanghai）｜分支 `wang`｜基线 `b68a49f`
+改动文件（4 个，全部 `admin/`）：
+
+```
+admin/src/pages/ShipyardAcceptance.jsx          1301 行（+237 / −4）
+admin/src/test/shipyard-acceptance.test.jsx      851 行（+274 / −1，仅 mockApi 签名行）
+admin/src/i18n/en.json                           +25 行
+admin/src/i18n/zh-CN.json                        +25 行
+```
+
+## 1. 测试（docker node:20-alpine，全量）
+
+```
+Test Files  39 passed (39)
+     Tests  296 passed (296)
+  Duration  25.97s
+退出码 0
+```
+
+原始日志：[B21-test.log](B21-test.log)（`sed` 去 ANSI 后完整输出）
+
+对比基线：文件 39 → 39（不变），用例 288 → **296**（+8）；本文件 21 → 29 条，既有 21 条断言 0 改
+（测试改动仅 `mockApi` 参数扩展 + 新增 fixtures/用例）。预期 ≥293，实际 296。
+
+首跑出现过一次既有 flake（`tokens-scope-checkboxes.test.jsx`，与 B10/B12/B14/B17 同一问题），
+未改代码复跑即绿，见 [B21-flake.txt](B21-flake.txt)。
+
+## 2. 构建（docker node:20-alpine）
+
+```
+dist/index.html                   0.77 kB │ gzip:   0.52 kB
+dist/assets/index-C-_3DjPE.css   29.65 kB │ gzip:   6.18 kB   → 29,654 B（与基线同哈希，未变）
+dist/assets/index-CRf5jQTo.js   995.76 kB │ gzip: 254.87 kB   → 995,763 B
+✓ built in 802ms
+退出码 0
+```
+
+原始日志：[B21-build.log](B21-build.log)
+
+对比基线：JS 990,291 → **995,763 B**（+5,472 B，+0.55%）；CSS **不变**（`App.css` 未改，
+复用既有 `.tag-*` / `.data-table` / `.detail-grid`）；gzip 253.94 → 254.87 kB。
+
+## 3. 语言包
+
+```
+en 2170 leaf / zh-CN 2170 leaf；集合差集 0
+```
+
+对比基线：2,153 → **2,170**（+17，`shipyardAcceptance.diff.*`：action / loading / title /
+unmatched / warnings / empty + totals×4 + columns×4 + types×3）。物料编码/品名/规格列头复用
+`itemColumns.*`、清单号标题复用 `detail.matchedManifest`。
+
+## 4. 英文残留与静态检查
+
+```
+git grep -nE '>[A-Z][A-Za-z ]{6,}<' -- admin/src/pages/ShipyardAcceptance.jsx
+→ 0 匹配（exit 1）
+npx eslint src/pages/ShipyardAcceptance.jsx src/test/shipyard-acceptance.test.jsx
+→ 0 error
+```
+
+## 5. 工作树与越界检查
+
+```
+git status --porcelain -- admin docs/evidence/21-F
+ M admin/src/i18n/en.json
+ M admin/src/i18n/zh-CN.json
+ M admin/src/pages/ShipyardAcceptance.jsx
+ M admin/src/test/shipyard-acceptance.test.jsx
+?? docs/evidence/21-F/
+```
+
+`admin/` 侧仅上述 4 个文件；`api/`、`db/`、`miniprogram/`、依赖、`App.css` 无本批改动
+（评审期间 `api/*` 属后端 20 号会话在途，未触碰）。
+
+## 6. 与落地 B20 的契约对拍（后端 `ef3a3c8`）
+
+```
+GET /api/shipyard/inbound/acceptance-sheets/<uuid:sheet_id>/differences
+  api/routes/shipyard/acceptance.py:250
+返回 api/services/shipyard/acceptance_sheet_service.py:629-639：
+  matched_manifest → _manifest_payload（含 manifest_id/manifest_no/status/…，:105-126）
+  comparisons[]    → key / material_code / item_name / item_spec /
+                     manifest_quantity / sheet_quantity / difference / type（:604-615）
+  totals           → manifest_quantity / sheet_quantity / difference / mismatch_count（:632-637）
+  warnings[]       → 用合格数量兜底时为 QUALIFIED_FALLBACK_WARNING，未匹配清单时为 UNMATCHED_MANIFEST_WARNING
+数量口径 _quantity_text = str(Decimal.quantize(3 位, ROUND_HALF_UP))（:467-468）→ 3 位小数字符串
+type 取值与排序 _COMPARISON_TYPE_ORDER = MISSING_IN_SHEET / EXTRA_IN_SHEET / QUANTITY_MISMATCH（:451-453）
+```
+
+前端：URL 与 `encodeURIComponent` 一致；数量字符串走 `displayValue` 原样渲染（无 `parseFloat`/
+本地化）；三类 type 映射 `.tag-danger/.tag-warning/.tag-info`，未知 type 落 `.tag-gray` 显示原值；
+`matched_manifest` 为 null → 「未匹配清单」空态 + warnings；与后端逐项一致。
+
+## 7. 功能实测点（测试覆盖，中文默认语）
+
+- 点「对比清单」→ `GET …/<sheet_id>/differences`（`encodeURIComponent` 覆盖 `s/1` → `s%2F1`）；
+- totals 四项（清单数量 / 验收数量 / 差额 / 差异行数）与三类差异行、三条中文徽标；
+- 数量 `'1000.000'` 原样显示，`'1,000.000'` 不出现（防本地化/格式化回归）；
+- `matched_manifest` 为 null → 「未匹配清单」+ warnings 原文 + 「无差异」空态，且不渲染清单号；
+- totals 全 0 时仍显示 `0.000`/`0`，不被 `displayValue` 变成 `—`；
+- 差异请求失败（500）→ 中文通用错误、详情与修正仍可用、不回显后端 `message`；
+- 修正保存成功且差异已打开 → 第二次 GET 差异（URL 相同）；未打开时不请求；
+- 关闭后重开同一张单并再次请求，迟到的旧响应不覆盖新会话数据、不改写加载态
+  （变异验证：注释 `openDetail`/`closeDetail` 的 generation 自增后该用例失败）。

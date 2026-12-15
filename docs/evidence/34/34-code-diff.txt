@@ -1,0 +1,305 @@
+diff --git a/api/constants.py b/api/constants.py
+index d4f88e5..d63febc 100644
+--- a/api/constants.py
++++ b/api/constants.py
+@@ -449,6 +449,8 @@ ACTION_SHIPYARD_COUNT_CANCELLED = "SHIPYARD_COUNT_CANCELLED"
+ ACTION_SHIPYARD_RECEIPT_EXCEPTION_CREATED = "SHIPYARD_RECEIPT_EXCEPTION_CREATED"
+ ACTION_SHIPYARD_RECEIPT_EXCEPTION_UPDATED = "SHIPYARD_RECEIPT_EXCEPTION_UPDATED"
+ ACTION_SHIPYARD_RECEIPT_EXCEPTION_CLOSED = "SHIPYARD_RECEIPT_EXCEPTION_CLOSED"
++# D-23: one audit row per rejected receipt whose label fields did not match.
++ACTION_SHIPYARD_LABEL_MISMATCHED = "SHIPYARD_LABEL_MISMATCHED"
+ 
+ # mig 061: source of truth for the per-page web-admin
+ # permission grid. Keys MATCH the React admin URL slugs so the sidebar
+diff --git a/api/routes/shipyard/__init__.py b/api/routes/shipyard/__init__.py
+index 608e6f7..51a73c3 100644
+--- a/api/routes/shipyard/__init__.py
++++ b/api/routes/shipyard/__init__.py
+@@ -83,4 +83,5 @@ from routes.shipyard import (  # noqa: F401
+     outbound_reversal,
+     receipt_exceptions,
+     receipts,
++    reports,
+ )
+diff --git a/api/routes/shipyard/receipts.py b/api/routes/shipyard/receipts.py
+index 8a47f07..9890284 100644
+--- a/api/routes/shipyard/receipts.py
++++ b/api/routes/shipyard/receipts.py
+@@ -16,6 +16,10 @@ from schemas.shipyard import (
+     ReceiveTicketRequest,
+     ShortageReportRequest,
+ )
++from services.shipyard.errors import PalletValidationError
++from services.shipyard.label_mismatch_service import (
++    try_record_label_mismatch,
++)
+ from services.shipyard.receipt_exception_service import (
+     try_record_ticket_receipt_exception,
+ )
+@@ -93,12 +97,22 @@ def receive_inbound_ticket(ticket_id, validated):
+     _context, ok, denied = _check_ticket_access(ticket_id)
+     if not ok:
+         return denied
+-    payload = confirm_ticket_receipt(
+-        g.db,
+-        ticket_id=str(ticket_id),
+-        validated=validated,
+-        received_by=g.current_user["username"],
+-    )
++    try:
++        payload = confirm_ticket_receipt(
++            g.db,
++            ticket_id=str(ticket_id),
++            validated=validated,
++            received_by=g.current_user["username"],
++        )
++    except PalletValidationError as exc:
++        # D-23: a rejected receipt is still rejected exactly as before; the
++        # mismatch record is written afterwards, in its own session (the
++        # rollback releases the ticket row lock the insert needs).
++        mismatch = getattr(exc, "label_mismatch", None)
++        if mismatch is not None:
++            g.db.rollback()
++            try_record_label_mismatch(mismatch)
++        raise
+     # D-19: the first confirmed receipt opens/backfills the manifest exception.
+     try_record_ticket_receipt_exception(
+         g.db,
+diff --git a/api/services/shipyard/receipt_exception_service.py b/api/services/shipyard/receipt_exception_service.py
+index 0f7a379..7b89f4c 100644
+--- a/api/services/shipyard/receipt_exception_service.py
++++ b/api/services/shipyard/receipt_exception_service.py
+@@ -466,13 +466,15 @@ def _upsert_line(
+                     (exception_id, line_kind, delivery_note_no, material_code,
+                      item_spec, planned_quantity, accepted_quantity,
+                      rejected_quantity, rejected_reason, received_quantity,
+-                     inbound_line_id, ticket_id, shortage_status)
++                     inbound_line_id, ticket_id, shortage_status,
++                     manufacturer_name, ship_no)
+                 VALUES
+                     (:exception_id, :line_kind, :delivery_note_no,
+                      :material_code, :item_spec, :planned_quantity,
+                      :accepted_quantity, :rejected_quantity, :rejected_reason,
+                      :received_quantity, CAST(:inbound_line_id AS uuid),
+-                     CAST(:ticket_id AS uuid), :shortage_status)
++                     CAST(:ticket_id AS uuid), :shortage_status,
++                     :manufacturer_name, :ship_no)
+                 RETURNING line_id
+                 """
+             ),
+@@ -538,6 +540,35 @@ def _manifest_plan(db, manifest_id: str) -> dict[str, Decimal]:
+     return plan
+ 
+ 
++def _manifest_manufacturers(db, manifest_id: str) -> dict[str, str | None]:
++    """Unique manufacturer per material code inside one manifest (B34 / D-22).
++
++    A material code can legitimately appear under more than one manufacturer in
++    the same manifest; those stay unattributed (``None``) rather than guessing.
++    """
++    rows = db.execute(
++        text(
++            """
++            SELECT material_code, manufacturer_name
++              FROM shipyard_inbound_lines
++             WHERE manifest_id = :manifest_id
++               AND material_code IS NOT NULL
++            """
++        ),
++        {"manifest_id": manifest_id},
++    ).fetchall()
++    seen: dict[str, set[str]] = {}
++    for row in rows:
++        code = _text(row.material_code)
++        if code is None:
++            continue
++        seen.setdefault(code, set()).add(_text(row.manufacturer_name) or "")
++    return {
++        code: (next(iter(names)) or None) if len(names) == 1 else None
++        for code, names in seen.items()
++    }
++
++
+ def _manifest_state(db, manifest_id: str):
+     return db.execute(
+         text(
+@@ -580,6 +611,7 @@ def _material_line_values(
+     *,
+     plan: dict[str, Decimal],
+     delivery_note_no: str | None,
++    manufacturers: dict[str, str | None],
+ ) -> dict[str, Any]:
+     # D-19 keeps the quality verdict on the material row: accepted is the
+     # qualified quantity, falling back to the supplied quantity when the sheet
+@@ -587,9 +619,10 @@ def _material_line_values(
+     accepted = item.get("qualified_quantity")
+     if accepted is None:
+         accepted = item.get("supplied_quantity")
++    material_code = _text(item.get("material_code"))
+     return {
+         "delivery_note_no": delivery_note_no,
+-        "material_code": _text(item.get("material_code")),
++        "material_code": material_code,
+         "item_spec": _text(item.get("item_spec")),
+         "planned_quantity": plan.get(
+             _material_key(
+@@ -605,6 +638,12 @@ def _material_line_values(
+         "inbound_line_id": None,
+         "ticket_id": None,
+         "shortage_status": None,
++        # B34: a material row only carries the manufacturer when the manifest
++        # has exactly one for that material code; it has no single ship.
++        "manufacturer_name": (
++            manufacturers.get(material_code) if material_code else None
++        ),
++        "ship_no": None,
+     }
+ 
+ 
+@@ -680,6 +719,7 @@ def record_acceptance_exception(db, *, sheet_id: str, actor: str) -> dict[str, A
+         return None
+ 
+     plan = _manifest_plan(db, manifest_id)
++    manufacturers = _manifest_manufacturers(db, manifest_id)
+     existing = _existing_lines(db, target["exception_id"])
+     changed = 0
+     for item in parsed.get("items") or []:
+@@ -689,6 +729,7 @@ def record_acceptance_exception(db, *, sheet_id: str, actor: str) -> dict[str, A
+             item,
+             plan=plan,
+             delivery_note_no=delivery_note_no,
++            manufacturers=manufacturers,
+         )
+         key = _line_key(
+             LINE_KIND_MATERIAL,
+@@ -730,7 +771,7 @@ def record_ticket_receipt_exception(
+             """
+             SELECT t.ticket_id, t.received_quantity, t.shortage_status,
+                    l.line_id, l.delivery_note_no, l.material_code, l.item_spec,
+-                   l.declared_quantity,
++                   l.declared_quantity, l.ship_no, l.manufacturer_name,
+                    m.manifest_id, m.manifest_no, m.warehouse_id,
+                    m.status AS manifest_status
+               FROM shipyard_cargo_tickets t
+@@ -771,6 +812,10 @@ def record_ticket_receipt_exception(
+         "inbound_line_id": str(row.line_id),
+         "ticket_id": str(row.ticket_id),
+         "shortage_status": row.shortage_status,
++        # B34: the ticket row inherits its ship and manufacturer from the
++        # manifest line it was split from.
++        "manufacturer_name": _text(row.manufacturer_name),
++        "ship_no": _text(row.ship_no),
+     }
+     key = _line_key(
+         LINE_KIND_TICKET,
+diff --git a/api/services/shipyard/receipt_service.py b/api/services/shipyard/receipt_service.py
+index 42736f3..c55dde1 100644
+--- a/api/services/shipyard/receipt_service.py
++++ b/api/services/shipyard/receipt_service.py
+@@ -279,6 +279,39 @@ def _scan_field_mismatches(
+     return mismatches
+ 
+ 
++def _label_mismatch_payload(context, scan, details, actor: str) -> dict[str, Any]:
++    """Shape the D-23 record for the "吊牌字段与票货不一致" rejection.
++
++    It rides on the exception object (``exc.label_mismatch``) instead of the
++    response body, so the rejection the operator sees stays byte-identical.
++    """
++    mismatches = details.get("mismatches") or []
++    scanned: dict[str, Any] = {}
++    expected: dict[str, Any] = {}
++    fields: list[str] = []
++    for item in mismatches:
++        field = item.get("field")
++        if not field:
++            continue
++        fields.append(field)
++        scanned[field] = item.get("actual")
++        expected[field] = item.get("expected")
++    return {
++        "warehouse_id": int(context.warehouse_id),
++        "ticket_id": str(context.ticket_id),
++        "manifest_id": str(context.manifest_id),
++        "ship_no": getattr(scan, "ship_no", None) or context.ship_no,
++        "manufacturer_name": (
++            getattr(scan, "manufacturer_name", None)
++            or context.expected_manufacturer_name
++        ),
++        "scanned_fields": scanned,
++        "expected_fields": expected,
++        "fields": fields,
++        "actor": actor,
++    }
++
++
+ def _validate_scan_fields(
+     context,
+     scan,
+@@ -1153,7 +1186,14 @@ def confirm_ticket_receipt(
+                 },
+             )
+         effective_scan = recognition_scan_view(recognition, suffix=suffix)
+-        _validate_scan_fields(context, effective_scan)
++        try:
++            _validate_scan_fields(context, effective_scan)
++        except PalletValidationError as exc:
++            # D-23: remember the rejection, still reject with the same error.
++            exc.label_mismatch = _label_mismatch_payload(
++                context, effective_scan, exc.details, received_by
++            )
++            raise
+         required_mismatches: list[dict[str, Any]] = []
+         append_required_field_mismatches(
+             required_mismatches,
+diff --git a/api/tests/conftest.py b/api/tests/conftest.py
+index 5918ca4..260d09c 100644
+--- a/api/tests/conftest.py
++++ b/api/tests/conftest.py
+@@ -119,6 +119,7 @@ ALL_TABLES = [
+     "shipyard_outbound_manifests",
+     "shipyard_stock_ledger",
+     "shipyard_receipt_pallets",
++    "shipyard_label_mismatches",
+     "shipyard_receipts",
+     "shipyard_pallet_units",
+     "shipyard_ticket_moves",
+diff --git a/db/schema.sql b/db/schema.sql
+index 8638a95..3ca02c9 100644
+--- a/db/schema.sql
++++ b/db/schema.sql
+@@ -3242,4 +3242,31 @@ CREATE UNIQUE INDEX IF NOT EXISTS uq_shipyard_receipt_exception_line_key
+     );
+ 
+ CREATE INDEX IF NOT EXISTS ix_shipyard_receipt_exception_line_exception
+-    ON shipyard_receipt_exception_lines (exception_id, line_kind);
+\ No newline at end of file
++    ON shipyard_receipt_exception_lines (exception_id, line_kind);
++
++-- mig 096: label mismatches (错件记录, D-23) and exception-line attribution
++-- (厂家 / 船号, D-22).
++ALTER TABLE shipyard_receipt_exception_lines
++    ADD COLUMN IF NOT EXISTS manufacturer_name VARCHAR(200),
++    ADD COLUMN IF NOT EXISTS ship_no VARCHAR(64);
++
++CREATE TABLE IF NOT EXISTS shipyard_label_mismatches (
++    mismatch_id       UUID PRIMARY KEY DEFAULT gen_random_uuid(),
++    warehouse_id      INT NOT NULL REFERENCES warehouses(warehouse_id),
++    ticket_id         UUID NOT NULL
++                          REFERENCES shipyard_cargo_tickets(ticket_id),
++    manifest_id       UUID NOT NULL
++                          REFERENCES shipyard_inbound_manifests(manifest_id),
++    ship_no           VARCHAR(64),
++    manufacturer_name VARCHAR(200),
++    scanned_fields    JSONB NOT NULL DEFAULT '{}'::jsonb,
++    expected_fields   JSONB NOT NULL DEFAULT '{}'::jsonb,
++    actor             VARCHAR(100) NOT NULL,
++    created_at        TIMESTAMPTZ NOT NULL DEFAULT NOW()
++);
++
++CREATE INDEX IF NOT EXISTS ix_shipyard_label_mismatch_warehouse
++    ON shipyard_label_mismatches (warehouse_id, created_at);
++
++CREATE INDEX IF NOT EXISTS ix_shipyard_label_mismatch_manufacturer
++    ON shipyard_label_mismatches (manufacturer_name, created_at);
+\ No newline at end of file

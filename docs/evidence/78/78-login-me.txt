@@ -1,0 +1,16 @@
+B78 live login response vs /auth/me (manager account)
+
+Collected: 2026-12-15 (Asia/Shanghai)
+Target: http://127.0.0.1:8090 (sentry-admin B78 container, proxying /api to sentry-api)
+Probe: admin/.run/b75-login-probe.mjs (no product code, credentials not printed)
+
+login_status=200
+login_user_keys=allowed_functions,full_name,is_active,must_change_password,role,user_id,username,warehouse_id,warehouse_ids
+login_user_allowed_pages=undefined
+me_status=200
+me_keys=allowed_functions,allowed_overrides,allowed_pages,full_name,must_change_password,require_packing,role,user_id,username,warehouse_id
+me_allowed_pages=["dashboard","inventory","inbound","shipyard-outbound","shipyard-settings","audit-log"]
+
+Result: /auth/login still returns the User.to_dict() shape without allowed_pages;
+same-session /auth/me has the complete allowed_pages list. B78 keeps the
+backend contract unchanged and hydrates the frontend user from /auth/me after login.

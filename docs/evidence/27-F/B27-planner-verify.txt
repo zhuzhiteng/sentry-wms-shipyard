@@ -1,0 +1,28 @@
+B27 验收复核（计划会话独立复跑，2026-12-10）
+============================================
+
+一、范围
+git diff --name-only c9e5503..HEAD → 仅 admin/（2 个新组件 + 页面 + 两个语言包 + 测试）与 docs/evidence/27-F/；
+无 api/、无 db/、无 miniprogram/、无新依赖、未改 App.css。
+
+二、管理端门禁
+Test Files 39 passed (39) / Tests 338 passed (338)，exit 0，46.10 s（基线 39/324，本批 +14，与报告一致）。
+
+三、构建
+dist/assets/index-D1MPOmTX.js = 1,027,755 B（基线 1,014,120 B，+13,635 B / +1.34%）；
+dist/assets/index-C-_3DjPE.css = 29,654 B（与基线同 hash，未变）；build exit 0。
+
+四、i18n
+zh=2286 / en=2286，集合差 0；shipyardOutbound.reverse.* = 55（中英各 55）。
+新增组件 OutboundReverseModal.jsx / OutboundReversalResolveModal.jsx 中文残留 0；
+本批页面新增行中文残留 0。
+
+五、契约对拍（对已落地 B26）
+- 撤销 body 仅 {reason}（不带 warehouse_id），错误码 409 outbound_reversal_exists /
+  outbound_task_not_outbound、404、403 均有本地文案，不渲染后端 message；
+- 处置 restock/return 路径一致，备注 trim 后为空时发 {}；
+- 列表只传 warehouse_id/limit/offset，limit 50 起、每次 +50、封顶 200；
+- pending_days 为 null 显示「—」，ACTIVE 且 >7 用 tag-danger 标红。
+
+六、结论
+与报告数字逐项一致，无返工项。

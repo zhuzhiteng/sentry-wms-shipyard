@@ -1,0 +1,465 @@
+TAP version 13
+# Subtest: the confirmation body carries the five exception keys verbatim
+ok 1 - the confirmation body carries the five exception keys verbatim
+  ---
+  duration_ms: 3.0639
+  ...
+# Subtest: a three-argument confirmation keeps the pre-B50 body byte for byte
+ok 2 - a three-argument confirmation keeps the pre-B50 body byte for byte
+  ---
+  duration_ms: 0.5226
+  ...
+# Subtest: three scanned pallets plus one exception release form a complete ticket
+ok 3 - three scanned pallets plus one exception release form a complete ticket
+  ---
+  duration_ms: 9.9963
+  ...
+# Subtest: a missing pallet still blocks the ticket and unfinished releases are named
+ok 4 - a missing pallet still blocks the ticket and unfinished releases are named
+  ---
+  duration_ms: 17.8004
+  ...
+# Subtest: only a manager sees the exception entry on the task screen
+ok 5 - only a manager sees the exception entry on the task screen
+  ---
+  duration_ms: 13.8499
+  ...
+# Subtest: a non-manager can never start a release even by calling the handler
+ok 6 - a non-manager can never start a release even by calling the handler
+  ---
+  duration_ms: 4.102
+  ...
+# Subtest: an empty or over-long reason sends nothing to the API
+ok 7 - an empty or over-long reason sends nothing to the API
+  ---
+  duration_ms: 3.9535
+  ...
+# Subtest: the three photos are captured physical, area, note and carry the suffix
+ok 8 - the three photos are captured physical, area, note and carry the suffix
+  ---
+  duration_ms: 7.8603
+  ...
+# Subtest: a failed upload keeps the finished photos and retries only the rest
+ok 9 - a failed upload keeps the finished photos and retries only the rest
+  ---
+  duration_ms: 4.1364
+  ...
+# Subtest: cancelling the camera keeps the reason and the photos already uploaded
+ok 10 - cancelling the camera keeps the reason and the photos already uploaded
+  ---
+  duration_ms: 3.6204
+  ...
+# Subtest: revoking a release returns the pallet to the unreleased list
+ok 11 - revoking a release returns the pallet to the unreleased list
+  ---
+  duration_ms: 2.6465
+  ...
+# Subtest: confirmation failures use local wording instead of backend text
+ok 12 - confirmation failures use local wording instead of backend text
+  ---
+  duration_ms: 12.1564
+  ...
+# Subtest: a half-finished release is restored from the draft when the screen reopens
+ok 13 - a half-finished release is restored from the draft when the screen reopens
+  ---
+  duration_ms: 3.2233
+  ...
+# Subtest: a sign-off entry only appears for a LOADED order
+ok 14 - a sign-off entry only appears for a LOADED order
+  ---
+  duration_ms: 24.4998
+  ...
+# Subtest: receiver and admin roles do not see the sign-off entry
+ok 15 - receiver and admin roles do not see the sign-off entry
+  ---
+  duration_ms: 4.1547
+  ...
+# Subtest: outbound role can open the sign-off sheet and fields start empty
+ok 16 - outbound role can open the sign-off sheet and fields start empty
+  ---
+  duration_ms: 3.8479
+  ...
+# Subtest: an empty receiver name is blocked before any request
+ok 17 - an empty receiver name is blocked before any request
+  ---
+  duration_ms: 4.2484
+  ...
+# Subtest: a photo is optional: the photo-less branch posts multipart without a file part
+ok 18 - a photo is optional: the photo-less branch posts multipart without a file part
+  ---
+  duration_ms: 3.8653
+  ...
+# Subtest: a chosen photo goes through wx.uploadFile with the same two fields
+ok 19 - a chosen photo goes through wx.uploadFile with the same two fields
+  ---
+  duration_ms: 4.0295
+  ...
+# Subtest: a second tap while submitting does not send another handover
+ok 20 - a second tap while submitting does not send another handover
+  ---
+  duration_ms: 21.6151
+  ...
+# Subtest: success closes the sheet, refreshes the order and shows the signed line
+ok 21 - success closes the sheet, refreshes the order and shows the signed line
+  ---
+  duration_ms: 4.0632
+  ...
+# Subtest: a 409 keeps the sheet open with a local message
+ok 22 - a 409 keeps the sheet open with a local message
+  ---
+  duration_ms: 3.5293
+  ...
+# Subtest: a 415 splits the two backend photo messages
+ok 23 - a 415 splits the two backend photo messages
+  ---
+  duration_ms: 5.1198
+  ...
+# Subtest: 403 and a broken network each get a local message
+ok 24 - 403 and a broken network each get a local message
+  ---
+  duration_ms: 10.3656
+  ...
+# Subtest: timestamps render in Beijing time even when the process runs in another zone
+ok 25 - timestamps render in Beijing time even when the process runs in another zone
+  ---
+  duration_ms: 8.0206
+  ...
+# Subtest: records list the sign-off and an authenticated photo download can be previewed
+ok 26 - records list the sign-off and an authenticated photo download can be previewed
+  ---
+  duration_ms: 3.8559
+  ...
+# Subtest: receiving captures once and uses OCR without scanning a QR code
+ok 27 - receiving captures once and uses OCR without scanning a QR code
+  ---
+  duration_ms: 21.234
+  ...
+# Subtest: receiving submits a short quantity with fewer pallets and its reason
+ok 28 - receiving submits a short quantity with fewer pallets and its reason
+  ---
+  duration_ms: 5.5183
+  ...
+# Subtest: outbound asks only for the remaining suffix when OCR misses it
+ok 29 - outbound asks only for the remaining suffix when OCR misses it
+  ---
+  duration_ms: 7.6733
+  ...
+# Subtest: outbound list refreshes whenever the task screen returns
+ok 30 - outbound list refreshes whenever the task screen returns
+  ---
+  duration_ms: 5.2814
+  ...
+# Subtest: receiving reuses the same idempotency key after an unknown network outcome
+ok 31 - receiving reuses the same idempotency key after an unknown network outcome
+  ---
+  duration_ms: 3.532
+  ...
+# Subtest: receiving restores an unsent draft after the page is reopened
+ok 32 - receiving restores an unsent draft after the page is reopened
+  ---
+  duration_ms: 4.0368
+  ...
+# Subtest: starting a new receipt clears a stale successful submission key
+ok 33 - starting a new receipt clears a stale successful submission key
+  ---
+  duration_ms: 4.2788
+  ...
+# Subtest: receiving cannot switch tickets while a submission is in flight
+ok 34 - receiving cannot switch tickets while a submission is in flight
+  ---
+  duration_ms: 3.4925
+  ...
+# Subtest: receiving blocks refresh and manifest switching while submitting
+ok 35 - receiving blocks refresh and manifest switching while submitting
+  ---
+  duration_ms: 2.0636
+  ...
+# Subtest: outbound restores photographed pallets before confirmation
+ok 36 - outbound restores photographed pallets before confirmation
+  ---
+  duration_ms: 4.4918
+  ...
+# Subtest: loading confirmation reuses its key after an unknown network outcome
+ok 37 - loading confirmation reuses its key after an unknown network outcome
+  ---
+  duration_ms: 31.1142
+  ...
+# Subtest: receiving success cannot recreate its draft when the page closes
+ok 38 - receiving success cannot recreate its draft when the page closes
+  ---
+  duration_ms: 2.6815
+  ...
+# Subtest: receiving conflict clears the old draft and refreshes the task list
+ok 39 - receiving conflict clears the old draft and refreshes the task list
+  ---
+  duration_ms: 2.3626
+  ...
+# Subtest: outbound success cannot recreate its draft when the page closes
+ok 40 - outbound success cannot recreate its draft when the page closes
+  ---
+  duration_ms: 2.5142
+  ...
+# Subtest: outbound conflict clears the old draft and refreshes the task
+ok 41 - outbound conflict clears the old draft and refreshes the task
+  ---
+  duration_ms: 2.4457
+  ...
+# Subtest: loading conflict clears its key and refreshes the order list
+ok 42 - loading conflict clears its key and refreshes the order list
+  ---
+  duration_ms: 4.54
+  ...
+# Subtest: receiving persists an in-flight marker before awaiting the response
+ok 43 - receiving persists an in-flight marker before awaiting the response
+  ---
+  duration_ms: 4.3959
+  ...
+# Subtest: outbound persists an in-flight marker before awaiting the response
+ok 44 - outbound persists an in-flight marker before awaiting the response
+  ---
+  duration_ms: 3.4854
+  ...
+# Subtest: loading restores the uncertain state from its persisted key
+ok 45 - loading restores the uncertain state from its persisted key
+  ---
+  duration_ms: 2.4505
+  ...
+# Subtest: receiving sends no splits key when every pallet stays in its bin
+ok 46 - receiving sends no splits key when every pallet stays in its bin
+  ---
+  duration_ms: 2.2637
+  ...
+# Subtest: receiving merges pallets moved to the same bin into one split group
+ok 47 - receiving merges pallets moved to the same bin into one split group
+  ---
+  duration_ms: 2.3934
+  ...
+# Subtest: receiving sends one split group per target bin
+ok 48 - receiving sends one split group per target bin
+  ---
+  duration_ms: 2.7649
+  ...
+# Subtest: receiving blocks a split without a reason before touching the API
+ok 49 - receiving blocks a split without a reason before touching the API
+  ---
+  duration_ms: 1.6526
+  ...
+# Subtest: receiving refuses more than five target bins
+ok 50 - receiving refuses more than five target bins
+  ---
+  duration_ms: 2.0933
+  ...
+# Subtest: receiving success text counts the pallets moved to other bins
+ok 51 - receiving success text counts the pallets moved to other bins
+  ---
+  duration_ms: 2.0867
+  ...
+# Subtest: receiving explains an emptied source ticket in its own words
+ok 52 - receiving explains an emptied source ticket in its own words
+  ---
+  duration_ms: 2.2348
+  ...
+# Subtest: receiving never shows backend split validation text
+ok 53 - receiving never shows backend split validation text
+  ---
+  duration_ms: 1.9776
+  ...
+# Subtest: receiving picks a target bin from the inbound receiving bins
+ok 54 - receiving picks a target bin from the inbound receiving bins
+  ---
+  duration_ms: 2.3805
+  ...
+# Subtest: receiving restores split targets with the rest of its draft
+ok 55 - receiving restores split targets with the rest of its draft
+  ---
+  duration_ms: 1.7565
+  ...
+# Subtest: validates suffixes and chooses the next whole-ticket pallet
+ok 56 - validates suffixes and chooses the next whole-ticket pallet
+  ---
+  duration_ms: 2.9279
+  ...
+# Subtest: outbound confirmation requires every local evidence item
+ok 57 - outbound confirmation requires every local evidence item
+  ---
+  duration_ms: 3.6247
+  ...
+# Subtest: receipt confirmation carries shortage reason without changing quantity
+ok 58 - receipt confirmation carries shortage reason without changing quantity
+  ---
+  duration_ms: 1.1528
+  ...
+# Subtest: receipt confirmation carries split groups once pallets move bins
+ok 59 - receipt confirmation carries split groups once pallets move bins
+  ---
+  duration_ms: 0.6714
+  ...
+# Subtest: receipt confirmation ignores an empty split list
+ok 60 - receipt confirmation ignores an empty split list
+  ---
+  duration_ms: 0.3014
+  ...
+# Subtest: allows a genuine short receipt with fewer pallets and a reason
+ok 61 - allows a genuine short receipt with fewer pallets and a reason
+  ---
+  duration_ms: 2.5409
+  ...
+# Subtest: requires every pallet when the whole ticket quantity arrives
+ok 62 - requires every pallet when the whole ticket quantity arrives
+  ---
+  duration_ms: 0.4632
+  ...
+# Subtest: uses the remaining quantity on a follow-up receipt
+ok 63 - uses the remaining quantity on a follow-up receipt
+  ---
+  duration_ms: 0.3168
+  ...
+# Subtest: rejects more quantity than remains without inventing a reason
+ok 64 - rejects more quantity than remains without inventing a reason
+  ---
+  duration_ms: 0.4301
+  ...
+# Subtest: keeps API details and turns them into a field-level recovery message
+ok 65 - keeps API details and turns them into a field-level recovery message
+  ---
+  duration_ms: 8.2455
+  ...
+# Subtest: marks transport failures as ambiguous writes
+ok 66 - marks transport failures as ambiguous writes
+  ---
+  duration_ms: 0.6815
+  ...
+# Subtest: receiving shows the four inbound summary figures
+ok 67 - receiving shows the four inbound summary figures
+  ---
+  duration_ms: 16.1841
+  ...
+# Subtest: receiving marks the overdue figure when tickets are late
+ok 68 - receiving marks the overdue figure when tickets are late
+  ---
+  duration_ms: 2.2172
+  ...
+# Subtest: a failed summary degrades to its own retry while the list still renders
+ok 69 - a failed summary degrades to its own retry while the list still renders
+  ---
+  duration_ms: 3.6623
+  ...
+# Subtest: pulling down refreshes both the summary and the manifest list
+ok 70 - pulling down refreshes both the summary and the manifest list
+  ---
+  duration_ms: 3.6066
+  ...
+# Subtest: receiving refresh reloads the summary after a plain receipt
+ok 71 - receiving refresh reloads the summary after a plain receipt
+  ---
+  duration_ms: 11.7433
+  ...
+# Subtest: receiving refresh reloads the summary after a split receipt
+ok 72 - receiving refresh reloads the summary after a split receipt
+  ---
+  duration_ms: 4.4365
+  ...
+# Subtest: ticket cards translate every shortage status
+ok 73 - ticket cards translate every shortage status
+  ---
+  duration_ms: 2.8688
+  ...
+# Subtest: a ticket without a shortage exposes neither figures nor actions
+ok 74 - a ticket without a shortage exposes neither figures nor actions
+  ---
+  duration_ms: 2.021
+  ...
+# Subtest: only pending-report and reported tickets offer a shortage action
+ok 75 - only pending-report and reported tickets offer a shortage action
+  ---
+  duration_ms: 2.5965
+  ...
+# Subtest: an empty shortage note never reaches the API
+ok 76 - an empty shortage note never reaches the API
+  ---
+  duration_ms: 2.016
+  ...
+# Subtest: a shortage report sends only its status and trimmed note
+ok 77 - a shortage report sends only its status and trimmed note
+  ---
+  duration_ms: 2.3276
+  ...
+# Subtest: a successful report closes the sheet, refreshes the surface and confirms
+ok 78 - a successful report closes the sheet, refreshes the surface and confirms
+  ---
+  duration_ms: 2.5654
+  ...
+# Subtest: a shortage report cannot be submitted twice while in flight
+ok 79 - a shortage report cannot be submitted twice while in flight
+  ---
+  duration_ms: 2.5303
+  ...
+# Subtest: shortage failures use local wording instead of backend text
+ok 80 - shortage failures use local wording instead of backend text
+  ---
+  duration_ms: 8.4936
+  ...
+# Subtest: every declared mini-program page has its four source files
+ok 81 - every declared mini-program page has its four source files
+  ---
+  duration_ms: 10.8818
+  ...
+# Subtest: the mini-program contains separate receiving and outbound flows
+ok 82 - the mini-program contains separate receiving and outbound flows
+  ---
+  duration_ms: 0.3225
+  ...
+# Subtest: normal receiving and formal-outbound pages use camera capture only
+ok 83 - normal receiving and formal-outbound pages use camera capture only
+  ---
+  duration_ms: 1.1286
+  ...
+# Subtest: a UTC timestamp is shifted to Beijing time
+ok 84 - a UTC timestamp is shifted to Beijing time
+  ---
+  duration_ms: 3.0094
+  ...
+# Subtest: a timestamp that already carries +08:00 is left at the same wall clock
+ok 85 - a timestamp that already carries +08:00 is left at the same wall clock
+  ---
+  duration_ms: 0.2621
+  ...
+# Subtest: a UTC evening timestamp rolls over to the next Beijing day
+ok 86 - a UTC evening timestamp rolls over to the next Beijing day
+  ---
+  duration_ms: 0.4089
+  ...
+# Subtest: month, day, hour and minute are all zero padded
+ok 87 - month, day, hour and minute are all zero padded
+  ---
+  duration_ms: 0.4156
+  ...
+# Subtest: empty and unparsable values are passed through, never shown as now
+ok 88 - empty and unparsable values are passed through, never shown as now
+  ---
+  duration_ms: 0.2673
+  ...
+# Subtest: reuses a pending submission key until the business action is resolved
+ok 89 - reuses a pending submission key until the business action is resolved
+  ---
+  duration_ms: 2.3438
+  ...
+# Subtest: detects network and gateway failures as ambiguous write outcomes
+ok 90 - detects network and gateway failures as ambiguous write outcomes
+  ---
+  duration_ms: 0.3273
+  ...
+# Subtest: persists and clears a page draft without changing its business shape
+ok 91 - persists and clears a page draft without changing its business shape
+  ---
+  duration_ms: 1.2385
+  ...
+1..91
+# tests 91
+# suites 0
+# pass 91
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 305.091

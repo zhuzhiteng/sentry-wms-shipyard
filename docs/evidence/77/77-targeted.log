@@ -1,0 +1,17 @@
+
+> admin@1.37.0 test
+> vitest run --exclude "e2e/**" src/test/sidebar-permissions.test.jsx src/test/i18n.test.jsx
+
+
+ RUN  v4.1.12 C:/Users/wang/IdeaProjects/sentry-wms-shipyard/admin
+
+ ✓ src/test/sidebar-permissions.test.jsx (7 tests) 664ms
+     ✓ ADMIN 未提供 allowed_pages 时仍可见全部目标链接  425ms
+ ✓ src/test/i18n.test.jsx (5 tests) 643ms
+     ✓ switches the shell to English and persists the choice  300ms
+
+ Test Files  2 passed (2)
+      Tests  12 passed (12)
+   Start at  17:34:12
+   Duration  3.64s (transform 478ms, setup 822ms, import 648ms, tests 1.31s, environment 3.71s)
+

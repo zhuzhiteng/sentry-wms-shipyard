@@ -1,0 +1,35 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.18, pytest-9.0.3, pluggy-1.7.0 -- /usr/local/bin/python
+cachedir: .pytest_cache
+rootdir: /app
+plugins: cov-7.1.0
+collecting ... collected 26 items
+
+tests/test_engineering_version_and_headers.py::test_version_follows_fork_policy PASSED [  3%]
+tests/test_engineering_version_and_headers.py::test_version_has_no_whitespace_or_extra_suffix PASSED [  7%]
+tests/test_engineering_version_and_headers.py::test_health_endpoint_ok PASSED [ 11%]
+tests/test_engineering_version_and_headers.py::test_health_headers_include_nosniff_and_csp PASSED [ 15%]
+tests/test_engineering_version_and_headers.py::test_csp_forbids_inline_script_and_objects PASSED [ 19%]
+tests/test_engineering_version_and_headers.py::test_hsts_absent_on_plain_http PASSED [ 23%]
+tests/test_engineering_version_and_headers.py::test_hsts_present_when_request_scheme_is_https PASSED [ 26%]
+tests/test_engineering_version_and_headers.py::test_hsts_present_behind_tls_terminating_proxy PASSED [ 30%]
+tests/test_build_version_check.py::test_matching_versions_is_noop PASSED [ 34%]
+tests/test_build_version_check.py::test_mismatched_versions_exits_with_code_2 PASSED [ 38%]
+tests/test_build_version_check.py::test_missing_build_file_warns_and_returns PASSED [ 42%]
+tests/test_build_version_check.py::test_build_file_trims_whitespace PASSED [ 46%]
+tests/test_security_headers.py::test_csp_header_present_on_health_endpoint PASSED [ 50%]
+tests/test_security_headers.py::test_csp_directives_match_expected_policy PASSED [ 53%]
+tests/test_security_headers.py::test_csp_header_present_on_authenticated_endpoint PASSED [ 57%]
+tests/test_security_headers.py::test_csp_header_present_on_error_response PASSED [ 61%]
+tests/test_security_headers.py::test_csp_frame_ancestors_blocks_framing PASSED [ 65%]
+tests/test_security_headers.py::test_csp_object_src_none PASSED          [ 69%]
+tests/test_security_headers.py::TestCspReportEndpoint::test_post_returns_204 PASSED [ 73%]
+tests/test_security_headers.py::TestCspReportEndpoint::test_post_accepts_malformed_body PASSED [ 76%]
+tests/test_security_headers.py::TestCspReportEndpoint::test_post_accepts_empty_body PASSED [ 80%]
+tests/test_security_headers.py::TestCspReportEndpoint::test_endpoint_does_not_require_auth PASSED [ 84%]
+tests/test_security_headers.py::test_existing_security_headers_still_set PASSED [ 88%]
+tests/test_security_headers.py::test_hsts_absent_on_plain_http PASSED    [ 92%]
+tests/test_security_headers.py::test_hsts_set_when_x_forwarded_proto_is_https PASSED [ 96%]
+tests/test_security_headers.py::test_hsts_value_format PASSED            [100%]
+
+============================= 26 passed in 11.03s ==============================

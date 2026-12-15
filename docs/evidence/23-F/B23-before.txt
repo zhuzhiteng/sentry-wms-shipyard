@@ -1,0 +1,11 @@
+# B23 前端手工出库单 —— 实施前基线
+时间：2026-12-09
+HEAD：379e1d4（B21 已验收，22 号后端批次在本树在途未提交）
+分支：wang
+
+## 基线事实（来自 23-F 任务书 / B21 实测）
+- 管理端测试：39 文件 / 296 项
+- 语言包：zh-CN 与 en 各 2170 个叶子 key
+- 构建产物：admin/dist/assets/index-*.js 995,763 B（CSS 29,654 B）
+- 本批前 git status（仅本轮相关）：
+ M admin/src/i18n/en.json  M admin/src/i18n/zh-CN.json  M admin/src/pages/ShipyardOutbound.jsx  M admin/src/test/shipyard-outbound.test.jsx  M api/constants.py  M api/routes/shipyard/formal_outbound.py  M api/schemas/shipyard.py  M api/services/shipyard/errors.py  M api/services/shipyard/outbound_manifest_service.py ?? admin/src/components/ManualOutboundManifestModal.jsx ?? api/tests/shipyard/test_manual_outbound_manifest.py ?? docs/evidence/22/

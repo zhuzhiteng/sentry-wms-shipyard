@@ -3,8 +3,14 @@
 // Related Records tab, where clicking a related record swaps the modal's
 // contents in place and the operator needs a way back to where they
 // started. Omitting it renders exactly what every other caller renders.
+import { useTranslation } from 'react-i18next';
+
 export default function Modal({ title, onClose, children, footer, size, onBack, backLabel }) {
+  const { t } = useTranslation();
   const className = size ? `modal modal-${size}` : 'modal';
+  const backText = backLabel
+    ? t('common.backTo', { target: backLabel })
+    : t('common.back');
   return (
     <div className="modal-overlay" onClick={onClose}>
       <div className={className} onClick={(e) => e.stopPropagation()}>
@@ -14,8 +20,8 @@ export default function Modal({ title, onClose, children, footer, size, onBack, 
               type="button"
               className="modal-back"
               onClick={onBack}
-              aria-label={backLabel ? `Back to ${backLabel}` : 'Back'}
-              title={backLabel ? `Back to ${backLabel}` : 'Back'}
+              aria-label={backText}
+              title={backText}
               data-testid="modal-back"
             >
               &#8592;

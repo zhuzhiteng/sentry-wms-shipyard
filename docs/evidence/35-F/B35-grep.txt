@@ -1,0 +1,38 @@
+B35 禁用词与接线实测
+========================================
+禁用词扫描（页面 / 测试 / 新增 i18n 段）：
+  库区: page=0 test=0 i18n=0
+  仓位: page=0 test=0 i18n=0
+  存放位置: page=0 test=0 i18n=0
+  货位: page=0 test=0 i18n=0
+
+金额相关（D-22 明确不做）：
+  金额: page=0 test=3
+  单价: page=0 test=2
+
+端点与参数：
+  /reports/receiving: page=1 test=13
+  /reports/undelivered: page=1 test=9
+  /reports/outbound: page=1 test=3
+  /reports/by-ship: page=1 test=1
+  /reports/exception-aging: page=1 test=1
+  /reports/count-accuracy: page=1 test=3
+  /reports/quality: page=1 test=3
+  warehouse_id 出现次数: page=1 test=15
+  limit/offset 出现次数: page=2
+
+路由与导航接线：
+  App.jsx 路由 /shipyard-reports: 1
+  App.jsx fallback.shipyardReports: 1
+  Sidebar /shipyard-reports: 1
+  Sidebar nav.shipyard-reports: 1
+
+行数：
+  admin/src/pages/ShipyardReports.jsx: 644 行
+  admin/src/test/shipyard-reports.test.jsx: 484 行
+  admin/src/App.jsx: 165 行
+  admin/src/components/Sidebar.jsx: 250 行
+
+产物体积（B35-build.log）：
+  基线 JS 1,074,597 B -> 1,090,910 B（+16,313 B / +1.52%），gzip 274.94 kB
+  CSS 29,654 B，hash index-C-_3DjPE.css 未变

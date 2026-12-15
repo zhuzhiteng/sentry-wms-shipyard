@@ -1,0 +1,462 @@
+diff --git a/admin/package-lock.json b/admin/package-lock.json
+index 71fc4e2..c6affdb 100644
+--- a/admin/package-lock.json
++++ b/admin/package-lock.json
+@@ -17,6 +17,7 @@
+       },
+       "devDependencies": {
+         "@eslint/js": "^9.39.4",
++        "@playwright/test": "1.66.0",
+         "@testing-library/jest-dom": "^6.9.1",
+         "@testing-library/react": "^16.3.2",
+         "@types/react": "^19.2.14",
+@@ -794,6 +795,22 @@
+         "url": "https://github.com/sponsors/oxc-project"
+       }
+     },
++    "node_modules/@playwright/test": {
++      "version": "1.66.0",
++      "resolved": "https://registry.npmjs.org/@playwright/test/-/test-1.66.0.tgz",
++      "integrity": "sha512-P+EWb/ZNUIcVi5ohPAEZaNk1udV7Q+aW+AuQ4P2QKKOrU90AGjBL4TV0zZKNTON7KkEX6i7OQJisgwIqfozbAw==",
++      "dev": true,
++      "license": "Apache-2.0",
++      "dependencies": {
++        "playwright": "1.66.0"
++      },
++      "bin": {
++        "playwright": "cli.js"
++      },
++      "engines": {
++        "node": ">=20"
++      }
++    },
+     "node_modules/@rolldown/binding-android-arm-eabi": {
+       "version": "1.2.15",
+       "resolved": "https://registry.npmjs.org/@rolldown/binding-android-arm-eabi/-/binding-android-arm-eabi-1.2.15.tgz",
+@@ -2992,6 +3009,35 @@
+         "url": "https://github.com/sponsors/jonschlinkert"
+       }
+     },
++    "node_modules/playwright": {
++      "version": "1.66.0",
++      "resolved": "https://registry.npmjs.org/playwright/-/playwright-1.66.0.tgz",
++      "integrity": "sha512-GG19jftmeefQi14e+ovv4xQP+ZSZubqV7ZMcszvP27vE9Ke2SX/RlwmToHvq+IWCTZnidHuEWgdG3j8tqgwTfg==",
++      "dev": true,
++      "license": "Apache-2.0",
++      "dependencies": {
++        "playwright-core": "1.66.0"
++      },
++      "bin": {
++        "playwright": "cli.js"
++      },
++      "engines": {
++        "node": ">=20"
++      }
++    },
++    "node_modules/playwright-core": {
++      "version": "1.66.0",
++      "resolved": "https://registry.npmjs.org/playwright-core/-/playwright-core-1.66.0.tgz",
++      "integrity": "sha512-VjAtmvoI0E5oNYeas7l4sVNybr2Q0fW67YLQGdXQgYvG4YV2DivtSDRaKnVuJuRYhqE6lBs/Mbq7B0FELupSjA==",
++      "dev": true,
++      "license": "Apache-2.0",
++      "bin": {
++        "playwright-core": "cli.js"
++      },
++      "engines": {
++        "node": ">=20"
++      }
++    },
+     "node_modules/postcss": {
+       "version": "8.5.32",
+       "resolved": "https://registry.npmjs.org/postcss/-/postcss-8.5.32.tgz",
+diff --git a/admin/package.json b/admin/package.json
+index 6d7edfa..073ae6c 100644
+--- a/admin/package.json
++++ b/admin/package.json
+@@ -9,7 +9,8 @@
+     "build": "vite build",
+     "lint": "eslint .",
+     "preview": "vite preview",
+-    "test": "vitest run"
++    "test": "vitest run --exclude \"e2e/**\"",
++    "e2e": "playwright test"
+   },
+   "dependencies": {
+     "i18next": "^27.2.11",
+@@ -20,6 +21,7 @@
+   },
+   "devDependencies": {
+     "@eslint/js": "^9.39.4",
++    "@playwright/test": "1.66.0",
+     "@testing-library/jest-dom": "^6.9.1",
+     "@testing-library/react": "^16.3.2",
+     "@types/react": "^19.2.14",
+
+=== NEW FILE: admin/playwright.config.js ===
+warning: in the working copy of 'admin/playwright.config.js', LF will be replaced by CRLF the next time Git touches it
+diff --git a/admin/playwright.config.js b/admin/playwright.config.js
+new file mode 100644
+index 0000000..595468e
+--- /dev/null
++++ b/admin/playwright.config.js
+@@ -0,0 +1,31 @@
++import { defineConfig, devices } from '@playwright/test';
++
++// Default target is the running dev stack (sentry-admin published on the host
++// loopback). E2E_BASE_URL exists only for container network setups where the
++// browser reaches the admin container under another hostname; the normal host
++// run keeps the agreed default.
++const baseURL = process.env.E2E_BASE_URL || 'http://127.0.0.1:8090';
++
++export default defineConfig({
++  testDir: './e2e',
++  timeout: 60_000,
++  expect: { timeout: 10_000 },
++  retries: 0,
++  fullyParallel: false,
++  workers: 1,
++  reporter: 'list',
++  outputDir: '.run/playwright-results',
++  use: {
++    baseURL,
++    trace: 'retain-on-failure',
++    screenshot: 'only-on-failure',
++    locale: 'zh-CN',
++    timezoneId: 'Asia/Shanghai',
++  },
++  projects: [
++    {
++      name: 'chromium',
++      use: { ...devices['Desktop Chrome'] },
++    },
++  ],
++});
+
+=== NEW FILE: admin/e2e/fixtures.js ===
+warning: in the working copy of 'admin/e2e/fixtures.js', LF will be replaced by CRLF the next time Git touches it
+diff --git a/admin/e2e/fixtures.js b/admin/e2e/fixtures.js
+new file mode 100644
+index 0000000..b2f85e9
+--- /dev/null
++++ b/admin/e2e/fixtures.js
+@@ -0,0 +1,84 @@
++import fs from 'node:fs';
++import path from 'node:path';
++import { fileURLToPath } from 'node:url';
++
++const ADMIN_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
++
++// B71: demo accounts from api/scripts/seed_shipyard_demo_users.py. `role` can
++// be one of these short keys or a raw username; both resolve to a real login.
++const ACCOUNTS = {
++  admin: 'demo_shipyard_admin',
++  manager: 'demo_shipyard_manager',
++  receiver: 'demo_shipyard_receiver',
++  outbound: 'demo_shipyard_outbound',
++};
++
++const DEFAULT_PASSWORD = 'ShipyardDemo2026!';
++
++// The task book asks for the cache under `.run/`; run.ps1 mounts the repo
++// root `.run/` at `/app/.run/` inside the Playwright container, so the same
++// path works on both sides.
++const STATE_DIR = process.env.E2E_STATE_DIR || path.join(ADMIN_ROOT, '.run', 'e2e-ui');
++
++function statePath(role) {
++  return path.join(STATE_DIR, `${role}.json`);
++}
++
++function usernameFor(role) {
++  return ACCOUNTS[role] || role;
++}
++
++/**
++ * Log in through the real login page (form submit → main shell). The session
++ * cookie is then saved as Playwright storageState under `.run/e2e-ui/<role>.json`
++ * so later runs can reuse it; an expired or rejected cache falls back to a
++ * fresh UI login.
++ */
++export async function loginAs(page, role = 'admin') {
++  const username = usernameFor(role);
++  const password = process.env.E2E_PASSWORD || DEFAULT_PASSWORD;
++  const cacheFile = statePath(role);
++
++  if (fs.existsSync(cacheFile)) {
++    try {
++      const state = JSON.parse(fs.readFileSync(cacheFile, 'utf8'));
++      await page.context().clearCookies();
++      if (Array.isArray(state.cookies) && state.cookies.length > 0) {
++        await page.context().addCookies(state.cookies);
++      }
++      for (const origin of state.origins || []) {
++        if (!Array.isArray(origin.localStorage) || origin.localStorage.length === 0) continue;
++        await page.addInitScript((items) => {
++          for (const item of items) window.localStorage.setItem(item.name, item.value);
++        }, origin.localStorage);
++      }
++      await page.goto('/');
++      await page.locator('nav.sidebar').waitFor({ state: 'visible', timeout: 5000 });
++      return;
++    } catch {
++      // Cached cookie expired or the shell did not appear: log in again.
++    }
++  }
++
++  await page.goto('/login');
++  // The login form renders <label> and <input> as siblings (no htmlFor), so
++  // getByLabel cannot resolve the accessible name; target the fields by type
++  // inside the login card instead.
++  const loginCard = page.locator('.login-card');
++  await loginCard.locator('input[type="text"]').fill(username);
++  await loginCard.locator('input[type="password"]').fill(password);
++  await loginCard.getByRole('button', { name: '登录', exact: true }).click();
++
++  try {
++    await page.waitForURL((url) => !url.pathname.startsWith('/login'), { timeout: 15000 });
++  } catch (error) {
++    const loginError = await page.locator('.login-error').textContent().catch(() => null);
++    throw new Error(
++      `UI login failed for "${role}" (${username}): ${loginError ? loginError.trim() : 'still on /login'}`,
++    );
++  }
++  await page.locator('nav.sidebar').waitFor({ state: 'visible', timeout: 15000 });
++
++  fs.mkdirSync(STATE_DIR, { recursive: true });
++  await page.context().storageState({ path: cacheFile });
++}
+
+=== NEW FILE: admin/e2e/smoke.spec.js ===
+warning: in the working copy of 'admin/e2e/smoke.spec.js', LF will be replaced by CRLF the next time Git touches it
+diff --git a/admin/e2e/smoke.spec.js b/admin/e2e/smoke.spec.js
+new file mode 100644
+index 0000000..c344510
+--- /dev/null
++++ b/admin/e2e/smoke.spec.js
+@@ -0,0 +1,50 @@
++import { test, expect } from '@playwright/test';
++import { loginAs } from './fixtures.js';
++
++// B71 first read-only smoke chain: login → outbound page → LOADED order
++// detail → open the return-to-stock dialog → cancel. Nothing is submitted, so
++// the restored dev database must be identical to the pre-run backup.
++test('打开一张已装车出库单的退回入库弹窗并取消，不提交', async ({ page }) => {
++  const returnWrites = [];
++  page.on('request', (request) => {
++    if (
++      request.method() === 'POST'
++      && /\/shipyard\/outbound\/orders\/[^/]+\/returns/.test(request.url())
++    ) {
++      returnWrites.push(request.url());
++    }
++  });
++
++  // Login.jsx rejects non-ADMIN accounts on the UI login page, so the smoke
++  // uses the demo admin account (ADMIN passes the outbound write gate too).
++  await loginAs(page, 'admin');
++
++  await page.getByRole('link', { name: '船厂正式出库' }).click();
++  await expect(page).toHaveURL(/\/shipyard-outbound$/);
++
++  const ordersHeading = page.getByRole('heading', { name: '正式出库任务与装车' });
++  await expect(ordersHeading).toBeVisible({ timeout: 20000 });
++  const ordersSection = ordersHeading.locator('xpath=ancestor::section[1]');
++  const ordersTable = ordersSection.locator('table').first();
++
++  const loadedRows = ordersTable.locator('tbody tr').filter({ hasText: '已装车' });
++  await expect(loadedRows.first()).toBeVisible({ timeout: 20000 });
++  expect(await loadedRows.count()).toBeGreaterThan(0);
++
++  await loadedRows.first().getByRole('button', { name: '查看任务' }).click();
++
++  const returnButton = page.getByRole('button', { name: '退回入库', exact: true });
++  await expect(returnButton).toBeVisible({ timeout: 15000 });
++  await returnButton.click();
++
++  const returnModal = page.locator('.modal').filter({
++    has: page.getByRole('heading', { name: '退回入库', exact: true }),
++  });
++  await expect(returnModal).toBeVisible();
++  await expect(returnModal.getByText('退回只把这一票货放回库存，出库单与装车记录保持不变。'))
++    .toBeVisible();
++
++  await returnModal.getByRole('button', { name: '取消', exact: true }).click();
++  await expect(returnModal).toHaveCount(0);
++  expect(returnWrites).toEqual([]);
++});
+
+=== NEW FILE: tools/e2e_ui/run.ps1 ===
+warning: in the working copy of 'tools/e2e_ui/run.ps1', LF will be replaced by CRLF the next time Git touches it
+diff --git a/tools/e2e_ui/run.ps1 b/tools/e2e_ui/run.ps1
+new file mode 100644
+index 0000000..d7411bf
+--- /dev/null
++++ b/tools/e2e_ui/run.ps1
+@@ -0,0 +1,168 @@
++# B71: run the admin Playwright suite against the running dev stack.
++#
++#   1. pg_dump the dev database `sentry` to .run/e2e-ui-backup-<timestamp>.dump
++#   2. run admin/e2e/ in the official Playwright image (host network, admin bind mount)
++#   3. ALWAYS restore the backup afterwards (pg_restore --clean --if-exists)
++#   4. exit code = Playwright exit code; any restore problem forces a non-zero exit
++#
++# The dump and restore go through `docker exec`/`docker cp` on sentry-db on
++# purpose: piping a backup through PowerShell stdin is unreliable here.
++
++param(
++  # auto: use the Playwright image when present, otherwise run on the host.
++  # container: require the image; host: run admin/e2e with the local Node/npm.
++  [ValidateSet('auto', 'container', 'host')]
++  [string]$Mode = 'auto'
++)
++
++$ErrorActionPreference = 'Stop'
++
++$DbContainer = 'sentry-db'
++$DbName = 'sentry'
++$PlaywrightImage = 'mcr.microsoft.com/playwright:v1.66.0-noble'
++$NodeModulesVolume = 'sentry-e2e-node-modules'
++
++$repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
++$adminDir = Join-Path $repoRoot 'admin'
++$runDir = Join-Path $repoRoot '.run'
++New-Item -ItemType Directory -Force -Path $runDir | Out-Null
++
++function Invoke-DbScalar {
++  param([Parameter(Mandatory = $true)][string]$Sql)
++  $output = & docker exec $DbContainer psql -U sentry -d $DbName -Atc $Sql
++  if ($LASTEXITCODE -ne 0) {
++    throw "psql failed with exit code $LASTEXITCODE"
++  }
++  return (($output -join "`n").Trim())
++}
++
++function Get-KeyCounts {
++  $sql = @"
++SELECT 'outbound_orders=' || count(*) FROM shipyard_outbound_orders
++UNION ALL SELECT 'LOADED_orders=' || count(*) FROM shipyard_outbound_orders WHERE status = 'LOADED'
++UNION ALL SELECT 'outbound_tasks=' || count(*) FROM shipyard_outbound_tasks
++UNION ALL SELECT 'tickets=' || count(*) FROM shipyard_cargo_tickets
++UNION ALL SELECT 'IN_STOCK_tickets=' || count(*) FROM shipyard_cargo_tickets WHERE status = 'IN_STOCK'
++UNION ALL SELECT 'ticket_splits=' || count(*) FROM shipyard_ticket_splits
++UNION ALL SELECT 'outbound_returns=' || count(*) FROM shipyard_outbound_returns
++UNION ALL SELECT 'outbound_reversals=' || count(*) FROM shipyard_outbound_reversals
++ORDER BY 1;
++"@
++  $output = & docker exec $DbContainer psql -U sentry -d $DbName -Atc $sql
++  if ($LASTEXITCODE -ne 0) {
++    throw "row-count query failed with exit code $LASTEXITCODE"
++  }
++  return @($output)
++}
++
++$stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
++$backupPath = Join-Path $runDir "e2e-ui-backup-$stamp.dump"
++$backupCreated = $false
++$beforeCounts = $null
++$testExit = 1
++$restoreExit = 0
++
++try {
++  Write-Host "=== [1/3] backup dev database '$DbName' ==="
++  $actualDb = Invoke-DbScalar 'SELECT current_database()'
++  if ($actualDb -ne $DbName) {
++    throw "Refusing to back up: target database is '$actualDb', expected '$DbName'."
++  }
++
++  $tempDump = '/tmp/e2e-ui-backup.dump'
++  & docker exec $DbContainer pg_dump -U sentry -d $DbName -Fc -f $tempDump
++  if ($LASTEXITCODE -ne 0) {
++    throw "pg_dump failed with exit code $LASTEXITCODE"
++  }
++  & docker cp "${DbContainer}:${tempDump}" $backupPath
++  if ($LASTEXITCODE -ne 0) {
++    throw "docker cp (backup) failed with exit code $LASTEXITCODE"
++  }
++  & docker exec $DbContainer rm -f $tempDump | Out-Null
++  if (-not (Test-Path -LiteralPath $backupPath) -or (Get-Item -LiteralPath $backupPath).Length -le 0) {
++    throw "Backup file is missing or empty: $backupPath"
++  }
++  $backupCreated = $true
++  Write-Host "backup: $backupPath ($((Get-Item -LiteralPath $backupPath).Length) bytes)"
++
++  $beforeCounts = Get-KeyCounts
++  Write-Host 'rows before (also the restore target):'
++  $beforeCounts | ForEach-Object { Write-Host "  $_" }
++
++  Write-Host '=== [2/3] run Playwright (admin/e2e) ==='
++  $useContainer = $true
++  if ($Mode -eq 'host') {
++    $useContainer = $false
++  } elseif ($Mode -eq 'auto') {
++    & docker image inspect $PlaywrightImage *> $null
++    $useContainer = ($LASTEXITCODE -eq 0)
++  }
++  if ($useContainer) {
++    & docker image inspect $PlaywrightImage *> $null
++    if ($LASTEXITCODE -ne 0) {
++      throw "Playwright image '$PlaywrightImage' is not available locally; run with -Mode host or pull it first."
++    }
++    $containerScript = 'if [ ! -f node_modules/@playwright/test/package.json ]; then npm ci --no-audit --no-fund; fi; ./node_modules/.bin/playwright test'
++    & docker run --rm --network host --ipc=host `
++      -v "${adminDir}:/app" `
++      -v "${NodeModulesVolume}:/app/node_modules" `
++      -v "${runDir}:/app/.run" `
++      -w /app `
++      $PlaywrightImage bash -lc $containerScript
++    $testExit = $LASTEXITCODE
++  } else {
++    Write-Host "Playwright image '$PlaywrightImage' not available; running admin/e2e on the host (deviation from the container requirement)."
++    Push-Location $adminDir
++    try {
++      & npm.cmd run e2e
++      $testExit = $LASTEXITCODE
++    } finally {
++      Pop-Location
++    }
++  }
++  Write-Host "Playwright exit code: $testExit"
++} catch {
++  Write-Host "ERROR before/while running tests: $_"
++  if ($testExit -eq 0) { $testExit = 1 }
++} finally {
++  if ($backupCreated) {
++    try {
++      Write-Host '=== [3/3] restore dev database ==='
++      $actualDb = Invoke-DbScalar 'SELECT current_database()'
++      if ($actualDb -ne 'sentry') {
++        throw "Refusing to restore: target database is '$actualDb', expected 'sentry'."
++      }
++      $afterTestsCounts = Get-KeyCounts
++      Write-Host 'rows after tests (before restore):'
++      $afterTestsCounts | ForEach-Object { Write-Host "  $_" }
++
++      $tempRestore = '/tmp/e2e-ui-restore.dump'
++      & docker cp $backupPath "${DbContainer}:${tempRestore}"
++      if ($LASTEXITCODE -ne 0) {
++        throw "docker cp (restore) failed with exit code $LASTEXITCODE"
++      }
++      & docker exec $DbContainer pg_restore --clean --if-exists -U sentry -d $DbName $tempRestore
++      if ($LASTEXITCODE -ne 0) {
++        throw "pg_restore failed with exit code $LASTEXITCODE"
++      }
++      & docker exec $DbContainer rm -f $tempRestore | Out-Null
++
++      $afterCounts = Get-KeyCounts
++      Write-Host 'rows after restore:'
++      $afterCounts | ForEach-Object { Write-Host "  $_" }
++      if (($beforeCounts -join "`n") -ne ($afterCounts -join "`n")) {
++        throw 'Row counts after restore differ from the pre-run counts.'
++      }
++      Write-Host "restore verified: key row counts match the pre-run backup ($backupPath)."
++    } catch {
++      Write-Host "RESTORE FAILED: $_"
++      $restoreExit = 1
++    }
++  } else {
++    Write-Host 'No backup was created; nothing to restore.'
++  }
++}
++
++Write-Host "=== summary: Playwright exit=$testExit, restore exit=$restoreExit ==="
++if ($restoreExit -ne 0) { exit 1 }
++exit $testExit

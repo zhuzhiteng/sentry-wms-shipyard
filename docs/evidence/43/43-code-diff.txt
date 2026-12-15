@@ -1,0 +1,362 @@
+commit e55a5019a444f7841b70c0138f6e52e1b8b1f601
+Author: wang <2335060221@st.usst.edu.cn>
+Date:   Fri Dec 11 17:26:46 2026 +0800
+
+    feat(shipyard): 收货可用库位端点（B43）
+
+ api/routes/shipyard/inbound.py               |  26 +++
+ api/services/shipyard/ticket_move_service.py |  42 ++++-
+ api/tests/shipyard/test_receiving_bins.py    | 231 +++++++++++++++++++++++++++
+ 3 files changed, 291 insertions(+), 8 deletions(-)
+commit e55a5019a444f7841b70c0138f6e52e1b8b1f601
+feat(shipyard): 收货可用库位端点（B43）
+
+
+diff --git a/api/routes/shipyard/inbound.py b/api/routes/shipyard/inbound.py
+index 260ce51..8927eee 100644
+--- a/api/routes/shipyard/inbound.py
++++ b/api/routes/shipyard/inbound.py
+@@ -27,6 +27,7 @@ from services.shipyard.manifest_service import (
+     list_manifests,
+     void_manifest,
+ )
++from services.shipyard.ticket_move_service import list_receiving_bins
+ from utils.uploads import (
+     UploadTooLargeError,
+     read_upload_bytes,
+@@ -38,6 +39,8 @@ from . import require_shipyard_roles, shipyard_bp
+ 
+ MANIFEST_EDIT_ROLES = ("SHIPYARD_MANAGER",)
+ 
++RECEIVING_BINS_ROLES = ("RECEIVER", "SHIPYARD_MANAGER")
++
+ XLSX_CONTENT_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+ 
+ 
+@@ -72,6 +75,29 @@ def get_inbound_summary():
+     return jsonify(inbound_arrival_summary(g.db, warehouse_id=warehouse_id))
+ 
+ 
++@shipyard_bp.get("/inbound/receiving-bins")
++@require_auth
++@require_shipyard_roles(*RECEIVING_BINS_ROLES)
++@require_admin_or_page_permission("inbound")
++@with_db
++def get_inbound_receiving_bins():
++    """Active bins a receiver can put cargo into (B43).
++
++    The receiver has the ``inbound`` page key but not ``inventory``, so
++    the inventory bin list stays closed to them; this endpoint offers
++    the same active-bin data under the inbound permission instead.
++    """
++
++    try:
++        warehouse_id = int(request.args.get("warehouse_id", ""))
++    except (TypeError, ValueError):
++        return jsonify({"error": "invalid_warehouse_id"}), 400
++    ok, denied = check_warehouse_access(warehouse_id)
++    if not ok:
++        return denied
++    return jsonify(list_receiving_bins(g.db, warehouse_id=warehouse_id))
++
++
+ @shipyard_bp.post("/inbound/manifests/preview")
+ @require_auth
+ @require_shipyard_roles(*MANIFEST_EDIT_ROLES)
+diff --git a/api/services/shipyard/ticket_move_service.py b/api/services/shipyard/ticket_move_service.py
+index 7c905b9..d0f745a 100644
+--- a/api/services/shipyard/ticket_move_service.py
++++ b/api/services/shipyard/ticket_move_service.py
+@@ -82,13 +82,10 @@ def _move_payload(row) -> dict[str, Any]:
+     }
+ 
+ 
+-def list_bins(
+-    db,
+-    *,
+-    warehouse_id: int,
+-    include_inactive: bool = False,
+-) -> dict[str, Any]:
+-    """Bins of one warehouse, active only unless explicitly requested."""
++def _query_bins(
++    db, *, warehouse_id: int, include_inactive: bool
++) -> list[dict[str, Any]]:
++    """Bins of one warehouse; inactive zones are always excluded."""
+ 
+     # Only fixed SQL fragments are interpolated; warehouse_id is bound.
+     active_filter = "" if include_inactive else (
+@@ -107,7 +104,36 @@ def list_bins(
+     rows = db.execute(
+         text(query), {"warehouse_id": warehouse_id}
+     ).fetchall()
+-    return {"bins": [_bin_payload(row) for row in rows]}
++    return [_bin_payload(row) for row in rows]
++
++
++def list_bins(
++    db,
++    *,
++    warehouse_id: int,
++    include_inactive: bool = False,
++) -> dict[str, Any]:
++    """Bins of one warehouse, active only unless explicitly requested."""
++
++    return {
++        "bins": _query_bins(
++            db, warehouse_id=warehouse_id, include_inactive=include_inactive
++        )
++    }
++
++
++def list_receiving_bins(db, *, warehouse_id: int) -> dict[str, Any]:
++    """Bins a receiver may put cargo into (B43).
++
++    Same query as ``list_bins`` with ``include_inactive=False``: the
++    receiving screen only offers places cargo can actually go, so
++    inactive bins and bins in inactive zones are both hidden. The
++    permission gate differs (``inbound`` instead of ``inventory``).
++    """
++
++    return {
++        "bins": _query_bins(db, warehouse_id=warehouse_id, include_inactive=False)
++    }
+ 
+ 
+ def _locked_ticket(db, *, warehouse_id: int, ticket_id: str):
+diff --git a/api/tests/shipyard/test_receiving_bins.py b/api/tests/shipyard/test_receiving_bins.py
+new file mode 100644
+index 0000000..4033bee
+--- /dev/null
++++ b/api/tests/shipyard/test_receiving_bins.py
+@@ -0,0 +1,231 @@
++"""Receiving bin picker for the receiver role (B43).
++
++``RECEIVER`` owns the ``inbound`` page key but not ``inventory``, so the
++inventory bin list stays closed to it. This endpoint offers the same
++active bins under the inbound permission.
++"""
++
++import uuid
++
++import pytest
++
++from db_test_context import get_raw_connection
++
++RECEIVING_URL = "/api/shipyard/inbound/receiving-bins"
++BINS_URL = "/api/shipyard/inventory/bins"
++
++
++def _sql(query, params=None):
++    conn = get_raw_connection()
++    cursor = conn.cursor()
++    cursor.execute(query, params)
++    rows = cursor.fetchall()
++    cursor.close()
++    return rows
++
++
++def _login(client, username, password):
++    response = client.post(
++        "/api/auth/login",
++        json={"username": username, "password": password},
++    )
++    assert response.status_code == 200, response.get_json()
++    return {"Authorization": f"Bearer {response.get_json()['token']}"}
++
++
++def _create_role_user(client, admin_headers, *, role, page_keys, warehouse_ids):
++    username = f"recv-{uuid.uuid4().hex[:12]}"
++    password = "RoleDemo2026!"
++    created = client.post(
++        "/api/admin/users",
++        json={
++            "username": username,
++            "password": password,
++            "full_name": f"{role} receiving",
++            "role": role,
++            "warehouse_ids": warehouse_ids,
++        },
++        headers=admin_headers,
++    )
++    assert created.status_code == 201, created.get_json()
++    permissions = client.put(
++        f"/api/admin/users/{created.get_json()['user_id']}/permissions",
++        json={"page_keys": page_keys},
++        headers=admin_headers,
++    )
++    assert permissions.status_code == 200, permissions.get_json()
++    return _login(client, username, password)
++
++
++def _create_bin(warehouse_id, *, active=True, zone_active=True):
++    suffix = uuid.uuid4().hex[:8].upper()
++    zone_code = f"ZR{suffix}"
++    bin_code = f"BR{suffix}"
++    zone_id = _sql(
++        """
++        INSERT INTO zones
++            (warehouse_id, zone_code, zone_name, zone_type, is_active)
++        VALUES (%s, %s, %s, 'STORAGE', %s)
++        RETURNING zone_id
++        """,
++        (warehouse_id, zone_code, f"{zone_code} 区域", zone_active),
++    )[0][0]
++    bin_id = _sql(
++        """
++        INSERT INTO bins
++            (zone_id, warehouse_id, bin_code, bin_barcode, bin_type,
++             is_active, external_id)
++        VALUES (%s, %s, %s, %s, 'Pickable', %s, gen_random_uuid())
++        RETURNING bin_id
++        """,
++        (zone_id, warehouse_id, bin_code, bin_code, active),
++    )[0][0]
++    return {
++        "bin_id": bin_id,
++        "bin_code": bin_code,
++        "zone_id": zone_id,
++        "zone_code": zone_code,
++        "zone_name": f"{zone_code} 区域",
++    }
++
++
++def _receiver(client, admin_headers, warehouse_ids=(1,)):
++    return _create_role_user(
++        client,
++        admin_headers,
++        role="RECEIVER",
++        page_keys=["dashboard", "inbound"],
++        warehouse_ids=list(warehouse_ids),
++    )
++
++
++def _get(client, headers, query="?warehouse_id=1"):
++    return client.get(f"{RECEIVING_URL}{query}", headers=headers)
++
++
++def test_receiver_sees_only_active_bins_of_the_requested_warehouse(
++    client, auth_headers
++):
++    active = _create_bin(1)
++    second_active = _create_bin(1)
++    inactive_bin = _create_bin(1, active=False)
++    inactive_zone_bin = _create_bin(1, zone_active=False)
++    foreign = _create_bin(2)
++
++    headers = _receiver(client, auth_headers)
++    response = _get(client, headers)
++
++    assert response.status_code == 200, response.get_json()
++    bins = response.get_json()["bins"]
++    ids = {item["bin_id"] for item in bins}
++    assert active["bin_id"] in ids
++    assert second_active["bin_id"] in ids
++    assert inactive_bin["bin_id"] not in ids
++    assert inactive_zone_bin["bin_id"] not in ids
++    assert foreign["bin_id"] not in ids
++
++    entry = next(item for item in bins if item["bin_id"] == active["bin_id"])
++    assert entry == {
++        "bin_id": active["bin_id"],
++        "bin_code": active["bin_code"],
++        "zone_id": active["zone_id"],
++        "zone_code": active["zone_code"],
++        "zone_name": active["zone_name"],
++        "is_active": True,
++        "location_path": f"{active['zone_code']} / {active['bin_code']}",
++    }
++    ordered = [(item["zone_code"], item["bin_code"]) for item in bins]
++    assert ordered == sorted(ordered)
++
++
++def test_receiving_bins_is_scoped_to_the_user_warehouse(client, auth_headers):
++    _create_bin(2)
++    headers = _receiver(client, auth_headers, warehouse_ids=(1,))
++
++    response = _get(client, headers, "?warehouse_id=2")
++
++    assert response.status_code == 403, response.get_json()
++    assert response.get_json()["error"] == "Access denied for this warehouse"
++
++
++def test_receiving_bins_requires_warehouse_id(client, auth_headers):
++    headers = _receiver(client, auth_headers)
++
++    response = _get(client, headers, "")
++
++    assert response.status_code == 400, response.get_json()
++    assert response.get_json()["error"] == "invalid_warehouse_id"
++
++
++@pytest.mark.parametrize("query", ["?warehouse_id=", "?warehouse_id=abc"])
++def test_receiving_bins_rejects_a_non_integer_warehouse_id(
++    client, auth_headers, query
++):
++    # The shared auth guard normalizes warehouse_id for non-admins before
++    # the handler runs; ADMIN bypasses that guard and reaches the
++    # endpoint's own check. Both paths are 400, with the codes below.
++    headers = _receiver(client, auth_headers)
++    receiver_response = _get(client, headers, query)
++    assert receiver_response.status_code == 400, receiver_response.get_json()
++    assert receiver_response.get_json()["error"] == "Invalid warehouse_id"
++
++    admin_response = _get(client, auth_headers, query)
++    assert admin_response.status_code == 400, admin_response.get_json()
++    assert admin_response.get_json()["error"] == "invalid_warehouse_id"
++
++
++def test_manager_and_admin_can_read_receiving_bins(client, auth_headers):
++    _create_bin(1)
++    manager = _create_role_user(
++        client,
++        auth_headers,
++        role="SHIPYARD_MANAGER",
++        page_keys=["dashboard", "inbound"],
++        warehouse_ids=[1],
++    )
++
++    assert _get(client, manager).status_code == 200
++    assert _get(client, auth_headers).status_code == 200
++
++
++def test_receiving_bins_rejects_roles_without_inbound_access(client, auth_headers):
++    outbound = _create_role_user(
++        client,
++        auth_headers,
++        role="OUTBOUND",
++        page_keys=["dashboard", "shipyard-outbound"],
++        warehouse_ids=[1],
++    )
++    outbound_response = _get(client, outbound)
++    assert outbound_response.status_code == 403, outbound_response.get_json()
++    assert outbound_response.get_json()["error"] == "role_forbidden"
++
++    # Holding the inbound page key is not enough: the role gate comes first.
++    viewer = _create_role_user(
++        client,
++        auth_headers,
++        role="VIEWER",
++        page_keys=["dashboard", "inbound"],
++        warehouse_ids=[1],
++    )
++    viewer_response = _get(client, viewer)
++    assert viewer_response.status_code == 403, viewer_response.get_json()
++    assert viewer_response.get_json()["error"] == "role_forbidden"
++
++
++def test_inventory_bins_permission_is_not_widened(client, auth_headers):
++    _create_bin(1)
++    receiver = _receiver(client, auth_headers)
++
++    inventory_denied = client.get(f"{BINS_URL}?warehouse_id=1", headers=receiver)
++    assert inventory_denied.status_code == 403, inventory_denied.get_json()
++    assert inventory_denied.get_json()["error"] == "Permission denied"
++    assert inventory_denied.get_json()["page_key"] == "inventory"
++    assert _get(client, receiver).status_code == 200
++
++    receiving = _get(client, auth_headers).get_json()["bins"]
++    inventory = client.get(f"{BINS_URL}?warehouse_id=1", headers=auth_headers)
++    assert inventory.status_code == 200
++    assert {item["bin_id"] for item in receiving} == {
++        item["bin_id"] for item in inventory.get_json()["bins"]
++    }

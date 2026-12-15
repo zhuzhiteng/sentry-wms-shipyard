@@ -1,0 +1,47 @@
+zh leaves=2712 en leaves=2712
+onlyZh=[]
+onlyEn=[]
+change zh=21 en=21
+  shipyardOutbound.change.action = 生成变更单
+  shipyardOutbound.change.title = 生成变更单
+  shipyardOutbound.change.note = 已按原清单逐行带出明细，可改数量、删行或加行；提交后生成一张新的变更单，原清单不变。
+  shipyardOutbound.change.reason = 变更原因
+  shipyardOutbound.change.reasonPlaceholder = 请填写本次变更的原因
+  shipyardOutbound.change.reasonRequired = 请填写变更原因 → 补全后再提交。
+  shipyardOutbound.change.reasonTooLong = 变更原因不能超过 500 个字符 → 删减后重试。
+  shipyardOutbound.change.submit = 提交变更单
+  shipyardOutbound.change.submitting = 提交中…
+  shipyardOutbound.change.created = 已生成变更单 {{manifestNo}}（基于 {{parentNo}}）。
+  shipyardOutbound.change.parentNote = 基于 {{parentNo}} 生成 · 原因：{{reason}}
+  shipyardOutbound.change.parentOnly = 基于 {{parentNo}} 生成
+  shipyardOutbound.change.viewParent = 查看原单
+  shipyardOutbound.change.childrenTitle = 变更记录
+  shipyardOutbound.change.childrenTime = 生成时间
+  shipyardOutbound.change.childrenReason = 变更原因
+  shipyardOutbound.change.openChild = 查看
+  shipyardOutbound.change.listParent = 变更自 {{parentNo}}
+  shipyardOutbound.change.listChildCount = 已变更 {{count}} 次
+  shipyardOutbound.change.errors.stateConflict = 该清单已作废，不能再生成变更单 → 刷新后改从其他清单生成。
+  shipyardOutbound.change.errors.notFound = 原清单不存在 → 刷新后重试。
+EN shipyardOutbound.change.action = New change order
+EN shipyardOutbound.change.title = New change order
+EN shipyardOutbound.change.note = Lines were copied from the original manifest; you may change quantities, delete rows or add rows. The original manifest stays unchanged.
+EN shipyardOutbound.change.reason = Change reason
+EN shipyardOutbound.change.reasonPlaceholder = Why is this change needed?
+EN shipyardOutbound.change.reasonRequired = Change reason is required → fill it in before submitting.
+EN shipyardOutbound.change.reasonTooLong = Change reason must be 500 characters or fewer → shorten it and try again.
+EN shipyardOutbound.change.submit = Submit change order
+EN shipyardOutbound.change.submitting = Submitting…
+EN shipyardOutbound.change.created = Change order {{manifestNo}} created (based on {{parentNo}}).
+EN shipyardOutbound.change.parentNote = Based on {{parentNo}} · Reason: {{reason}}
+EN shipyardOutbound.change.parentOnly = Based on {{parentNo}}
+EN shipyardOutbound.change.viewParent = View original
+EN shipyardOutbound.change.childrenTitle = Change history
+EN shipyardOutbound.change.childrenTime = Created at
+EN shipyardOutbound.change.childrenReason = Change reason
+EN shipyardOutbound.change.openChild = Open
+EN shipyardOutbound.change.listParent = Changed from {{parentNo}}
+EN shipyardOutbound.change.listChildCount = Changed {{count}} times
+EN shipyardOutbound.change.errors.stateConflict = This manifest is voided and cannot be changed → refresh and pick another manifest.
+EN shipyardOutbound.change.errors.notFound = Original manifest not found → refresh and try again.
+banned hits above (none means 0)

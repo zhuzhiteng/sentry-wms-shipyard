@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router-dom';
 import { api } from '../api.js';
 import { useWarehouse } from '../warehouse.jsx';
@@ -27,15 +28,15 @@ import { formatDateOnly } from '../utils/date.js';
 // navigation and can be linked to.
 
 const TABS = [
-  { key: 'waiting', label: 'Waiting' },
-  { key: 'ready-to-ship', label: 'Ready to Ship' },
+  { key: 'waiting', labelKey: 'backorders.tabs.waiting' },
+  { key: 'ready-to-ship', labelKey: 'backorders.tabs.readyToShip' },
 ];
 
 const CANCEL_REASONS = [
-  { value: 'found', label: 'Found in warehouse' },
-  { value: 'customer_asked', label: 'Customer asked to cancel' },
-  { value: 'refunded', label: 'Refunded' },
-  { value: 'other', label: 'Other' },
+  { value: 'found', labelKey: 'backorders.cancelReasons.found' },
+  { value: 'customer_asked', labelKey: 'backorders.cancelReasons.customerAsked' },
+  { value: 'refunded', labelKey: 'backorders.cancelReasons.refunded' },
+  { value: 'other', labelKey: 'backorders.cancelReasons.other' },
 ];
 
 
@@ -45,13 +46,14 @@ const CANCEL_REASONS = [
 // rendered explicitly: "no open PO" has to read differently from a field that
 // did not load.
 function OrderedLine({ openPo }) {
-  if (!openPo) return <div>not on an open PO</div>;
+  const { t } = useTranslation();
+  if (!openPo) return <div>{t('backorders.items.notOnOpenPo')}</div>;
   return (
     <div>
-      on <span className="mono">{openPo.po_number}</span>
+      {t('backorders.items.onPo')} <span className="mono">{openPo.po_number}</span>
       {openPo.expected_date
-        ? `, expected ${formatDateOnly(openPo.expected_date)}`
-        : ', no expected date'}
+        ? t('backorders.items.expectedOn', { date: formatDateOnly(openPo.expected_date) })
+        : t('backorders.items.noExpectedDate')}
     </div>
   );
 }
@@ -59,8 +61,9 @@ function OrderedLine({ openPo }) {
 // a SKU alone is not enough to know what you are looking at when
 // working the queue, so the name sits under the mono SKU line.
 function ItemsCell({ items }) {
+  const { t } = useTranslation();
   if (!items || items.length === 0) {
-    return <span style={{ color: 'var(--text-secondary)' }}>(none)</span>;
+    return <span style={{ color: 'var(--text-secondary)' }}>{t('backorders.items.none')}</span>;
   }
   return (
     <div style={{ fontSize: 12, lineHeight: 1.4 }}>
@@ -81,6 +84,7 @@ function ItemsCell({ items }) {
 
 
 export default function Backorders() {
+  const { t } = useTranslation();
   const { warehouseId } = useWarehouse();
   // : the tab lives in the URL, not local state, so returning to this
   // page (or sharing the link) keeps the operator on the queue they were
@@ -88,7 +92,7 @@ export default function Backorders() {
   // rather than rendering an empty grid against a tab the API rejects.
   const [searchParams, setSearchParams] = useSearchParams();
   const tabParam = searchParams.get('tab');
-  const tab = TABS.some((t) => t.key === tabParam) ? tabParam : 'waiting';
+  const tab = TABS.some((x) => x.key === tabParam) ? tabParam : 'waiting';
 
   function setTab(key) {
     const next = new URLSearchParams(searchParams);
@@ -125,10 +129,10 @@ export default function Backorders() {
       setRows(data.backorders || []);
     } else {
       setRows([]);
-      setActionError('Failed to load backorders.');
+      setActionError(t('backorders.errors.load'));
     }
     setLoading(false);
-  }, [tab, warehouseId]);
+  }, [tab, warehouseId, t]);
 
   useEffect(() => { load(); }, [load]);
 
@@ -157,12 +161,12 @@ export default function Backorders() {
     if (!res?.ok) {
       let data = null;
       try { data = await res?.json(); } catch (_) { /* non-JSON */ }
-      setCancelError(data?.error || 'Failed to cancel backorder.');
+      setCancelError(data?.error || t('backorders.errors.cancel'));
       return;
     }
     const soNumber = cancelTarget.so_number;
     closeCancel();
-    setSuccessBanner(`Backorder ${soNumber} cancelled (${cancelReason}).`);
+    setSuccessBanner(t('backorders.cancelled', { soNumber, reason: cancelReason }));
     setTimeout(() => setSuccessBanner(''), 6000);
     load();
   }
@@ -171,13 +175,13 @@ export default function Backorders() {
   // "Fulfillable since" so the operator can prioritise the longest-
   // waiting ready batch first.
   const baseColumns = [
-    { key: 'so_number', label: 'Backorder #', mono: true },
-    { key: 'parent_so_number', label: 'Parent SO', mono: true,
+    { key: 'so_number', label: t('backorders.columns.backorderNumber'), mono: true },
+    { key: 'parent_so_number', label: t('backorders.columns.parentSo'), mono: true,
       render: (r) => r.parent_so_number || <span style={{ color: 'var(--text-secondary)' }}>-</span> },
-    { key: 'customer_name', label: 'Customer',
+    { key: 'customer_name', label: t('backorders.columns.customer'),
       render: (r) => r.customer_name || <span style={{ color: 'var(--text-secondary)' }}>-</span> },
-    { key: 'items', label: 'Items', render: (r) => <ItemsCell items={r.items} /> },
-    { key: 'days_waiting', label: 'Days waiting',
+    { key: 'items', label: t('backorders.columns.items'), render: (r) => <ItemsCell items={r.items} /> },
+    { key: 'days_waiting', label: t('backorders.columns.daysWaiting'),
       render: (r) => (
         <span className="mono">
           {r.days_waiting}
@@ -188,7 +192,7 @@ export default function Backorders() {
 
   const readyColumn = {
     key: 'fulfillable_since',
-    label: 'Fulfillable since',
+    label: t('backorders.columns.fulfillableSince'),
     render: (r) => r.fulfillable_since
       ? new Date(r.fulfillable_since).toLocaleDateString()
       : <span style={{ color: 'var(--text-secondary)' }}>-</span>,
@@ -201,9 +205,9 @@ export default function Backorders() {
       <button
         className="btn btn-sm btn-danger"
         onClick={(e) => { e.stopPropagation(); openCancel(r); }}
-        title="Cancel this backorder"
+        title={t('backorders.cancel.thisBackorder')}
       >
-        Cancel
+        {t('common.cancel')}
       </button>
     ),
   };
@@ -221,7 +225,7 @@ export default function Backorders() {
 
   return (
     <div>
-      <PageHeader title="Backorders" />
+      <PageHeader title={t('backorders.title')} />
       {successBanner && (
         <div
           role="status"
@@ -243,15 +247,15 @@ export default function Backorders() {
       )}
       <div className="section">
         <div role="tablist" style={{ display: 'flex', gap: 4, marginBottom: 12 }}>
-          {TABS.map((t) => (
+          {TABS.map((x) => (
             <button
-              key={t.key}
+              key={x.key}
               role="tab"
-              aria-selected={tab === t.key}
-              className={`btn ${tab === t.key ? 'btn-primary' : ''}`}
-              onClick={() => setTab(t.key)}
+              aria-selected={tab === x.key}
+              className={`btn ${tab === x.key ? 'btn-primary' : ''}`}
+              onClick={() => setTab(x.key)}
             >
-              {t.label}
+              {t(x.labelKey)}
             </button>
           ))}
         </div>
@@ -261,8 +265,8 @@ export default function Backorders() {
           data={rows}
           loading={loading}
           emptyMessage={tab === 'waiting'
-            ? 'No backorders waiting for stock.'
-            : 'No backorders are ready to ship right now.'}
+            ? t('backorders.empty.waiting')
+            : t('backorders.empty.ready')}
           onRowClick={openRow}
           clickColumn="so_number"
         />
@@ -286,19 +290,19 @@ export default function Backorders() {
 
       {cancelTarget && (
         <Modal
-          title={`Cancel backorder ${cancelTarget.so_number}?`}
+          title={t('backorders.cancel.title', { soNumber: cancelTarget.so_number })}
           onClose={closeCancel}
           footer={
             <>
               <button className="btn" onClick={closeCancel} disabled={cancelSubmitting}>
-                Keep Backorder
+                {t('backorders.cancel.keep')}
               </button>
               <button
                 className="btn btn-danger"
                 onClick={submitCancel}
                 disabled={cancelSubmitting}
               >
-                {cancelSubmitting ? 'Cancelling...' : 'Cancel Backorder'}
+                {cancelSubmitting ? t('backorders.cancel.submitting') : t('backorders.cancel.submit')}
               </button>
             </>
           }
@@ -307,20 +311,19 @@ export default function Backorders() {
             <div className="form-error" style={{ marginBottom: 12 }}>{cancelError}</div>
           )}
           <p style={{ fontSize: 13, marginBottom: 12 }}>
-            Cancelling will mark <strong>{cancelTarget.so_number}</strong> as
-            CANCELLED. The parent SO (<span className="mono">{cancelTarget.parent_so_number}</span>)
-            is unaffected. A backorder.cancelled event fires on the
-            integration outbox + Teams channel.
+            {t('backorders.cancel.bodyPrefix')}{' '}
+            <strong>{cancelTarget.so_number}</strong>{' '}
+            {t('backorders.cancel.bodyMiddle')}<span className="mono">{cancelTarget.parent_so_number}</span>{t('backorders.cancel.bodySuffix')}
           </p>
           <div className="form-group">
-            <label>Reason</label>
+            <label>{t('backorders.cancel.reason')}</label>
             <select
               className="form-select"
               value={cancelReason}
               onChange={(e) => setCancelReason(e.target.value)}
             >
               {CANCEL_REASONS.map((r) => (
-                <option key={r.value} value={r.value}>{r.label}</option>
+                <option key={r.value} value={r.value}>{t(r.labelKey)}</option>
               ))}
             </select>
           </div>

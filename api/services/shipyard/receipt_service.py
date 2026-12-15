@@ -51,6 +51,7 @@ from services.shipyard.errors import (
     TicketNotFoundError,
     TicketStateError,
 )
+from services.shipyard.label_mismatch_service import record_label_mismatch
 from services.shipyard.label_ocr import recognize_label_image
 from services.shipyard.label_recognition_service import (
     append_required_field_mismatches,
@@ -60,6 +61,12 @@ from services.shipyard.label_recognition_service import (
     save_label_recognition,
 )
 from services.shipyard.manifest_service import get_manifest_payload
+from services.shipyard.photo_watermark import watermark_photo
+from services.shipyard.ticket_split_service import (
+    apply_ticket_splits,
+    plan_ticket_splits,
+    splits_for_receipt,
+)
 from utils.uploads import MAX_UPLOAD_BYTES
 
 ALLOWED_PHOTO_KINDS = {
@@ -115,7 +122,7 @@ def _ticket_context(db, ticket_id: str, *, for_update: bool = False):
     # a bound parameter and never reaches this string.
     lock_clause = "FOR UPDATE OF t" if for_update else ""
     query = f"""
-        SELECT t.ticket_id, t.ticket_no, t.inbound_line_id,
+        SELECT t.ticket_id, t.ticket_no, t.inbound_line_id, t.item_id,
                t.declared_quantity, t.received_quantity,
                t.on_hand_quantity, t.expected_pallet_count,
                t.assigned_bin_id, t.location_path_snapshot,
@@ -123,6 +130,7 @@ def _ticket_context(db, ticket_id: str, *, for_update: bool = False):
                t.shortage_note,
                l.line_id, l.source_row_no, l.ship_no,
                l.engineering_no, l.production_drawing_no,
+               l.declared_quantity AS line_declared_quantity,
                l.drawing_name, l.manufacturer_name, l.material_code, l.item_name,
                l.item_spec, l.unit, l.project_binding_id,
                m.manifest_id, m.manifest_no, m.warehouse_id,
@@ -279,6 +287,39 @@ def _scan_field_mismatches(
     return mismatches
 
 
+def _label_mismatch_payload(context, scan, details, actor: str) -> dict[str, Any]:
+    """Shape the D-23 record for the "吊牌字段与票货不一致" rejection.
+
+    It rides on the exception object (``exc.label_mismatch``) instead of the
+    response body, so the rejection the operator sees stays byte-identical.
+    """
+    mismatches = details.get("mismatches") or []
+    scanned: dict[str, Any] = {}
+    expected: dict[str, Any] = {}
+    fields: list[str] = []
+    for item in mismatches:
+        field = item.get("field")
+        if not field:
+            continue
+        fields.append(field)
+        scanned[field] = item.get("actual")
+        expected[field] = item.get("expected")
+    return {
+        "warehouse_id": int(context.warehouse_id),
+        "ticket_id": str(context.ticket_id),
+        "manifest_id": str(context.manifest_id),
+        "ship_no": getattr(scan, "ship_no", None) or context.ship_no,
+        "manufacturer_name": (
+            getattr(scan, "manufacturer_name", None)
+            or context.expected_manufacturer_name
+        ),
+        "scanned_fields": scanned,
+        "expected_fields": expected,
+        "fields": fields,
+        "actor": actor,
+    }
+
+
 def _validate_scan_fields(
     context,
     scan,
@@ -399,6 +440,15 @@ def _photo_payload(row) -> dict[str, Any]:
         "content_type": row.content_type,
         "file_size": row.file_size,
         "file_sha256": row.file_sha256,
+        # B61: the verify endpoint calls the same digest "sha256"; expose both so
+        # the detail payload and the verify response agree without dropping the
+        # long-standing key. `purged_at` is set once the retention purge cleared
+        # the bytes (D-39).
+        "sha256": row.file_sha256,
+        "purged_at": _iso(row.purged_at),
+        # D-40: a mistaken upload is marked here; its bytes are kept.
+        "voided_at": _iso(row.voided_at),
+        "void_reason": row.void_reason,
         "uploaded_by": row.uploaded_by,
         "created_at": _iso(row.created_at),
     }
@@ -574,6 +624,15 @@ def save_ticket_photo(
             {"content_type": content_type},
         )
     suffix = _normalize_suffix(tag_suffix)
+    # D-35: burn the watermark before hashing, so `file_sha256` covers exactly
+    # the bytes a reader will get back.
+    content = watermark_photo(
+        db,
+        content=content,
+        content_type=content_type,
+        warehouse_id=context.warehouse_id,
+        actor=uploaded_by,
+    )
     row = db.execute(
         text(
             """
@@ -588,7 +647,7 @@ def save_ticket_photo(
             RETURNING photo_id, ticket_id, warehouse_id, receipt_id,
                       pallet_id, tag_suffix, photo_kind, file_name,
                       content_type, file_size, file_sha256, uploaded_by,
-                      created_at
+                      created_at, purged_at, voided_at, void_reason
             """
         ),
         {
@@ -726,6 +785,20 @@ def recognize_ticket_label_photo(
         status=status,
         actor=uploaded_by,
     )
+    if mismatches:
+        # D-47: a blocking mismatch is recorded right here, with the photo and
+        # recognition that produced it. The same photo records at most once; a
+        # replay is a no-op through the partial unique index.
+        mismatch_payload = _label_mismatch_payload(
+            context,
+            scan,
+            {"mismatches": mismatches},
+            uploaded_by,
+        )
+        mismatch_payload["photo_id"] = photo["photo_id"]
+        mismatch_payload["recognition_id"] = recognition["recognition_id"]
+        record_label_mismatch(db, payload=mismatch_payload)
+        db.commit()
     return {
         "matched": status == SHIPYARD_LABEL_RECOGNITION_MATCHED,
         "needs_suffix": suffix is None,
@@ -744,7 +817,8 @@ def get_photo(db, *, photo_id: str) -> dict[str, Any]:
             SELECT photo_id, ticket_id, warehouse_id, receipt_id,
                    pallet_id, tag_suffix, photo_kind, file_name,
                    content_type, file_size, file_sha256, file_bytes,
-                   uploaded_by, created_at
+                   uploaded_by, created_at, purged_at, voided_at,
+                   void_reason
               FROM shipyard_photos
              WHERE photo_id = :photo_id
             """
@@ -758,7 +832,8 @@ def get_photo(db, *, photo_id: str) -> dict[str, Any]:
     payload["ticket_id"] = str(row.ticket_id)
     payload["receipt_id"] = str(row.receipt_id) if row.receipt_id else None
     payload["pallet_id"] = str(row.pallet_id) if row.pallet_id else None
-    payload["file_bytes"] = bytes(row.file_bytes)
+    # D-39: the retention purge leaves the row behind without bytes.
+    payload["file_bytes"] = bytes(row.file_bytes) if row.file_bytes else None
     return payload
 
 
@@ -781,6 +856,29 @@ def _shortage_status_after_receipt(
     if current_status == SHIPYARD_SHORTAGE_PARTIAL_REPLENISHMENT:
         return current_status
     return SHIPYARD_SHORTAGE_PENDING_REPORT
+
+
+def _line_status(db, line_id: str) -> str:
+    """Line status aggregated over every ticket of the line (D-25 splits)."""
+
+    totals = db.execute(
+        text(
+            """
+            SELECT COALESCE(SUM(t.declared_quantity), 0) AS declared_quantity,
+                   COALESCE(SUM(t.received_quantity), 0) AS received_quantity
+              FROM shipyard_cargo_tickets t
+             WHERE t.inbound_line_id = :line_id
+            """
+        ),
+        {"line_id": line_id},
+    ).fetchone()
+    declared = Decimal(totals.declared_quantity)
+    received = Decimal(totals.received_quantity)
+    if declared > 0 and received >= declared:
+        return SHIPYARD_LINE_RECEIVED
+    if received > 0:
+        return SHIPYARD_LINE_PARTIAL
+    return SHIPYARD_LINE_PENDING
 
 
 def _refresh_manifest_status(db, manifest_id: str) -> str:
@@ -1072,6 +1170,7 @@ def _receipt_summary(db, receipt_id: str) -> dict[str, Any]:
             }
             for photo in evidence
         ],
+        "splits": splits_for_receipt(db, receipt),
         "manifest": {
             "manifest_id": str(receipt.manifest_id),
             "status": manifest_payload["manifest"]["status"],
@@ -1153,7 +1252,18 @@ def confirm_ticket_receipt(
                 },
             )
         effective_scan = recognition_scan_view(recognition, suffix=suffix)
-        _validate_scan_fields(context, effective_scan)
+        try:
+            _validate_scan_fields(context, effective_scan)
+        except PalletValidationError as exc:
+            # D-23: remember the rejection, still reject with the same error.
+            exc.label_mismatch = _label_mismatch_payload(
+                context, effective_scan, exc.details, received_by
+            )
+            # D-47: carry the photo/recognition so a recognition-stage record
+            # for this photo is not written a second time here.
+            exc.label_mismatch["photo_id"] = str(scan.photo_id)
+            exc.label_mismatch["recognition_id"] = str(recognition.recognition_id)
+            raise
         required_mismatches: list[dict[str, Any]] = []
         append_required_field_mismatches(
             required_mismatches,
@@ -1269,6 +1379,18 @@ def confirm_ticket_receipt(
         effective_scans,
         received_by,
     )
+    split_groups = plan_ticket_splits(
+        db,
+        context=context,
+        splits=validated.splits,
+        suffixes=suffixes,
+        received_quantity=validated.received_quantity,
+    )
+    split_received = sum(
+        (group["received"] for group in split_groups), Decimal(0)
+    )
+    receipt_quantity = validated.received_quantity - split_received
+    receipt_balance_after = new_on_hand - split_received
 
     receipt = db.execute(
         text(
@@ -1292,8 +1414,8 @@ def confirm_ticket_receipt(
             "ticket_id": ticket_id,
             "idempotency_key": validated.idempotency_key,
             "previous_received_quantity": context.received_quantity,
-            "received_quantity": validated.received_quantity,
-            "balance_after": new_on_hand,
+            "received_quantity": receipt_quantity,
+            "balance_after": receipt_balance_after,
             "resulting_ticket_status": ticket_status,
             "bin_id": context.assigned_bin_id,
             "location_path_snapshot": context.location_path_snapshot,
@@ -1333,13 +1455,18 @@ def confirm_ticket_receipt(
             "shortage_status": shortage_status,
         },
     )
-    line_status = (
-        SHIPYARD_LINE_RECEIVED
-        if new_received >= context.declared_quantity
-        else SHIPYARD_LINE_PARTIAL
-        if new_received > 0
-        else SHIPYARD_LINE_PENDING
+    applied_splits = apply_ticket_splits(
+        db,
+        context=context,
+        groups=split_groups,
+        pallet_ids_by_suffix=dict(zip(suffixes, pallet_ids)),
+        received_by=received_by,
+        source_declared=context.declared_quantity,
+        source_received=new_received,
+        source_on_hand=new_on_hand,
+        device_id=validated.client_device_id,
     )
+    line_status = _line_status(db, context.line_id)
     db.execute(
         text(
             """
@@ -1368,14 +1495,36 @@ def confirm_ticket_receipt(
             "ticket_id": ticket_id,
             "source_type": SHIPYARD_LEDGER_RECEIPT,
             "source_id": receipt_id,
-            "quantity_delta": validated.received_quantity,
-            "balance_after": new_on_hand,
+            "quantity_delta": receipt_quantity,
+            "balance_after": receipt_balance_after,
             "warehouse_id": context.warehouse_id,
             "bin_id": context.assigned_bin_id,
             "location_path_snapshot": context.location_path_snapshot,
             "actor": received_by,
         },
     )
+    receipt_details = {
+        "ticket_id": ticket_id,
+        "ticket_no": context.ticket_no,
+        "manifest_id": str(context.manifest_id),
+        "receipt_id": str(receipt_id),
+        "received_quantity": _decimal_text(validated.received_quantity),
+        "cumulative_received_quantity": _decimal_text(new_received),
+        "short_quantity": _decimal_text(
+            max(context.declared_quantity - new_received, Decimal(0))
+        ),
+        "tag_suffixes": suffixes,
+        "ticket_status": ticket_status,
+        "manifest_status": manifest_status,
+        "location_path_snapshot": context.location_path_snapshot,
+    }
+    if applied_splits:
+        # D-25: this receipt was split; the source kept only part of it.
+        receipt_details["booked_quantity"] = _decimal_text(receipt_quantity)
+        receipt_details["split_quantity"] = _decimal_text(split_received)
+        receipt_details["split_ticket_ids"] = [
+            split["new_ticket_id"] for split in applied_splits
+        ]
     write_audit_log(
         db,
         action_type=ACTION_SHIPYARD_TICKET_RECEIVED,
@@ -1384,21 +1533,7 @@ def confirm_ticket_receipt(
         user_id=received_by,
         warehouse_id=context.warehouse_id,
         device_id=validated.client_device_id,
-        details={
-            "ticket_id": ticket_id,
-            "ticket_no": context.ticket_no,
-            "manifest_id": str(context.manifest_id),
-            "receipt_id": str(receipt_id),
-            "received_quantity": _decimal_text(validated.received_quantity),
-            "cumulative_received_quantity": _decimal_text(new_received),
-            "short_quantity": _decimal_text(
-                max(context.declared_quantity - new_received, Decimal(0))
-            ),
-            "tag_suffixes": suffixes,
-            "ticket_status": ticket_status,
-            "manifest_status": manifest_status,
-            "location_path_snapshot": context.location_path_snapshot,
-        },
+        details=receipt_details,
     )
     db.commit()
     return _receipt_summary(db, str(receipt_id))

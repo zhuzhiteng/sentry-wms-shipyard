@@ -1,0 +1,38 @@
+B75 role matrix observed in E2E (roles.spec.js; 1 worker)
+
+All five accounts: cache for the role removed, cookies cleared, real login form
+submitted, URL reached '/', no 「无权限访问，请联系管理员」, topbar picker
+showed APT-LAB, then sidebar links were asserted one by one.
+
+admin:
+  visible: 船厂库存看板, 船厂报表, 船厂正式出库, 船厂入库导入,
+           到货验收单, 入库动态, 船厂后台设置, 审计日志, 基础数据
+  hidden:  —
+manager:
+  visible: 船厂库存看板, 船厂报表, 船厂正式出库, 船厂入库导入,
+           到货验收单, 入库动态, 船厂后台设置, 审计日志
+  hidden:  基础数据
+receiver:
+  visible: 入库动态
+  hidden:  船厂库存看板, 船厂报表, 船厂正式出库, 船厂入库导入,
+           到货验收单, 船厂后台设置, 审计日志, 基础数据
+outbound:
+  visible: 船厂库存看板, 船厂正式出库
+  hidden:  船厂报表, 船厂入库导入, 到货验收单, 入库动态,
+           船厂后台设置, 审计日志, 基础数据
+viewer:
+  visible: 船厂库存看板, 船厂正式出库, 入库动态, 审计日志
+  hidden:  船厂报表, 船厂入库导入, 到货验收单, 船厂后台设置, 基础数据
+
+Write-entry gates (same manager-found IN_STOCK ticket with pallets and same
+LOADED order reused by all three cases; no write submitted):
+  OUTBOUND detail: no 拆票 / 撤销装车 / 退回入库 button.
+  VIEWER   detail: no 拆票 / 撤销装车 / 退回入库 button.
+  ADMIN    detail: all three buttons visible.
+
+Unauthorized API (75-api-denied.txt):
+  RECEIVER GET /api/shipyard/inventory/tickets?warehouse_id=1 -> 403;
+  ticket list re-read by manager is unchanged.
+  VIEWER POST /api/shipyard/inbound/tickets/<id>/split with valid
+  {tag_suffixes, reason} -> 403; original ticket fields unchanged and no new
+  IN_STOCK ticket.

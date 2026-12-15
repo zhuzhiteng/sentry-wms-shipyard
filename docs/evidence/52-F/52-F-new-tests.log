@@ -1,0 +1,25 @@
+# B52 两个新增用例（-t 过滤，证明用例本身独立通过）
+
+
+ RUN  v4.1.12 C:/Users/wang/IdeaProjects/sentry-wms-shipyard/admin
+
+ ✓ src/test/shipyard-outbound.test.jsx (66 tests | 64 skipped) 765ms
+     ✓ 撤销已装车单据显示先撤装车的本地中文，不透传后端原文  501ms
+
+ Test Files  1 passed (1)
+      Tests  2 passed | 64 skipped (66)
+   Start at  23:41:05
+   Duration  3.29s (transform 412ms, setup 440ms, import 511ms, tests 765ms, environment 1.29s)
+
+
+
+ RUN  v4.1.12 C:/Users/wang/IdeaProjects/sentry-wms-shipyard/admin
+
+ ✓ src/test/shipyard-outbound.test.jsx (66 tests | 65 skipped) 430ms
+     ✓ 撤销遇到未知错误码仍落到通用文案  426ms
+
+ Test Files  1 passed (1)
+      Tests  1 passed | 65 skipped (66)
+   Start at  23:41:09
+   Duration  2.83s (transform 387ms, setup 384ms, import 500ms, tests 430ms, environment 1.26s)
+

@@ -1,0 +1,18 @@
+B29 静态检查
+============
+
+1) 新增组件里的中文字符残留（应为 0）：0
+2) 页面新增行里的中文字符（应为 0，文案全走 i18n）：0
+
+3) git grep -nE '>[A-Z][A-Za-z ]{6,}<' -- <本批三个页面/组件文件>
+   匹配数：0（无硬编码长英文文案）
+
+4) 错误码本地化映射（不回显后端 error 原文）
+   页面列表：invalid_* / ticket_not_found / role_forbidden → ERROR_KEY_BY_CODE，其余走 friendlyError
+   建单：zone_not_found / role_forbidden → 本地文案，403 兜底
+   详情/录入/提交/确认/取消：count_lines_incomplete / count_not_editable /
+     count_state_conflict（带 ticket_no 时走 else 分支）/ count_would_go_negative /
+     invalid_count_line / zone_not_found / shipyard_count_not_found / role_forbidden
+
+5) 二次确认文案：approveConfirm 写明写 ADJUSTMENT 流水并覆盖库存且不可撤销
+                  cancelConfirm 写明作废且不写流水

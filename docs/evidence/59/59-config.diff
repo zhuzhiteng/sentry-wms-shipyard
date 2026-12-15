@@ -1,0 +1,29 @@
+diff --git a/.gitleaks.toml b/.gitleaks.toml
+index 0b7874b..f435792 100644
+--- a/.gitleaks.toml
++++ b/.gitleaks.toml
+@@ -35,4 +35,24 @@ regexes = [
+   # signature verification, in .github/workflows/test.yml and
+   # api/tests/test_webhook_dispatcher_pubsub_signing.py.
+   '''0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef''',
++  # deploy/shipyard-production.env.example (history only, commit 00258f3):
++  # the template placeholder used for JWT_SECRET, SENTRY_TOKEN_PEPPER and
++  # SENTRY_PUBSUB_HMAC_KEY. Literal "fill me in" text, not a credential.
++  '''REPLACE_WITH_64_HEX_CHARACTERS''',
++  # api/tests/shipyard/test_shipyard_pickup.py (history only, commit 32a38f2):
++  # fixed test-only idempotency key of the pickup confirm call.
++  '''pickup-outbound-test-001''',
++  # Outbound / evidence-script idempotency keys that B49/B50/B54 evidence files
++  # captured verbatim. Exact values only -- deliberately NOT a prefix rule:
++  # an unmasked key written into evidence later must turn CI red again, and the
++  # fix belongs in the evidence hygiene rule (#2 of B59), not in a wider
++  # allowlist.
++  '''outbound-8fa152b6-a9b2-4ff4-9bcc-061600c140ad''',
++  '''outbound-0f6077ce-da6d-453b-a79c-cce7010e41f0''',
++  '''outbound-7f3c1d2a''',
++  '''b49-evidence-ae44580c-c6a4-4c1a-ae62-dba7d42caa37''',
++  '''b49-evidence-25319be1-9ea5-4997-8210-b7cd5540b524''',
++  # NOTE(merge wang -> main): 前两条（REPLACE_WITH_64_HEX_CHARACTERS、
++  # pickup-outbound-test-001）在 origin/main 的 c8abb1f 里已经加过，
++  # 合并时本文件必然冲突；解法是两边条目取并集，不要删任何一条。
+ ]

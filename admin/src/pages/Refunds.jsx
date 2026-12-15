@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { api } from '../api.js';
 import DataTable from '../components/DataTable.jsx';
 import PageHeader from '../components/PageHeader.jsx';
@@ -14,6 +15,7 @@ import Modal from '../components/Modal.jsx';
 const REFUND_STATUS_OPTIONS = ['All', 'SHIPPED', 'CANCELLED'];
 
 export default function Refunds() {
+  const { t } = useTranslation();
   const [refunds, setRefunds] = useState([]);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('All');
@@ -52,18 +54,18 @@ export default function Refunds() {
   }
 
   const columns = [
-    { key: 'so_number', label: 'Refund', mono: true },
-    { key: 'customer_name', label: 'Customer', render: (r) => r.customer_name || '-' },
-    { key: 'status', label: 'Status', render: (r) => <StatusTag status={r.status} /> },
+    { key: 'so_number', label: t('refunds.table.colRefund'), mono: true },
+    { key: 'customer_name', label: t('refunds.table.colCustomer'), render: (r) => r.customer_name || '-' },
+    { key: 'status', label: t('refunds.table.colStatus'), render: (r) => <StatusTag status={r.status} /> },
     {
-      key: 'created_at', label: 'Refunded', mono: true,
+      key: 'created_at', label: t('refunds.table.colRefunded'), mono: true,
       render: (r) => (r.created_at ? r.created_at.slice(0, 10) : '-'),
     },
   ];
 
   return (
     <div>
-      <PageHeader title="Refunds" />
+      <PageHeader title={t('refunds.title')} />
       <div className="filter-bar">
         <select
           className="form-select"
@@ -72,13 +74,13 @@ export default function Refunds() {
           onChange={(e) => setStatusFilter(e.target.value)}
         >
           {REFUND_STATUS_OPTIONS.map((s) => (
-            <option key={s} value={s}>{s === 'All' ? 'All statuses' : s}</option>
+            <option key={s} value={s}>{s === 'All' ? t('refunds.filter.allStatuses') : s}</option>
           ))}
         </select>
         <input
           className="form-input"
           style={{ width: 260 }}
-          placeholder="Search by refund number"
+          placeholder={t('refunds.filter.searchPlaceholder')}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
@@ -89,26 +91,26 @@ export default function Refunds() {
         data={refunds}
         onRowClick={openRefund}
         clickColumn="so_number"
-        emptyMessage="No refunds found"
+        emptyMessage={t('refunds.table.empty')}
       />
 
       {selected && detail && (
         <Modal
-          title={`Refund ${detail.so_number}`}
+          title={t('refunds.modal.title', { number: detail.so_number })}
           onClose={closeDetail}
-          footer={<button className="btn" onClick={closeDetail}>Close</button>}
+          footer={<button className="btn" onClick={closeDetail}>{t('common.close')}</button>}
           size="wide"
         >
           <section className="section">
-            <div className="section-title">Summary</div>
+            <div className="section-title">{t('refunds.modal.summary')}</div>
             <div className="detail-grid detail-grid-2col" style={{ marginBottom: 0 }}>
-              <span className="detail-label">Status</span>
+              <span className="detail-label">{t('refunds.modal.status')}</span>
               <span><StatusTag status={detail.status} /></span>
-              <span className="detail-label">Customer</span>
+              <span className="detail-label">{t('refunds.modal.customer')}</span>
               <span>{detail.customer_name || '-'}</span>
               {detail.parent_so_number && (
                 <>
-                  <span className="detail-label">Original order</span>
+                  <span className="detail-label">{t('refunds.modal.originalOrder')}</span>
                   <span className="mono">{detail.parent_so_number}</span>
                 </>
               )}
@@ -116,14 +118,14 @@ export default function Refunds() {
           </section>
 
           <section className="section" style={{ marginBottom: 0 }}>
-            <div className="section-title">Refunded Lines</div>
+            <div className="section-title">{t('refunds.modal.linesTitle')}</div>
             {lines.length > 0 ? (
               <table className="lines-table">
                 <thead>
                   <tr>
                     <th>SKU</th>
-                    <th>Item</th>
-                    <th style={{ textAlign: 'right' }}>Qty</th>
+                    <th>{t('refunds.lines.colItem')}</th>
+                    <th style={{ textAlign: 'right' }}>{t('refunds.lines.colQty')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -137,7 +139,7 @@ export default function Refunds() {
                 </tbody>
               </table>
             ) : (
-              <p style={{ fontSize: 13, color: 'var(--text-secondary)' }}>No refund lines</p>
+              <p style={{ fontSize: 13, color: 'var(--text-secondary)' }}>{t('refunds.lines.empty')}</p>
             )}
           </section>
         </Modal>

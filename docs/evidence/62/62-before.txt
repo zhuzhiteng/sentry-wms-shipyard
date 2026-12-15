@@ -1,0 +1,27 @@
+B62 之前（HEAD）的事实
+
+跑法：仓库根目录 git show HEAD:<path> 取改动前原文，不读工作区。
+
+1) 上传校验只有魔数嗅探，没有解码校验
+   grep -c 'ensure_decodable' api/utils/uploads.py -> 0
+   grep -c 'from PIL' api/utils/uploads.py -> 0
+   def safe_upload_name(raw_name: str, *, fallback: str) -> str:
+   def read_upload_bytes(
+   def detect_image_content_type(content: bytes) -> str:
+
+2) 水印不做 EXIF 转正
+   grep -c 'exif_transpose' photo_watermark.py -> 0
+   grep -c 'ImageOps' photo_watermark.py -> 0
+
+3) 共享夹具只有 16 字节（PNG 魔数 + IHDR，无 IDAT/IEND），Pillow 解不开
+   PNG_BYTES = (
+       b"\x89PNG\r\n\x1a\n"
+       b"\x00\x00\x00\rIHDR"
+       b"\x00\x00\x00\x01\x00\x00\x00\x01"
+       b"\x08\x06\x00\x00\x00\x1f\x15\xc4\x89"
+   )
+
+4) E2E 要求下载字节与上传字节完全相同（水印一旦生效必然红）
+   line 1164: if first_photo.status_code != 200 or first_photo.content != PNG_BYTES:
+
+5) 基线门禁：后端 3367 passed / 59 skipped；船厂 349 passed（B61 报告与台账）

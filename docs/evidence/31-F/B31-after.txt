@@ -1,0 +1,26 @@
+B31 改后核对
+HEAD（改动前）= c6c1657
+代码提交 = 4abb71b（10 文件 +551/−398）
+git diff --stat（未含新建测试文件）：
+ admin/src/i18n/en.json                      | 282 +++++++++++++--------------
+ admin/src/i18n/zh-CN.json                   | 284 ++++++++++++++--------------
+ admin/src/pages/ShipyardOutbound.jsx        |  30 +--
+ admin/src/pages/ShipyardSettings.jsx        |  30 +--
+ admin/src/test/shipyard-acceptance.test.jsx |  60 +++---
+ admin/src/test/shipyard-inbound.test.jsx    |  30 +--
+ admin/src/test/shipyard-inventory.test.jsx  |  36 ++--
+ admin/src/test/shipyard-outbound.test.jsx   |  42 ++--
+ admin/src/test/shipyard-settings.test.jsx   |   2 +-
+ 9 files changed, 398 insertions(+), 398 deletions(-)
+
+新增文件：admin/src/test/shipyard-terminology.test.jsx（6 项）
+  行数：153
+页面行数（未因换文案改变）：
+  admin/src/pages/ShipyardOutbound.jsx: 1236 行
+  admin/src/pages/ShipyardSettings.jsx: 541 行
+
+构建产物（dist/assets）：
+  JS 1,055,446 B（index-D8wqip2w.js）；CSS 29,654 B（index-C-_3DjPE.css，hash 未变）
+  JS 变化：1,050,372 -> 1,055,446（+5,074 B / +0.48%）；gzip 266.54 -> 267.73 kB
+
+测试基线核对：39/351 -> 40/357（+1 文件 / +6 项）

@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { api } from '../api.js';
 import { catalogEntry } from '../utils/errorCatalog.js';
 import DataTable from '../components/DataTable.jsx';
@@ -6,9 +7,9 @@ import PageHeader from '../components/PageHeader.jsx';
 import Modal from '../components/Modal.jsx';
 
 const STATUS_BADGE = {
-  active: { label: 'active', color: 'var(--text-secondary)' },
-  paused: { label: 'paused', color: '#c49100' },
-  revoked: { label: 'revoked', color: 'var(--danger)' },
+  active: { labelKey: 'webhooks.status.active', color: 'var(--text-secondary)' },
+  paused: { labelKey: 'webhooks.status.paused', color: '#c49100' },
+  revoked: { labelKey: 'webhooks.status.revoked', color: 'var(--danger)' },
 };
 
 function Badge({ label, color }) {
@@ -33,6 +34,7 @@ function Badge({ label, color }) {
 // renderLabel / keyOf shape is just different enough that a shared
 // component would need three configuration props for each call site.
 function ScopeCheckboxList({ options, value, onChange, renderLabel, keyOf }) {
+  const { t } = useTranslation();
   const selected = new Set(value);
   const allKeys = options.map(keyOf);
   const allSelected = allKeys.length > 0 && allKeys.every((k) => selected.has(k));
@@ -48,13 +50,13 @@ function ScopeCheckboxList({ options, value, onChange, renderLabel, keyOf }) {
     <div>
       <div style={{ display: 'flex', gap: 8, marginBottom: 6 }}>
         <button type="button" className="btn btn-sm" onClick={selectAll} disabled={allSelected}>
-          All
+          {t('common.all')}
         </button>
         <button type="button" className="btn btn-sm" onClick={selectNone} disabled={selected.size === 0}>
-          None
+          {t('common.none')}
         </button>
         <span style={{ fontSize: 12, color: 'var(--text-secondary)', alignSelf: 'center' }}>
-          {selected.size} / {allKeys.length} selected
+          {t('webhooks.scope.selectedCount', { selected: selected.size, total: allKeys.length })}
         </span>
       </div>
       <div
@@ -67,7 +69,7 @@ function ScopeCheckboxList({ options, value, onChange, renderLabel, keyOf }) {
         }}
       >
         {options.length === 0 ? (
-          <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>No options available.</span>
+          <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>{t('webhooks.scope.noOptions')}</span>
         ) : (
           options.map((opt) => {
             const k = keyOf(opt);
@@ -129,6 +131,7 @@ const EMPTY_REPLAY_FILTER = {
 };
 
 function DlqPanel({ subscription, onClose }) {
+  const { t } = useTranslation();
   const [rows, setRows] = useState([]);
   const [total, setTotal] = useState(0);
   const [limit, setLimit] = useState(50);
@@ -154,7 +157,7 @@ function DlqPanel({ subscription, onClose }) {
       setTotal(data.total || 0);
     } else {
       const body = await res?.json();
-      setPanelError(body?.error || 'Failed to load DLQ');
+      setPanelError(body?.error || t('webhooks.dlq.loadFailed'));
     }
     setLoading(false);
   }
@@ -169,7 +172,7 @@ function DlqPanel({ subscription, onClose }) {
       load();
       return;
     }
-    setPanelError(body?.detail || body?.error || 'Failed to replay delivery');
+    setPanelError(body?.detail || body?.error || t('webhooks.dlq.replayFailed'));
   }
 
   function buildReplayPayload(acknowledge) {
@@ -220,7 +223,7 @@ function DlqPanel({ subscription, onClose }) {
       });
       return;
     }
-    setReplayError({ kind: 'other', detail: body?.detail || body?.error || 'Failed to replay batch' });
+    setReplayError({ kind: 'other', detail: body?.detail || body?.error || t('webhooks.dlq.batchFailed') });
   }
 
   function closeReplayBatch() {
@@ -234,15 +237,15 @@ function DlqPanel({ subscription, onClose }) {
   const pageEnd = Math.min(offset + limit, total);
 
   const dlqColumns = [
-    { key: 'delivery_id', label: 'Delivery', render: (r) => <span className="mono">{r.delivery_id}</span> },
-    { key: 'event_id', label: 'Event', render: (r) => <span className="mono">{r.event_id ?? '-'}</span> },
-    { key: 'event_type', label: 'Type', render: (r) => <span className="mono" style={{ fontSize: 12 }}>{r.event?.event_type || '-'}</span> },
-    { key: 'attempt_number', label: 'Attempt', render: (r) => r.attempt_number },
-    { key: 'http_status', label: 'HTTP', render: (r) => r.http_status ?? '-' },
-    { key: 'error_kind', label: 'Error', render: (r) => <span className="mono" style={{ fontSize: 12 }}>{r.error_kind || '-'}</span> },
+    { key: 'delivery_id', label: t('webhooks.dlq.columns.delivery'), render: (r) => <span className="mono">{r.delivery_id}</span> },
+    { key: 'event_id', label: t('webhooks.dlq.columns.event'), render: (r) => <span className="mono">{r.event_id ?? '-'}</span> },
+    { key: 'event_type', label: t('webhooks.dlq.columns.type'), render: (r) => <span className="mono" style={{ fontSize: 12 }}>{r.event?.event_type || '-'}</span> },
+    { key: 'attempt_number', label: t('webhooks.dlq.columns.attempt'), render: (r) => r.attempt_number },
+    { key: 'http_status', label: t('webhooks.dlq.columns.http'), render: (r) => r.http_status ?? '-' },
+    { key: 'error_kind', label: t('webhooks.dlq.columns.error'), render: (r) => <span className="mono" style={{ fontSize: 12 }}>{r.error_kind || '-'}</span> },
     {
       key: 'error_detail',
-      label: 'Detail',
+      label: t('webhooks.dlq.columns.detail'),
       render: (r) => {
         // Both columns now read from the server-owned catalog. The
         // hover tooltip enriches with the longer description from the
@@ -262,16 +265,16 @@ function DlqPanel({ subscription, onClose }) {
     },
     {
       key: 'completed_at',
-      label: 'Completed',
+      label: t('webhooks.dlq.columns.completed'),
       render: (r) => r.completed_at ? new Date(r.completed_at).toLocaleString() : '-',
     },
-    { key: 'gen', label: 'Gen', render: (r) => r.secret_generation },
+    { key: 'gen', label: t('webhooks.dlq.columns.generation'), render: (r) => r.secret_generation },
     {
       key: 'actions',
       label: '',
       render: (r) => (
-        <button className="btn btn-sm" onClick={() => replaySingle(r.delivery_id)} title="Replay">
-          Replay
+        <button className="btn btn-sm" onClick={() => replaySingle(r.delivery_id)} title={t('webhooks.dlq.replay')}>
+          {t('webhooks.dlq.replay')}
         </button>
       ),
     },
@@ -279,20 +282,20 @@ function DlqPanel({ subscription, onClose }) {
 
   return (
     <Modal
-      title={`DLQ - ${subscription.display_name}`}
+      title={t('webhooks.dlq.title', { name: subscription.display_name })}
       onClose={onClose}
       footer={
         <>
-          <button className="btn" onClick={onClose}>Close</button>
+          <button className="btn" onClick={onClose}>{t('common.close')}</button>
         </>
       }
     >
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
         <div style={{ fontSize: 13 }}>
-          {loading ? 'Loading…' : (total === 0 ? 'No DLQ rows' : `${pageStart}-${pageEnd} of ${total}`)}
+          {loading ? t('common.loading') : (total === 0 ? t('webhooks.dlq.noRows') : t('webhooks.pagination.range', { start: pageStart, end: pageEnd, total }))}
         </div>
         <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-          <label style={{ fontSize: 12, color: 'var(--text-secondary)' }}>Page size</label>
+          <label style={{ fontSize: 12, color: 'var(--text-secondary)' }}>{t('webhooks.pagination.pageSize')}</label>
           <select
             className="form-input"
             style={{ width: 80, padding: '2px 6px' }}
@@ -306,22 +309,22 @@ function DlqPanel({ subscription, onClose }) {
             disabled={offset === 0}
             onClick={() => setOffset(Math.max(0, offset - limit))}
           >
-            Prev
+            {t('webhooks.pagination.prev')}
           </button>
           <button
             className="btn btn-sm"
             disabled={offset + limit >= total}
             onClick={() => setOffset(offset + limit)}
           >
-            Next
+            {t('webhooks.pagination.next')}
           </button>
           <button
             className="btn btn-primary btn-sm"
             onClick={() => setShowReplayBatch(true)}
             disabled={subscription.status === 'revoked'}
-            title={subscription.status === 'revoked' ? 'Subscription is revoked' : 'Replay batch'}
+            title={subscription.status === 'revoked' ? t('webhooks.dlq.revoked') : t('webhooks.dlq.replayBatch')}
           >
-            Replay batch
+            {t('webhooks.dlq.replayBatch')}
           </button>
         </div>
       </div>
@@ -332,23 +335,23 @@ function DlqPanel({ subscription, onClose }) {
         rowKey="delivery_id"
         columns={dlqColumns}
         data={rows}
-        emptyMessage={loading ? 'Loading…' : 'No DLQ rows for this subscription'}
+        emptyMessage={loading ? t('common.loading') : t('webhooks.dlq.noRowsForSubscription')}
       />
 
       {showReplayBatch && (
         <Modal
-          title="Replay batch"
+          title={t('webhooks.dlq.replayBatch')}
           onClose={closeReplayBatch}
           footer={
             <>
-              <button className="btn" onClick={closeReplayBatch}>Close</button>
+              <button className="btn" onClick={closeReplayBatch}>{t('common.close')}</button>
               {replayError?.kind === 'hard_cap' ? (
                 <button
                   className="btn btn-primary"
                   style={{ background: 'var(--copper)' }}
                   onClick={() => submitReplayBatch(true)}
                 >
-                  Acknowledge and replay {replayError.impact_count}
+                  {t('webhooks.dlq.acknowledgeAndReplay', { count: replayError.impact_count })}
                 </button>
               ) : (
                 <button
@@ -356,14 +359,14 @@ function DlqPanel({ subscription, onClose }) {
                   onClick={() => submitReplayBatch(false)}
                   disabled={replayResult !== null}
                 >
-                  Replay matching deliveries
+                  {t('webhooks.dlq.replayMatching')}
                 </button>
               )}
             </>
           }
         >
           <div className="form-group">
-            <label>Status</label>
+            <label>{t('webhooks.dlq.status')}</label>
             <select
               className="form-input"
               value={replayFilter.status}
@@ -372,12 +375,12 @@ function DlqPanel({ subscription, onClose }) {
               {REPLAY_STATUS_OPTIONS.map((s) => <option key={s} value={s}>{s}</option>)}
             </select>
             <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 4 }}>
-              Source bucket the batch reads from. Default dlq.
+              {t('webhooks.dlq.statusHint')}
             </div>
           </div>
 
           <div className="form-group">
-            <label>Event type (optional)</label>
+            <label>{t('webhooks.dlq.eventTypeOptional')}</label>
             <input
               className="form-input"
               value={replayFilter.event_type}
@@ -387,7 +390,7 @@ function DlqPanel({ subscription, onClose }) {
           </div>
 
           <div className="form-group">
-            <label>Warehouse ID (optional)</label>
+            <label>{t('webhooks.dlq.warehouseIdOptional')}</label>
             <input
               className="form-input"
               type="number"
@@ -399,7 +402,7 @@ function DlqPanel({ subscription, onClose }) {
 
           <div style={{ display: 'flex', gap: 8 }}>
             <div className="form-group" style={{ flex: 1 }}>
-              <label>Completed from (optional)</label>
+              <label>{t('webhooks.dlq.completedFromOptional')}</label>
               <input
                 className="form-input"
                 type="datetime-local"
@@ -408,7 +411,7 @@ function DlqPanel({ subscription, onClose }) {
               />
             </div>
             <div className="form-group" style={{ flex: 1 }}>
-              <label>Completed to (optional)</label>
+              <label>{t('webhooks.dlq.completedToOptional')}</label>
               <input
                 className="form-input"
                 type="datetime-local"
@@ -421,14 +424,14 @@ function DlqPanel({ subscription, onClose }) {
           {replayError?.kind === 'hard_cap' && (
             <div className="form-error" style={{ marginTop: 12 }}>
               <div style={{ fontWeight: 600 }}>
-                Matched {replayError.impact_count} deliveries, above the {replayError.hard_cap} hard cap.
+                {t('webhooks.dlq.hardCap', { count: replayError.impact_count, cap: replayError.hard_cap })}
               </div>
               <div style={{ marginTop: 4, fontSize: 12 }}>{replayError.detail}</div>
             </div>
           )}
           {replayError?.kind === 'throttled' && (
             <div className="form-error" style={{ marginTop: 12 }}>
-              Throttled. Try again in {replayError.seconds_until_retry}s.
+              {t('webhooks.dlq.throttled', { seconds: replayError.seconds_until_retry })}
             </div>
           )}
           {replayError?.kind === 'other' && (
@@ -439,11 +442,11 @@ function DlqPanel({ subscription, onClose }) {
           {replayResult && (
             <div style={{ marginTop: 12, padding: 12, background: 'var(--surface-muted)', borderRadius: 4 }}>
               <div style={{ fontWeight: 600, fontSize: 13 }}>
-                Replayed {replayResult.replayed_count} deliver{replayResult.replayed_count === 1 ? 'y' : 'ies'}.
+                {t(replayResult.replayed_count === 1 ? 'webhooks.dlq.replayedOne' : 'webhooks.dlq.replayedMany', { count: replayResult.replayed_count })}
               </div>
               {replayResult.impact_count !== replayResult.replayed_count && (
                 <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 4 }}>
-                  Server-computed impact: {replayResult.impact_count}.
+                  {t('webhooks.dlq.impact', { count: replayResult.impact_count })}
                 </div>
               )}
             </div>
@@ -462,6 +465,7 @@ function formatMs(v) {
 }
 
 function WebhookErrorsPanel({ webhooks, onClose }) {
+  const { t } = useTranslation();
   const [rows, setRows] = useState([]);
   const [total, setTotal] = useState(0);
   const [errorKinds, setErrorKinds] = useState([]);
@@ -494,7 +498,7 @@ function WebhookErrorsPanel({ webhooks, onClose }) {
         setErrorKinds(data.error_kinds || []);
       } else {
         const body = await res?.json();
-        setPanelError(body?.error || 'Failed to load errors');
+        setPanelError(body?.error || t('webhooks.errors.loadFailed'));
       }
       setLoading(false);
     }
@@ -515,9 +519,9 @@ function WebhookErrorsPanel({ webhooks, onClose }) {
 
   return (
     <Modal
-      title="Webhook errors"
+      title={t('webhooks.errors.title')}
       onClose={onClose}
-      footer={<button className="btn" onClick={onClose}>Close</button>}
+      footer={<button className="btn" onClick={onClose}>{t('common.close')}</button>}
     >
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 12 }}>
         <select
@@ -526,7 +530,7 @@ function WebhookErrorsPanel({ webhooks, onClose }) {
           value={filterSubscription}
           onChange={(e) => { setFilterSubscription(e.target.value); setErrorsOffset(0); }}
         >
-          <option value="">All subscriptions</option>
+          <option value="">{t('webhooks.errors.allSubscriptions')}</option>
           {webhooks.map((w) => (
             <option key={w.subscription_id} value={w.subscription_id}>
               {w.display_name}
@@ -539,7 +543,7 @@ function WebhookErrorsPanel({ webhooks, onClose }) {
           value={filterErrorKind}
           onChange={(e) => { setFilterErrorKind(e.target.value); setErrorsOffset(0); }}
         >
-          <option value="">All error kinds</option>
+          <option value="">{t('webhooks.errors.allErrorKinds')}</option>
           {errorKinds.map((k) => <option key={k} value={k}>{k}</option>)}
         </select>
         <input
@@ -548,7 +552,7 @@ function WebhookErrorsPanel({ webhooks, onClose }) {
           style={{ width: 200 }}
           value={filterFrom}
           onChange={(e) => { setFilterFrom(e.target.value); setErrorsOffset(0); }}
-          placeholder="From"
+          placeholder={t('webhooks.errors.from')}
         />
         <input
           type="datetime-local"
@@ -556,14 +560,14 @@ function WebhookErrorsPanel({ webhooks, onClose }) {
           style={{ width: 200 }}
           value={filterTo}
           onChange={(e) => { setFilterTo(e.target.value); setErrorsOffset(0); }}
-          placeholder="To"
+          placeholder={t('webhooks.errors.to')}
         />
-        <button className="btn btn-sm" onClick={clearFilters}>Clear</button>
+        <button className="btn btn-sm" onClick={clearFilters}>{t('common.clear')}</button>
       </div>
 
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
         <div style={{ fontSize: 13 }}>
-          {loading ? 'Loading…' : (total === 0 ? 'No errors found' : `${pageStart}-${pageEnd} of ${total}`)}
+          {loading ? t('common.loading') : (total === 0 ? t('webhooks.errors.noErrors') : t('webhooks.pagination.range', { start: pageStart, end: pageEnd, total }))}
         </div>
         <div style={{ display: 'flex', gap: 8 }}>
           <button
@@ -571,14 +575,14 @@ function WebhookErrorsPanel({ webhooks, onClose }) {
             disabled={offset === 0}
             onClick={() => setErrorsOffset(Math.max(0, offset - limit))}
           >
-            Prev
+            {t('webhooks.pagination.prev')}
           </button>
           <button
             className="btn btn-sm"
             disabled={offset + limit >= total}
             onClick={() => setErrorsOffset(offset + limit)}
           >
-            Next
+            {t('webhooks.pagination.next')}
           </button>
         </div>
       </div>
@@ -589,19 +593,19 @@ function WebhookErrorsPanel({ webhooks, onClose }) {
         <thead>
           <tr style={{ borderBottom: '1px solid var(--border)', textAlign: 'left' }}>
             <th style={{ padding: 6 }}></th>
-            <th style={{ padding: 6 }}>Subscription</th>
-            <th style={{ padding: 6 }}>Delivery</th>
-            <th style={{ padding: 6 }}>Kind</th>
-            <th style={{ padding: 6 }}>HTTP</th>
-            <th style={{ padding: 6 }}>Completed</th>
-            <th style={{ padding: 6 }}>Short message</th>
+            <th style={{ padding: 6 }}>{t('webhooks.errors.columns.subscription')}</th>
+            <th style={{ padding: 6 }}>{t('webhooks.errors.columns.delivery')}</th>
+            <th style={{ padding: 6 }}>{t('webhooks.errors.columns.kind')}</th>
+            <th style={{ padding: 6 }}>{t('webhooks.errors.columns.http')}</th>
+            <th style={{ padding: 6 }}>{t('webhooks.errors.columns.completed')}</th>
+            <th style={{ padding: 6 }}>{t('webhooks.errors.columns.shortMessage')}</th>
           </tr>
         </thead>
         <tbody>
           {rows.length === 0 && !loading && (
             <tr>
               <td colSpan="7" style={{ padding: 12, color: 'var(--text-secondary)' }}>
-                No matching error rows.
+                {t('webhooks.errors.noRows')}
               </td>
             </tr>
           )}
@@ -627,21 +631,21 @@ function WebhookErrorsPanel({ webhooks, onClose }) {
                     <td colSpan="7" style={{ padding: 12 }}>
                       <div style={{ marginBottom: 8 }}>
                         <div style={{ fontSize: 11, color: 'var(--text-secondary)', textTransform: 'uppercase' }}>
-                          What happened
+                          {t('webhooks.errors.whatHappened')}
                         </div>
                         <div style={{ fontSize: 13, marginTop: 2 }}>{r.description}</div>
                       </div>
                       <div style={{ marginBottom: 8 }}>
                         <div style={{ fontSize: 11, color: 'var(--text-secondary)', textTransform: 'uppercase' }}>
-                          Triage hint
+                          {t('webhooks.errors.triageHint')}
                         </div>
                         <div style={{ fontSize: 13, marginTop: 2 }}>{r.triage_hint}</div>
                       </div>
                       <div style={{ display: 'flex', gap: 24, fontSize: 12, color: 'var(--text-secondary)' }}>
-                        <span>Connector: <span className="mono">{r.connector_id}</span></span>
-                        <span>Event: <span className="mono">{r.event_id ?? '-'}</span></span>
-                        <span>Attempt: {r.attempt_number}</span>
-                        <span>Status: {r.status}</span>
+                        <span>{t('webhooks.errors.connector')}: <span className="mono">{r.connector_id}</span></span>
+                        <span>{t('webhooks.errors.event')}: <span className="mono">{r.event_id ?? '-'}</span></span>
+                        <span>{t('webhooks.errors.attempt')}: {r.attempt_number}</span>
+                        <span>{t('webhooks.errors.status')}: {r.status}</span>
                       </div>
                     </td>
                   </tr>
@@ -656,6 +660,7 @@ function WebhookErrorsPanel({ webhooks, onClose }) {
 }
 
 function StatsPanel({ subscription, onClose }) {
+  const { t } = useTranslation();
   const [window, setStatsWindow] = useState('24h');
   const [stats, setStats] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -674,7 +679,7 @@ function StatsPanel({ subscription, onClose }) {
         setStats(await res.json());
       } else {
         const body = await res?.json();
-        setPanelError(body?.error || 'Failed to load stats');
+        setPanelError(body?.error || t('webhooks.stats.loadFailed'));
       }
       setLoading(false);
     }
@@ -683,23 +688,23 @@ function StatsPanel({ subscription, onClose }) {
   }, [subscription.subscription_id, window]);
 
   const counters = [
-    { label: 'Attempts', key: 'attempts_total' },
-    { label: 'Succeeded', key: 'succeeded' },
-    { label: 'Failed', key: 'failed' },
-    { label: 'DLQ', key: 'dlq' },
-    { label: 'In flight', key: 'in_flight' },
-    { label: 'Pending', key: 'pending' },
+    { labelKey: 'webhooks.stats.attempts', key: 'attempts_total' },
+    { labelKey: 'webhooks.stats.succeeded', key: 'succeeded' },
+    { labelKey: 'webhooks.stats.failed', key: 'failed' },
+    { labelKey: 'webhooks.stats.dlq', key: 'dlq' },
+    { labelKey: 'webhooks.stats.inFlight', key: 'in_flight' },
+    { labelKey: 'webhooks.stats.pending', key: 'pending' },
   ];
 
   return (
     <Modal
-      title={`Stats - ${subscription.display_name}`}
+      title={t('webhooks.stats.title', { name: subscription.display_name })}
       onClose={onClose}
-      footer={<button className="btn" onClick={onClose}>Close</button>}
+      footer={<button className="btn" onClick={onClose}>{t('common.close')}</button>}
     >
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
         <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
-          Server caches for 30s; switch windows to force a re-read.
+          {t('webhooks.stats.hint')}
         </div>
         <div style={{ display: 'flex', gap: 4 }}>
           {STATS_WINDOW_OPTIONS.map((w) => (
@@ -717,7 +722,7 @@ function StatsPanel({ subscription, onClose }) {
       {panelError && <div className="form-error" style={{ marginBottom: 12 }}>{panelError}</div>}
 
       {loading && !stats && (
-        <div style={{ fontSize: 13, color: 'var(--text-secondary)' }}>Loading…</div>
+        <div style={{ fontSize: 13, color: 'var(--text-secondary)' }}>{t('common.loading')}</div>
       )}
 
       {stats && (
@@ -733,7 +738,7 @@ function StatsPanel({ subscription, onClose }) {
                 }}
               >
                 <div style={{ fontSize: 11, color: 'var(--text-secondary)', textTransform: 'uppercase' }}>
-                  {c.label}
+                  {t(c.labelKey)}
                 </div>
                 <div className="mono" style={{ fontSize: 20, fontWeight: 600, marginTop: 4 }}>
                   {stats[c.key] ?? 0}
@@ -745,7 +750,7 @@ function StatsPanel({ subscription, onClose }) {
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 12, marginBottom: 16 }}>
             <div style={{ border: '1px solid var(--border)', borderRadius: 4, padding: 12 }}>
               <div style={{ fontSize: 11, color: 'var(--text-secondary)', textTransform: 'uppercase' }}>
-                Success rate
+                {t('webhooks.stats.successRate')}
               </div>
               <div className="mono" style={{ fontSize: 20, fontWeight: 600, marginTop: 4 }}>
                 {formatRate(stats.success_rate)}
@@ -753,7 +758,7 @@ function StatsPanel({ subscription, onClose }) {
             </div>
             <div style={{ border: '1px solid var(--border)', borderRadius: 4, padding: 12 }}>
               <div style={{ fontSize: 11, color: 'var(--text-secondary)', textTransform: 'uppercase' }}>
-                Current lag (events)
+                {t('webhooks.stats.currentLag')}
               </div>
               <div className="mono" style={{ fontSize: 20, fontWeight: 600, marginTop: 4 }}>
                 {stats.current_lag ?? 0}
@@ -763,7 +768,7 @@ function StatsPanel({ subscription, onClose }) {
 
           <div style={{ border: '1px solid var(--border)', borderRadius: 4, padding: 12, marginBottom: 16 }}>
             <div style={{ fontSize: 11, color: 'var(--text-secondary)', textTransform: 'uppercase', marginBottom: 8 }}>
-              Response time (succeeded only)
+              {t('webhooks.stats.responseTime')}
             </div>
             <div style={{ display: 'flex', gap: 24 }}>
               <div>
@@ -789,10 +794,10 @@ function StatsPanel({ subscription, onClose }) {
 
           <div style={{ border: '1px solid var(--border)', borderRadius: 4, padding: 12, marginBottom: 16 }}>
             <div style={{ fontSize: 11, color: 'var(--text-secondary)', textTransform: 'uppercase', marginBottom: 8 }}>
-              Top error kinds
+              {t('webhooks.stats.topErrorKinds')}
             </div>
             {(stats.top_error_kinds || []).length === 0 ? (
-              <div style={{ fontSize: 13, color: 'var(--text-secondary)' }}>No errors in window.</div>
+              <div style={{ fontSize: 13, color: 'var(--text-secondary)' }}>{t('webhooks.stats.noErrors')}</div>
             ) : (
               <table style={{ width: '100%', fontSize: 13 }}>
                 <tbody>
@@ -808,7 +813,7 @@ function StatsPanel({ subscription, onClose }) {
           </div>
 
           <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
-            Window {stats.window}. Generated at {new Date(stats.generated_at * 1000).toLocaleString()}.
+            {t('webhooks.stats.window', { window: stats.window, time: new Date(stats.generated_at * 1000).toLocaleString() })}
           </div>
         </>
       )}
@@ -834,6 +839,7 @@ function formatRate(rate) {
 }
 
 export default function Webhooks() {
+  const { t } = useTranslation();
   const [webhooks, setWebhooks] = useState([]);
   const [loading, setLoading] = useState(true);
   const [pageError, setPageError] = useState('');
@@ -867,7 +873,7 @@ export default function Webhooks() {
       setWebhooks(data.webhooks || []);
       setPageError('');
     } else {
-      setPageError('Failed to load webhooks');
+      setPageError(t('webhooks.loadFailed'));
     }
     setLoading(false);
   }
@@ -922,9 +928,9 @@ export default function Webhooks() {
 
   async function submitCreate() {
     setCreateError('');
-    if (!form.display_name.trim()) { setCreateError('Display name is required'); return; }
-    if (!form.connector_id) { setCreateError('Connector is required'); return; }
-    if (!form.delivery_url.trim()) { setCreateError('Delivery URL is required'); return; }
+    if (!form.display_name.trim()) { setCreateError(t('webhooks.validation.displayNameRequired')); return; }
+    if (!form.connector_id) { setCreateError(t('webhooks.validation.connectorRequired')); return; }
+    if (!form.delivery_url.trim()) { setCreateError(t('webhooks.validation.deliveryUrlRequired')); return; }
     const res = await api.post('/admin/webhooks', buildPayload());
     const body = await res?.json();
     if (res?.status === 409 && body?.error === 'url_reuse_tombstone') {
@@ -946,7 +952,7 @@ export default function Webhooks() {
       load();
       return;
     }
-    setCreateError(body?.error || 'Failed to create webhook');
+    setCreateError(body?.error || t('webhooks.createFailed'));
   }
 
   async function confirmUrlReuse() {
@@ -969,7 +975,7 @@ export default function Webhooks() {
       setRevealAcked(false);
       load();
     } else {
-      setCreateError(body?.error || 'Failed to create webhook');
+      setCreateError(body?.error || t('webhooks.createFailed'));
     }
   }
 
@@ -1021,8 +1027,8 @@ export default function Webhooks() {
 
   async function submitEdit() {
     if (!editing || !editForm) return;
-    if (!editForm.display_name.trim()) { setEditError('Display name is required'); return; }
-    if (!editForm.delivery_url.trim()) { setEditError('Delivery URL is required'); return; }
+    if (!editForm.display_name.trim()) { setEditError(t('webhooks.validation.displayNameRequired')); return; }
+    if (!editForm.delivery_url.trim()) { setEditError(t('webhooks.validation.deliveryUrlRequired')); return; }
     // PATCH accepts only the keys the admin actually mutated; sending
     // the full form is fine because the backend short-circuits when
     // the supplied value matches the persisted one (no audit row, no
@@ -1044,7 +1050,7 @@ export default function Webhooks() {
       closeEdit();
       load();
     } else {
-      setEditError(body?.error || 'Failed to update webhook');
+      setEditError(body?.error || t('webhooks.updateFailed'));
     }
   }
 
@@ -1055,7 +1061,7 @@ export default function Webhooks() {
       load();
     } else {
       const body = await res?.json();
-      setPageError(body?.error || `Failed to ${next === 'paused' ? 'pause' : 'resume'} webhook`);
+      setPageError(body?.error || t(next === 'paused' ? 'webhooks.pauseFailed' : 'webhooks.resumeFailed'));
     }
   }
 
@@ -1066,7 +1072,7 @@ export default function Webhooks() {
       load();
     } else {
       const body = await res?.json();
-      setPageError(body?.error || 'Failed to revoke webhook');
+      setPageError(body?.error || t('webhooks.revokeFailed'));
       setConfirmSoftDelete(null);
     }
   }
@@ -1086,7 +1092,7 @@ export default function Webhooks() {
       load();
     } else {
       setConfirmRotate(null);
-      setPageError(body?.detail || body?.error || 'Failed to rotate secret');
+      setPageError(body?.detail || body?.error || t('webhooks.rotateFailed'));
     }
   }
 
@@ -1105,7 +1111,7 @@ export default function Webhooks() {
       setPurgeError({ live_count: body.live_count, detail: body.detail });
       return;
     }
-    setPageError(body?.error || 'Failed to purge webhook');
+    setPageError(body?.error || t('webhooks.purgeFailed'));
     setConfirmPurge(null);
   }
 
@@ -1114,36 +1120,36 @@ export default function Webhooks() {
   const editHttpAttempt = (editForm?.delivery_url || '').trim().toLowerCase().startsWith('http://');
 
   const columns = [
-    { key: 'display_name', label: 'Name' },
-    { key: 'connector_id', label: 'Connector', render: (r) => <span className="mono">{r.connector_id}</span> },
+    { key: 'display_name', label: t('webhooks.columns.name') },
+    { key: 'connector_id', label: t('webhooks.columns.connector'), render: (r) => <span className="mono">{r.connector_id}</span> },
     {
       key: 'status',
-      label: 'Status',
+      label: t('webhooks.columns.status'),
       render: (r) => {
         const b = STATUS_BADGE[r.status];
-        return b ? <Badge label={b.label} color={b.color} /> : r.status;
+        return b ? <Badge label={t(b.labelKey)} color={b.color} /> : r.status;
       },
     },
     {
       key: 'pause_reason',
-      label: 'Pause reason',
+      label: t('webhooks.columns.pauseReason'),
       render: (r) => r.pause_reason
         ? <span className="mono" style={{ fontSize: 12 }}>{r.pause_reason}</span>
         : <span style={{ color: 'var(--text-secondary)' }}>-</span>,
     },
     {
       key: 'success_rate_24h',
-      label: 'Success (24h)',
+      label: t('webhooks.columns.success24h'),
       render: (r) => formatRate(r.stats?.success_rate_24h),
     },
     {
       key: 'pending_count',
-      label: 'Pending',
+      label: t('webhooks.columns.pending'),
       render: (r) => <span className="mono">{r.stats?.pending_count ?? 0}</span>,
     },
     {
       key: 'delivery_url',
-      label: 'URL',
+      label: t('webhooks.columns.url'),
       render: (r) => (
         <span className="mono" style={{ fontSize: 12, wordBreak: 'break-all' }}>
           {r.delivery_url}
@@ -1159,53 +1165,53 @@ export default function Webhooks() {
             className="btn btn-sm"
             onClick={(e) => { e.stopPropagation(); openEdit(r); }}
             disabled={r.status === 'revoked'}
-            title="Edit"
+            title={t('common.edit')}
           >
-            Edit
+            {t('common.edit')}
           </button>
           <button
             className="btn btn-sm"
             onClick={(e) => { e.stopPropagation(); togglePause(r); }}
             disabled={r.status === 'revoked'}
-            title={r.status === 'active' ? 'Pause' : 'Resume'}
+            title={r.status === 'active' ? t('webhooks.actions.pause') : t('webhooks.actions.resume')}
           >
-            {r.status === 'active' ? 'Pause' : 'Resume'}
+            {r.status === 'active' ? t('webhooks.actions.pause') : t('webhooks.actions.resume')}
           </button>
           <button
             className="btn btn-sm"
             onClick={(e) => { e.stopPropagation(); setConfirmRotate(r); }}
             disabled={r.status === 'revoked'}
-            title="Rotate secret"
+            title={t('webhooks.actions.rotateTitle')}
           >
-            Rotate
+            {t('webhooks.actions.rotate')}
           </button>
           <button
             className="btn btn-sm"
             onClick={(e) => { e.stopPropagation(); setDlqRow(r); }}
-            title="DLQ viewer + replay"
+            title={t('webhooks.actions.dlqTitle')}
           >
-            DLQ
+            {t('webhooks.actions.dlq')}
           </button>
           <button
             className="btn btn-sm"
             onClick={(e) => { e.stopPropagation(); setStatsRow(r); }}
-            title="Stats"
+            title={t('webhooks.actions.stats')}
           >
-            Stats
+            {t('webhooks.actions.stats')}
           </button>
           <button
             className="btn btn-sm btn-danger"
             onClick={(e) => { e.stopPropagation(); setConfirmSoftDelete(r); }}
             disabled={r.status === 'revoked'}
-            title="Revoke (soft delete)"
+            title={t('webhooks.actions.revokeTitle')}
           >
-            Revoke
+            {t('webhooks.actions.revoke')}
           </button>
           <button
             className="btn btn-sm btn-danger"
             onClick={(e) => { e.stopPropagation(); setPurgeError(null); setConfirmPurge(r); }}
-            title="Purge (hard delete + tombstone)"
-            aria-label="Purge"
+            title={t('webhooks.actions.purgeTitle')}
+            aria-label={t('webhooks.actions.purge')}
           >
             &#128465;
           </button>
@@ -1216,9 +1222,9 @@ export default function Webhooks() {
 
   return (
     <div>
-      <PageHeader title="Webhooks">
-        <button className="btn" onClick={() => setShowErrors(true)}>View errors</button>
-        <button className="btn btn-primary" onClick={openCreate}>New webhook</button>
+      <PageHeader title={t('webhooks.title')}>
+        <button className="btn" onClick={() => setShowErrors(true)}>{t('webhooks.viewErrors')}</button>
+        <button className="btn btn-primary" onClick={openCreate}>{t('webhooks.newWebhook')}</button>
       </PageHeader>
 
       {pageError && <div className="form-error" style={{ marginBottom: 12 }}>{pageError}</div>}
@@ -1227,22 +1233,22 @@ export default function Webhooks() {
         rowKey="subscription_id"
         columns={columns}
         data={webhooks}
-        emptyMessage={loading ? 'Loading…' : 'No webhook subscriptions yet'}
+        emptyMessage={loading ? t('common.loading') : t('webhooks.emptyList')}
       />
 
       {showCreate && (
         <Modal
-          title="New webhook subscription"
+          title={t('webhooks.form.newTitle')}
           onClose={() => setShowCreate(false)}
           footer={
             <>
-              <button className="btn" onClick={() => setShowCreate(false)}>Cancel</button>
+              <button className="btn" onClick={() => setShowCreate(false)}>{t('common.cancel')}</button>
               <button
                 className="btn btn-primary"
                 onClick={submitCreate}
                 disabled={!httpsValid && !httpAttempt}
               >
-                Create
+                {t('webhooks.form.create')}
               </button>
             </>
           }
@@ -1250,7 +1256,7 @@ export default function Webhooks() {
           {createError && <div className="form-error" style={{ marginBottom: 12 }}>{createError}</div>}
 
           <div className="form-group">
-            <label>Display name</label>
+            <label>{t('webhooks.form.displayName')}</label>
             <input
               className="form-input"
               value={form.display_name}
@@ -1260,13 +1266,13 @@ export default function Webhooks() {
           </div>
 
           <div className="form-group">
-            <label>Connector</label>
+            <label>{t('webhooks.form.connector')}</label>
             <select
               className="form-input"
               value={form.connector_id}
               onChange={(e) => setForm({ ...form, connector_id: e.target.value })}
             >
-              <option value="">Select a connector…</option>
+              <option value="">{t('webhooks.form.selectConnector')}</option>
               {connectors.map((c) => (
                 <option key={c.connector_id} value={c.connector_id}>
                   {c.connector_id} - {c.display_name}
@@ -1274,12 +1280,12 @@ export default function Webhooks() {
               ))}
             </select>
             <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 4 }}>
-              Register a new connector under Consumer groups before it appears here.
+              {t('webhooks.form.connectorHint')}
             </div>
           </div>
 
           <div className="form-group">
-            <label>Delivery URL</label>
+            <label>{t('webhooks.form.deliveryUrl')}</label>
             <input
               className="form-input"
               value={form.delivery_url}
@@ -1288,28 +1294,27 @@ export default function Webhooks() {
             />
             {httpAttempt && (
               <div className="form-error" style={{ marginTop: 4, fontSize: 12 }}>
-                http:// is rejected in production. Use https:// or set
-                SENTRY_ALLOW_HTTP_WEBHOOKS=true in dev / CI.
+                {t('webhooks.form.httpRejected')}
               </div>
             )}
           </div>
 
           <div className="form-group">
-            <label>Event types (filter)</label>
+            <label>{t('webhooks.form.eventTypes')}</label>
             <ScopeCheckboxList
               options={scopeCatalog.event_types}
               value={form.event_types}
               onChange={(types) => setForm((f) => ({ ...f, event_types: types }))}
-              keyOf={(t) => t}
-              renderLabel={(t) => <span className="mono">{t}</span>}
+              keyOf={(scope) => scope}
+              renderLabel={(scope) => <span className="mono">{scope}</span>}
             />
             <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 4 }}>
-              Empty selection = match every event type.
+              {t('webhooks.form.eventTypesHint')}
             </div>
           </div>
 
           <div className="form-group">
-            <label>Warehouses (filter)</label>
+            <label>{t('webhooks.form.warehouses')}</label>
             <ScopeCheckboxList
               options={warehouses}
               value={form.warehouse_ids}
@@ -1323,64 +1328,61 @@ export default function Webhooks() {
               )}
             />
             <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 4 }}>
-              Empty selection = match every warehouse.
+              {t('webhooks.form.warehousesHint')}
             </div>
           </div>
 
           <Slider
-            label="Rate limit (req/sec)"
+            label={t('webhooks.form.rateLimit')}
             min={1}
             max={100}
             step={1}
             value={form.rate_limit_per_second}
             onChange={(v) => setForm({ ...form, rate_limit_per_second: v })}
-            hint="Token-bucket cap on POST throughput per subscription."
+            hint={t('webhooks.form.rateLimitHint')}
           />
 
           <Slider
-            label="Pending ceiling"
+            label={t('webhooks.form.pendingCeiling')}
             min={100}
             max={100000}
             step={100}
             value={form.pending_ceiling}
             onChange={(v) => setForm({ ...form, pending_ceiling: v })}
-            hint="Auto-pauses the subscription when pending+in_flight reaches this. Bounded by DISPATCHER_MAX_PENDING_HARD_CAP."
+            hint={t('webhooks.form.pendingCeilingHint')}
           />
 
           <Slider
-            label="DLQ ceiling"
+            label={t('webhooks.form.dlqCeiling')}
             min={10}
             max={10000}
             step={10}
             value={form.dlq_ceiling}
             onChange={(v) => setForm({ ...form, dlq_ceiling: v })}
-            hint="Auto-pauses the subscription when DLQ depth reaches this. Bounded by DISPATCHER_MAX_DLQ_HARD_CAP."
+            hint={t('webhooks.form.dlqCeilingHint')}
           />
         </Modal>
       )}
 
       {urlReuseGate && (
         <Modal
-          title="URL previously used"
+          title={t('webhooks.urlReuse.title')}
           onClose={() => setUrlReuseGate(null)}
           footer={
             <>
-              <button className="btn" onClick={() => setUrlReuseGate(null)}>Cancel</button>
+              <button className="btn" onClick={() => setUrlReuseGate(null)}>{t('common.cancel')}</button>
               <button
                 className="btn btn-primary"
                 style={{ background: 'var(--copper)' }}
                 onClick={confirmUrlReuse}
               >
-                Acknowledge and create
+                {t('webhooks.urlReuse.acknowledge')}
               </button>
             </>
           }
         >
           <p style={{ fontSize: 13, fontWeight: 600 }}>
-            This delivery URL was associated with a previously-deleted
-            subscription (tombstone {urlReuseGate.tombstone_id}). The
-            previous consumer may still be configured to receive
-            traffic at this URL.
+            {t('webhooks.urlReuse.body', { tombstoneId: urlReuseGate.tombstone_id })}
           </p>
           <p style={{ fontSize: 13 }}>
             {urlReuseGate.detail}
@@ -1390,24 +1392,21 @@ export default function Webhooks() {
 
       {reveal && (
         <Modal
-          title={reveal.kind === 'rotated' ? 'Webhook secret rotated' : 'Webhook secret issued'}
+          title={reveal.kind === 'rotated' ? t('webhooks.reveal.titleRotated') : t('webhooks.reveal.titleIssued')}
           onClose={() => { /* reveal modal must be explicitly acknowledged */ }}
           footer={
             <button
               className="btn btn-primary"
               onClick={() => setReveal(null)}
               disabled={!revealAcked}
-              title={revealAcked ? 'Close' : 'Confirm you have saved the secret first'}
+              title={revealAcked ? t('common.close') : t('webhooks.reveal.confirmTitle')}
             >
-              Close
+              {t('common.close')}
             </button>
           }
         >
           <p style={{ fontSize: 13, fontWeight: 600 }}>
-            {reveal.display_name}: this secret (generation {reveal.secret_generation})
-            is shown exactly once. Copy it to the consumer's HMAC verifier
-            now. Sentry stores only the encrypted form; if you lose this
-            value you must rotate.
+            {t('webhooks.reveal.body', { name: reveal.display_name, generation: reveal.secret_generation })}
           </p>
           <div style={{
             background: 'var(--surface-muted)',
@@ -1422,7 +1421,7 @@ export default function Webhooks() {
             {reveal.secret}
           </div>
           <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
-            <button className="btn" onClick={copySecret}>Copy to clipboard</button>
+            <button className="btn" onClick={copySecret}>{t('webhooks.reveal.copy')}</button>
           </div>
           <div className="form-group" style={{ marginTop: 16 }}>
             <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer' }}>
@@ -1431,7 +1430,7 @@ export default function Webhooks() {
                 checked={revealAcked}
                 onChange={(e) => setRevealAcked(e.target.checked)}
               />
-              I have saved this secret in a secure location.
+              {t('webhooks.reveal.checklist')}
             </label>
           </div>
         </Modal>
@@ -1439,19 +1438,19 @@ export default function Webhooks() {
 
       {editing && editForm && (
         <Modal
-          title={`Edit ${editing.display_name}`}
+          title={t('webhooks.form.editTitle', { name: editing.display_name })}
           onClose={closeEdit}
           footer={
             <>
-              <button className="btn" onClick={closeEdit}>Cancel</button>
-              <button className="btn btn-primary" onClick={submitEdit}>Save</button>
+              <button className="btn" onClick={closeEdit}>{t('common.cancel')}</button>
+              <button className="btn btn-primary" onClick={submitEdit}>{t('common.save')}</button>
             </>
           }
         >
           {editError && <div className="form-error" style={{ marginBottom: 12 }}>{editError}</div>}
 
           <div className="form-group">
-            <label>Connector</label>
+            <label>{t('webhooks.form.connector')}</label>
             <input
               className="form-input mono"
               value={editing.connector_id}
@@ -1459,12 +1458,12 @@ export default function Webhooks() {
               disabled
             />
             <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 4 }}>
-              Connector is fixed at create time. Recreate the subscription to change.
+              {t('webhooks.form.connectorFixedHint')}
             </div>
           </div>
 
           <div className="form-group">
-            <label>Display name</label>
+            <label>{t('webhooks.form.displayName')}</label>
             <input
               className="form-input"
               value={editForm.display_name}
@@ -1473,7 +1472,7 @@ export default function Webhooks() {
           </div>
 
           <div className="form-group">
-            <label>Delivery URL</label>
+            <label>{t('webhooks.form.deliveryUrl')}</label>
             <input
               className="form-input"
               value={editForm.delivery_url}
@@ -1481,28 +1480,27 @@ export default function Webhooks() {
             />
             {editHttpAttempt && (
               <div className="form-error" style={{ marginTop: 4, fontSize: 12 }}>
-                http:// is rejected in production. Use https:// or set
-                SENTRY_ALLOW_HTTP_WEBHOOKS=true in dev / CI.
+                {t('webhooks.form.httpRejected')}
               </div>
             )}
             <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 4 }}>
-              Changing the URL forces dispatcher session teardown and a fresh DNS resolution on the next dispatch.
+              {t('webhooks.form.urlChangeHint')}
             </div>
           </div>
 
           <div className="form-group">
-            <label>Event types (filter)</label>
+            <label>{t('webhooks.form.eventTypes')}</label>
             <ScopeCheckboxList
               options={scopeCatalog.event_types}
               value={editForm.event_types}
               onChange={(types) => setEditForm({ ...editForm, event_types: types })}
-              keyOf={(t) => t}
-              renderLabel={(t) => <span className="mono">{t}</span>}
+              keyOf={(scope) => scope}
+              renderLabel={(scope) => <span className="mono">{scope}</span>}
             />
           </div>
 
           <div className="form-group">
-            <label>Warehouses (filter)</label>
+            <label>{t('webhooks.form.warehouses')}</label>
             <ScopeCheckboxList
               options={warehouses}
               value={editForm.warehouse_ids}
@@ -1518,7 +1516,7 @@ export default function Webhooks() {
           </div>
 
           <Slider
-            label="Rate limit (req/sec)"
+            label={t('webhooks.form.rateLimit')}
             min={1}
             max={100}
             step={1}
@@ -1527,7 +1525,7 @@ export default function Webhooks() {
           />
 
           <Slider
-            label="Pending ceiling"
+            label={t('webhooks.form.pendingCeiling')}
             min={100}
             max={100000}
             step={100}
@@ -1536,7 +1534,7 @@ export default function Webhooks() {
           />
 
           <Slider
-            label="DLQ ceiling"
+            label={t('webhooks.form.dlqCeiling')}
             min={10}
             max={10000}
             step={10}
@@ -1569,95 +1567,82 @@ export default function Webhooks() {
 
       {confirmRotate && (
         <Modal
-          title="Rotate webhook secret"
+          title={t('webhooks.rotate.title')}
           onClose={() => setConfirmRotate(null)}
           footer={
             <>
-              <button className="btn" onClick={() => setConfirmRotate(null)}>Cancel</button>
+              <button className="btn" onClick={() => setConfirmRotate(null)}>{t('common.cancel')}</button>
               <button
                 className="btn btn-primary"
                 onClick={() => rotateSecret(confirmRotate)}
               >
-                Rotate
+                {t('webhooks.actions.rotate')}
               </button>
             </>
           }
         >
           <p style={{ fontSize: 13, fontWeight: 600 }}>
-            Rotate the HMAC secret for {confirmRotate.display_name}?
+            {t('webhooks.rotate.confirm', { name: confirmRotate.display_name })}
           </p>
           <p style={{ fontSize: 13 }}>
-            The current secret is demoted to generation 2 with a 24-hour
-            dual-accept window. Consumers can verify against either
-            generation until the window expires; the dispatcher signs new
-            POSTs with the fresh generation 1 immediately. The new
-            plaintext is shown once on the next screen.
+            {t('webhooks.rotate.body')}
           </p>
           <p style={{ fontSize: 13, color: 'var(--copper)' }}>
-            A second rotation within 24 hours overwrites the demoted
-            secret and shortens the cutover window for any consumer that
-            has not yet picked up the new value.
+            {t('webhooks.rotate.warning')}
           </p>
         </Modal>
       )}
 
       {confirmSoftDelete && (
         <Modal
-          title="Revoke webhook"
+          title={t('webhooks.revoke.title')}
           onClose={() => setConfirmSoftDelete(null)}
           footer={
             <>
-              <button className="btn" onClick={() => setConfirmSoftDelete(null)}>Cancel</button>
+              <button className="btn" onClick={() => setConfirmSoftDelete(null)}>{t('common.cancel')}</button>
               <button
                 className="btn btn-primary"
                 style={{ background: 'var(--copper)' }}
                 onClick={() => softDelete(confirmSoftDelete)}
               >
-                Revoke
+                {t('webhooks.actions.revoke')}
               </button>
             </>
           }
         >
           <p style={{ fontSize: 13, fontWeight: 600 }}>
-            Revoke {confirmSoftDelete.display_name}? Dispatch stops within
-            seconds (Redis pubsub eviction); the row stays in the list with
-            status=revoked so historical webhook_deliveries keep their FK
-            target. Use Purge to remove the row entirely after the live
-            deliveries terminate.
+            {t('webhooks.revoke.body', { name: confirmSoftDelete.display_name })}
           </p>
         </Modal>
       )}
 
       {confirmPurge && (
         <Modal
-          title="Purge webhook"
+          title={t('webhooks.purge.title')}
           onClose={() => setConfirmPurge(null)}
           footer={
             <>
-              <button className="btn" onClick={() => setConfirmPurge(null)}>Cancel</button>
+              <button className="btn" onClick={() => setConfirmPurge(null)}>{t('common.cancel')}</button>
               <button
                 className="btn btn-primary"
                 style={{ background: 'var(--danger)' }}
                 onClick={() => hardPurge(confirmPurge)}
               >
-                Purge
+                {t('webhooks.actions.purge')}
               </button>
             </>
           }
         >
           <p style={{ fontSize: 13, fontWeight: 600, color: 'var(--danger)' }}>
-            Permanently delete {confirmPurge.display_name}?
+            {t('webhooks.purge.confirm', { name: confirmPurge.display_name })}
           </p>
           <p style={{ fontSize: 13 }}>
-            The row is removed and a tombstone is written. The next admin
-            who creates a webhook with the same delivery URL ({confirmPurge.delivery_url})
-            will see the URL-reuse warning. Refused while pending or
-            in_flight deliveries reference this subscription.
+            {t('webhooks.purge.body', { name: confirmPurge.display_name, url: confirmPurge.delivery_url })}
           </p>
           {purgeError && (
             <div className="form-error" style={{ marginTop: 12 }}>
               <div style={{ fontWeight: 600 }}>
-                {purgeError.live_count} live deliver{purgeError.live_count === 1 ? 'y' : 'ies'} block this purge.
+                {t(purgeError.live_count === 1 ? 'webhooks.purge.blockedOne' : 'webhooks.purge.blockedMany', { count: purgeError.live_count })}
               </div>
               <div style={{ marginTop: 4, fontSize: 12 }}>{purgeError.detail}</div>
             </div>

@@ -1,0 +1,22 @@
+# B36 语言渲染抽查（非目视走查，用 i18next 实例直接取词）
+
+# 命令（容器内，node:20-alpine，用 admin 依赖里的 i18next；脚本挂在 /app 下以便解析 node_modules）：
+#   docker run --rm -v "${PWD}\admin:/app" -v "${PWD}\.run\b36-i18next.mjs:/app/check-i18next.mjs" \
+#     -v "sentry-admin-node-modules:/app/node_modules" -w /app -e CI=1 node:20-alpine node check-i18next.mjs
+
+# 输出（逐行：语言 key => 渲染结果）：
+zh-CN shipyardOutbound.detail.pendingTickets => "待出库 3 票"
+zh-CN shipyardOutbound.detail.outboundTickets => "已出库 0 票"
+en shipyardOutbound.detail.pendingTickets => "3 tickets pending outbound"
+en shipyardOutbound.formal.uploadSuccess => "Read 4 rows, matched 2 full-ticket tasks"
+zh-CN shipyardOutbound.formal.uploadSuccessShortage => "已识别 4 行，匹配 2 张整票任务，1 行库存不足"
+zh-CN shipyardOutbound.preview.shortage => "缺口 7"
+zh-CN shipyardOutbound.listSeparator => "、"
+en shipyardOutbound.listSeparator => ", "
+
+# 结论：
+# 1) 带参数的 4 条文案在 zh / en 下都按预期插值，无 key 回显、无漏参；
+# 2) zh 侧与改前的字面量逐字节一致（含「已识别 … 行，匹配 … 张整票任务，… 行库存不足」）；
+# 3) 列表分隔符 zh 为「、」、en 为「, 」，与改前中文渲染一致；
+# 4) `{{count}}` 会触发 i18next 的复数后缀查找，缺 `_one/_other` 时回落基础 key（本批实测回落成功），
+#    故「待出库/已出库 N 票」不写复数形式仍是正确结果。

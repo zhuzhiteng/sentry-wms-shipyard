@@ -1,0 +1,16 @@
+ M admin/src/i18n/en.json
+ M admin/src/i18n/zh-CN.json
+ M admin/src/pages/ShipyardAcceptance.jsx
+ M admin/src/pages/ShipyardInventory.jsx
+ M admin/src/pages/Zones.jsx
+ M admin/src/test/shipyard-acceptance.test.jsx
+ M admin/src/test/shipyard-inventory.test.jsx
+?? admin/src/components/QuarantineReleaseModal.jsx
+?? admin/src/test/zones-quarantine-type.test.jsx
+?? docs/evidence/67-F/
+
+--- 边界与说明 ---
+- 改动范围：admin/src/pages/Zones.jsx、ShipyardAcceptance.jsx、ShipyardInventory.jsx，新增 admin/src/components/QuarantineReleaseModal.jsx，两个语言包，三个测试文件，新增 docs/evidence/67-F/。
+- 未改 api/、db/、miniprogram/；无迁移、无新依赖。
+- 未新增 CSS 类：复用 Modal / form-input / form-error / settings-note / detail-grid / btn 等既有类；CSS 仍为 index-C-_3DjPE.css 29,654 B。
+- 工作树无其它会话的在途改动（上面 git status 只有本批文件与证据目录）。

@@ -1,0 +1,24 @@
+# B28: fresh install from db/schema.sql (scratch DB b28_schema_check)
+NOTICE:  database "b28_schema_check" does not exist, skipping
+NOTICE:  extension "pgcrypto" already exists, skipping
+NOTICE:  constraint "shipyard_project_binding_no_overlap" of relation "shipyard_project_bindings" does not exist, skipping
+NOTICE:  constraint "shipyard_zone_ship_primary_no_overlap" of relation "shipyard_zone_ship_mappings" does not exist, skipping
+NOTICE:  constraint "shipyard_zone_ship_bin_no_overlap" of relation "shipyard_zone_ship_mappings" does not exist, skipping
+NOTICE:  column "material_code" of relation "shipyard_inbound_lines" already exists, skipping
+schema.sql exit=0
+shipyard_count_lines
+shipyard_count_sessions
+shipyard_count_line_expected => CHECK ((expected_quantity >= (0)::numeric))
+shipyard_count_lines_bin_id_fkey => FOREIGN KEY (bin_id) REFERENCES bins(bin_id)
+shipyard_count_lines_count_id_fkey => FOREIGN KEY (count_id) REFERENCES shipyard_count_sessions(count_id) ON DELETE CASCADE
+shipyard_count_lines_pkey => PRIMARY KEY (line_id)
+shipyard_count_lines_ticket_id_fkey => FOREIGN KEY (ticket_id) REFERENCES shipyard_cargo_tickets(ticket_id) ON DELETE RESTRICT
+shipyard_count_session_resolved => CHECK ((((status)::text = ANY ((ARRAY['DRAFT'::character varying, 'SUBMITTED'::character varying])::text[])) OR (resolved_at IS NOT NULL)))
+shipyard_count_session_status => CHECK (((status)::text = ANY ((ARRAY['DRAFT'::character varying, 'SUBMITTED'::character varying, 'APPROVED'::character varying, 'CANCELLED'::character varying])::text[])))
+shipyard_count_session_submitted => CHECK ((((status)::text = 'DRAFT'::text) OR ((status)::text = 'CANCELLED'::text) OR (submitted_at IS NOT NULL)))
+shipyard_count_sessions_pkey => PRIMARY KEY (count_id)
+shipyard_count_sessions_warehouse_id_fkey => FOREIGN KEY (warehouse_id) REFERENCES warehouses(warehouse_id)
+shipyard_count_sessions_zone_id_fkey => FOREIGN KEY (zone_id) REFERENCES zones(zone_id)
+uq_shipyard_count_line_ticket => UNIQUE (count_id, ticket_id)
+shipyard_cargo_ticket_on_hand_quantity => CHECK ((on_hand_quantity >= (0)::numeric))
+dropped scratch db

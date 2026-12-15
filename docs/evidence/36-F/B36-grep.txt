@@ -1,0 +1,17 @@
+# B36 术语与禁用词检查
+
+## 页面源码
+admin/src/pages/ShipyardOutbound.jsx: banned/retired/money hits = []
+admin/src/pages/ShipyardSettings.jsx: banned/retired/money hits = []
+
+## 本批新增 zh key（136 个）
+禁用词 命中: []
+退役说法 命中: []
+金额字样 命中: []
+
+## 本批新增 en key（136 个）是否残留中文
+汉字残留: []
+
+## 错误文案必须以「发生了什么 → 下一步」结尾
+zh 缺 →: []
+en 缺 →: []

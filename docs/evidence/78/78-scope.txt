@@ -1,0 +1,15 @@
+B78 change scope
+
+Code commit: 12b0549
+git status --short (after code commit, before evidence commit):
+ ?? docs/evidence/78/
+
+Tracked diff stat (12b0549):
+ admin/src/auth.jsx                      |  16 +++-
+ admin/src/test/login-hydration.test.jsx | 156 ++++++++++++++++++++++++++++++++
+ 2 files changed, 170 insertions(+), 2 deletions(-)
+
+Boundary: only admin/src/auth.jsx, new admin/src/test/login-hydration.test.jsx,
+and docs/evidence/78/. No admin/e2e/, backend, db/, miniprogram/,
+dependency, migration, permission-template or language-pack change.
+No existing test file or assertion was changed; no existing mock was edited.

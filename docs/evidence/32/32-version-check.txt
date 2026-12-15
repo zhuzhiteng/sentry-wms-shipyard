@@ -1,0 +1,17 @@
+# B32 / C-03 version check (recorded 2026-12-10)
+
+BEFORE (git HEAD)
+  __version__ = "1.30.0"
+  extracted=1.30.0
+  fork-policy regex -> NO MATCH (test_engineering_version_and_headers.py would fail)
+
+AFTER (worktree)
+  __version__ = "1.37.0-shipyard.1"
+  extracted=1.37.0-shipyard.1
+  fork-policy regex -> MATCH (base=1.37.0, seq=1)
+
+Image value (python in sentry-api, mirrors api/Dockerfile:42 extraction):
+1.37.0-shipyard.1
+
+test_build_version_check.py compares this string with /app/BUILD_VERSION by exact equality,
+so the suffix is carried through both sides unchanged.

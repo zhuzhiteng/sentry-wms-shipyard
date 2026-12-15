@@ -1,0 +1,28 @@
+B47/B48 验收复核（计划会话独立复跑，2026-12-11）
+================================================
+
+一、范围（git diff a11d3bc..HEAD，排除 docs/）
+- 47：`ManualOutboundManifestModal.jsx`、`ShipyardOutbound.jsx`、两个语言包、`shipyard-outbound.test.jsx`；
+- 48：`miniprogram/pages/receive/*`、`page-flows.test.js`、新增 `page-harness.js` 与 `shortage.test.js`；
+- 无 api/、无 db/。
+
+二、门禁
+- 管理端（47）：**41 文件 / 424 项全绿**，exit 0（基线 41/412，+12，既有断言未改）；
+- 小程序（48）：**60 项 / 60 通过**（基线 46，+14）。
+- 两批均未改后端，故未跑后端全量（后端最后一次全量为 3282/59，见 44/46 验收）。
+
+三、构建（47）
+`index-tziCC1Nw.js` = **1,137,309 B**、`index-C-_3DjPE.css` = 29,654 B（同 hash），build exit 0。
+与报告写的 1,137,233 B 相差 **76 B**（+0.007%）：报告测量后代码有过一次极小改动（或测量时点不同），
+功能与测试不受影响，已记录为差异、不作返工。
+
+四、i18n（47）
+zh=2712 / en=2712，集合差 0；`shipyardOutbound.change.*` = 21（中英各 21）。
+
+五、契约
+- 47：清单详情「生成变更单」→ 复用手工单弹窗预填，提交 body 含 `parent_manifest_id` 与 `change_reason`；
+  父子关系读 46 的 `change.parent` / `children[]`、列表 `parent_manifest_no` / `child_count`；
+- 48：`GET /inbound/summary` 四个数 + `PUT /inbound/tickets/<id>/shortage` 的 `REPORTED`/`IN_TRANSIT`。
+
+六、结论
+两批数字与报告一致（仅构建体积 76 B 差异），无返工项；一期可收尾。

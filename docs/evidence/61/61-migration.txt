@@ -1,0 +1,90 @@
+B61 迁移 104 证据：连跑两次 exit=0、应用开发库、空库 schema.sql 直建 exit=0。
+
+--- 原文 ---
+$ psql $TEST_DB -f /db/migrations/104_shipyard_photo_governance.sql   (run 1)
+SET
+SET
+BEGIN
+ALTER TABLE
+ALTER TABLE
+psql:/db/migrations/104_shipyard_photo_governance.sql:44: NOTICE:  column "purged_at" of relation "shipyard_photos" already exists, skipping
+psql:/db/migrations/104_shipyard_photo_governance.sql:46: NOTICE:  column "voided_at" of relation "shipyard_photos" already exists, skipping
+ALTER TABLE
+psql:/db/migrations/104_shipyard_photo_governance.sql:48: NOTICE:  column "voided_by" of relation "shipyard_photos" already exists, skipping
+ALTER TABLE
+psql:/db/migrations/104_shipyard_photo_governance.sql:50: NOTICE:  column "void_reason" of relation "shipyard_photos" already exists, skipping
+ALTER TABLE
+DO
+COMMENT
+COMMENT
+CREATE INDEX
+psql:/db/migrations/104_shipyard_photo_governance.sql:75: NOTICE:  relation "ix_shipyard_photo_retention" already exists, skipping
+psql:/db/migrations/104_shipyard_photo_governance.sql:80: NOTICE:  relation "ix_shipyard_photo_voided" already exists, skipping
+CREATE INDEX
+CREATE FUNCTION
+DROP TRIGGER
+CREATE TRIGGER
+COMMIT
+exit=0
+
+$ psql $TEST_DB -f /db/migrations/104_shipyard_photo_governance.sql   (run 2)
+SET
+SET
+BEGIN
+psql:/db/migrations/104_shipyard_photo_governance.sql:44: NOTICE:  column "purged_at" of relation "shipyard_photos" already exists, skipping
+ALTER TABLE
+ALTER TABLE
+psql:/db/migrations/104_shipyard_photo_governance.sql:46: NOTICE:  column "voided_at" of relation "shipyard_photos" already exists, skipping
+ALTER TABLE
+psql:/db/migrations/104_shipyard_photo_governance.sql:48: NOTICE:  column "voided_by" of relation "shipyard_photos" already exists, skipping
+ALTER TABLE
+psql:/db/migrations/104_shipyard_photo_governance.sql:50: NOTICE:  column "void_reason" of relation "shipyard_photos" already exists, skipping
+ALTER TABLE
+DO
+COMMENT
+COMMENT
+CREATE INDEX
+psql:/db/migrations/104_shipyard_photo_governance.sql:75: NOTICE:  relation "ix_shipyard_photo_retention" already exists, skipping
+CREATE INDEX
+psql:/db/migrations/104_shipyard_photo_governance.sql:80: NOTICE:  relation "ix_shipyard_photo_voided" already exists, skipping
+CREATE FUNCTION
+DROP TRIGGER
+CREATE TRIGGER
+COMMIT
+exit=0
+
+$ psql $DEV_DB -f /db/migrations/104_shipyard_photo_governance.sql   (applied to sentry)
+SET
+SET
+BEGIN
+ALTER TABLE
+psql:/db/migrations/104_shipyard_photo_governance.sql:44: NOTICE:  column "purged_at" of relation "shipyard_photos" already exists, skipping
+ALTER TABLE
+psql:/db/migrations/104_shipyard_photo_governance.sql:46: NOTICE:  column "voided_at" of relation "shipyard_photos" already exists, skipping
+ALTER TABLE
+psql:/db/migrations/104_shipyard_photo_governance.sql:48: NOTICE:  column "voided_by" of relation "shipyard_photos" already exists, skipping
+ALTER TABLE
+psql:/db/migrations/104_shipyard_photo_governance.sql:50: NOTICE:  column "void_reason" of relation "shipyard_photos" already exists, skipping
+ALTER TABLE
+DO
+COMMENT
+COMMENT
+psql:/db/migrations/104_shipyard_photo_governance.sql:75: NOTICE:  relation "ix_shipyard_photo_retention" already exists, skipping
+CREATE INDEX
+CREATE INDEX
+psql:/db/migrations/104_shipyard_photo_governance.sql:80: NOTICE:  relation "ix_shipyard_photo_voided" already exists, skipping
+CREATE FUNCTION
+DROP TRIGGER
+CREATE TRIGGER
+COMMIT
+exit=0
+
+$ psql $FRESH_DB -f schema.sql   (empty database builds from scratch)
+COMMENT
+CREATE INDEX
+CREATE INDEX
+CREATE FUNCTION
+DROP TRIGGER
+CREATE TRIGGER
+exit=0
+tables=98

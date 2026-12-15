@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
+import { useTranslation } from 'react-i18next';
 import { api } from '../api.js';
 import { useWarehouse } from '../warehouse.jsx';
 import DataTable from '../components/DataTable.jsx';
@@ -8,9 +9,10 @@ import PageHeader from '../components/PageHeader.jsx';
 // state postal on line 2. Used inline in the fraud row so the CSR
 // can eyeball the mismatch without opening anything.
 function AddressSummary({ line1, line2, city, state, postalCode }) {
+  const { t } = useTranslation();
   const street = [line1, line2].filter(Boolean).join(', ');
   const cityLine = [city, state, postalCode].filter(Boolean).join(' ');
-  if (!street && !cityLine) return <span style={{ color: '#999' }}>(blank)</span>;
+  if (!street && !cityLine) return <span style={{ color: '#999' }}>{t('fraud.address.blank')}</span>;
   return (
     <div style={{ fontSize: 12, lineHeight: 1.35 }}>
       {street && <div>{street}</div>}
@@ -22,6 +24,7 @@ function AddressSummary({ line1, line2, city, state, postalCode }) {
 // Exported so the re-seed can be pinned directly, without staging the row
 // shift that used to cause it.
 export function MemoCell({ soId, initial, onSaved }) {
+  const { t } = useTranslation();
   const [value, setValue] = useState(initial || '');
   const [savedValue, setSavedValue] = useState(initial || '');
   const [saving, setSaving] = useState(false);
@@ -52,7 +55,7 @@ export function MemoCell({ soId, initial, onSaved }) {
     const res = await api.patch(`/admin/sales-orders/${soId}/memo`, { memo: value });
     setSaving(false);
     if (!res?.ok) {
-      setError('Save failed');
+      setError(t('fraud.memo.saveFailed'));
       return;
     }
     setSavedValue(value);
@@ -67,16 +70,17 @@ export function MemoCell({ soId, initial, onSaved }) {
         value={value}
         onChange={(e) => setValue(e.target.value)}
         onBlur={commit}
-        placeholder="CSR notes…"
+        placeholder={t('fraud.memo.placeholder')}
         style={{ width: '100%', minWidth: 240, fontSize: 12, resize: 'vertical' }}
       />
-      {saving && <div style={{ fontSize: 11, color: '#666' }}>Saving…</div>}
+      {saving && <div style={{ fontSize: 11, color: '#666' }}>{t('fraud.memo.saving')}</div>}
       {error && <div className="form-error" style={{ fontSize: 11 }}>{error}</div>}
     </div>
   );
 }
 
 export default function Fraud() {
+  const { t } = useTranslation();
   const { warehouseId } = useWarehouse();
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -104,18 +108,18 @@ export default function Fraud() {
     setActionError('');
     const res = await api.post(`/admin/sales-orders/${soId}/push-to-queue`);
     if (!res?.ok) {
-      setActionError(`Could not push order ${soId} to queue.`);
+      setActionError(t('fraud.error.pushFailed', { id: soId }));
       return;
     }
     setOrders((prev) => prev.filter((o) => o.so_id !== soId));
   }
 
   const columns = [
-    { key: 'so_number', label: 'SO Number', mono: true },
-    { key: 'customer_name', label: 'Customer' },
+    { key: 'so_number', label: t('fraud.columns.soNumber'), mono: true },
+    { key: 'customer_name', label: t('fraud.columns.customer') },
     {
       key: 'billing',
-      label: 'Billing',
+      label: t('fraud.columns.billing'),
       render: (r) => (
         <AddressSummary
           line1={r.billing_address_line1}
@@ -128,7 +132,7 @@ export default function Fraud() {
     },
     {
       key: 'shipping',
-      label: 'Shipping',
+      label: t('fraud.columns.shipping'),
       render: (r) => (
         <AddressSummary
           line1={r.shipping_address_line1}
@@ -141,7 +145,7 @@ export default function Fraud() {
     },
     {
       key: 'memo',
-      label: 'Memo',
+      label: t('fraud.columns.memo'),
       render: (r) => (
         <MemoCell
           key={r.so_id}
@@ -163,14 +167,14 @@ export default function Fraud() {
             e.stopPropagation();
             pushToQueue(r.so_id);
           }}
-        >Push to queue</button>
+        >{t('fraud.actions.pushToQueue')}</button>
       ),
     },
   ];
 
   return (
     <div>
-      <PageHeader title="Fraud Review" />
+      <PageHeader title={t('fraud.title')} />
       {actionError && (
         <div className="section">
           <div className="form-error">{actionError}</div>
@@ -178,13 +182,15 @@ export default function Fraud() {
       )}
       <div className="section">
         <div className="section-title">
-          Orders flagged at ingest{!loading && ` (${orders.length})`}
+          {loading
+            ? t('fraud.flaggedAtIngest')
+            : t('fraud.flaggedAtIngestCount', { count: orders.length })}
         </div>
         <DataTable
           rowKey="so_id"
           columns={columns}
           data={orders}
-          emptyMessage={loading ? 'Loading…' : 'No flagged orders'}
+          emptyMessage={loading ? t('common.loading') : t('fraud.empty')}
         />
       </div>
     </div>

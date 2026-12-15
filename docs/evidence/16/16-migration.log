@@ -1,0 +1,73 @@
+# 091 applied to sentry_test (run 1)
+SET
+SET
+BEGIN
+CREATE TABLE
+psql:<stdin>:46: NOTICE:  relation "shipyard_acceptance_sheets" already exists, skipping
+psql:<stdin>:49: NOTICE:  relation "ix_shipyard_acceptance_sheet_created" already exists, skipping
+CREATE INDEX
+psql:<stdin>:52: NOTICE:  relation "ix_shipyard_acceptance_sheet_manifest" already exists, skipping
+CREATE INDEX
+CREATE INDEX
+psql:<stdin>:55: NOTICE:  relation "uq_shipyard_acceptance_sheet_sha256" already exists, skipping
+COMMIT
+exit=0
+# 091 applied to sentry_test (run 2)
+SET
+SET
+psql:<stdin>:46: NOTICE:  relation "shipyard_acceptance_sheets" already exists, skipping
+BEGIN
+CREATE TABLE
+CREATE INDEX
+psql:<stdin>:49: NOTICE:  relation "ix_shipyard_acceptance_sheet_created" already exists, skipping
+psql:<stdin>:52: NOTICE:  relation "ix_shipyard_acceptance_sheet_manifest" already exists, skipping
+CREATE INDEX
+psql:<stdin>:55: NOTICE:  relation "uq_shipyard_acceptance_sheet_sha256" already exists, skipping
+CREATE INDEX
+COMMIT
+exit=0
+# 091 applied to sentry (dev db)
+SET
+SET
+BEGIN
+CREATE TABLE
+CREATE INDEX
+CREATE INDEX
+CREATE INDEX
+COMMIT
+exit=0
+# fresh database built from db/schema.sql only
+NOTICE:  database "sentry_schema_check" does not exist, skipping
+psql:/docker-entrypoint-initdb.d/01-schema.sql:578: NOTICE:  extension "pgcrypto" already exists, skipping
+psql:/docker-entrypoint-initdb.d/01-schema.sql:2416: NOTICE:  constraint "shipyard_project_binding_no_overlap" of relation "shipyard_project_bindings" does not exist, skipping
+psql:/docker-entrypoint-initdb.d/01-schema.sql:2431: NOTICE:  constraint "shipyard_zone_ship_primary_no_overlap" of relation "shipyard_zone_ship_mappings" does not exist, skipping
+psql:/docker-entrypoint-initdb.d/01-schema.sql:2431: NOTICE:  constraint "shipyard_zone_ship_bin_no_overlap" of relation "shipyard_zone_ship_mappings" does not exist, skipping
+psql:/docker-entrypoint-initdb.d/01-schema.sql:2648: NOTICE:  column "material_code" of relation "shipyard_inbound_lines" already exists, skipping
+schema load exit=0
+# fresh database built from db/schema.sql only (rerun with clean query)
+NOTICE:  database "sentry_schema_check" does not exist, skipping
+psql:/docker-entrypoint-initdb.d/01-schema.sql:578: NOTICE:  extension "pgcrypto" already exists, skipping
+psql:/docker-entrypoint-initdb.d/01-schema.sql:2416: NOTICE:  constraint "shipyard_project_binding_no_overlap" of relation "shipyard_project_bindings" does not exist, skipping
+psql:/docker-entrypoint-initdb.d/01-schema.sql:2431: NOTICE:  constraint "shipyard_zone_ship_primary_no_overlap" of relation "shipyard_zone_ship_mappings" does not exist, skipping
+psql:/docker-entrypoint-initdb.d/01-schema.sql:2431: NOTICE:  constraint "shipyard_zone_ship_bin_no_overlap" of relation "shipyard_zone_ship_mappings" does not exist, skipping
+psql:/docker-entrypoint-initdb.d/01-schema.sql:2648: NOTICE:  column "material_code" of relation "shipyard_inbound_lines" already exists, skipping
+schema load exit=0
+Pager usage is off.
+         table_name         
+----------------------------
+ shipyard_acceptance_sheets
+(1 row)
+
+               indexname               
+---------------------------------------
+ ix_shipyard_acceptance_sheet_created
+ ix_shipyard_acceptance_sheet_manifest
+ shipyard_acceptance_sheets_pkey
+ uq_shipyard_acceptance_sheet_sha256
+(4 rows)
+
+ column_count 
+--------------
+           19
+(1 row)
+

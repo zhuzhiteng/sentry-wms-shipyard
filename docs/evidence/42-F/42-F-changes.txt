@@ -1,0 +1,66 @@
+B42 · 改动清单与断言
+========================
+
+一、diffstat（只含本批路径）
+--------------------------------------------
+ admin/src/i18n/en.json                     |  23 ++
+ admin/src/i18n/zh-CN.json                  |  23 ++
+ admin/src/pages/ShipyardOutbound.jsx       | 170 ++++++++++++++
+ admin/src/test/shipyard-outbound.test.jsx  | 338 +++++++++++++++++++++++++++
+ 4 files changed, 554 insertions(+), 0 deletions(-)
+
+无删除、无既有断言改动（测试文件只有追加）。
+
+二、文件规模
+--------------------------------------------
+| 文件 | 前 | 后 | 差 |
+| --- | --- | --- | --- |
+| admin/src/pages/ShipyardOutbound.jsx | 1,276 行 | 1,446 行 | +170 |
+| admin/src/test/shipyard-outbound.test.jsx | 1,577 行 | 1,915 行 | +338 |
+| admin/src/i18n/zh-CN.json 叶子 | 2,662 | 2,681 | +19 |
+| admin/src/i18n/en.json 叶子 | 2,662 | 2,681 | +19 |
+
+断言数（`expect(` 计数）：161 → 200（+39，无减少）。
+
+三、页面新增点
+--------------------------------------------
+1. `unloadErrorMessage(status, body, t)`：错误码 → 本地文案，409 用 `body.status` 分两类；
+2. 四个 state：`unloadTarget / unloadReason / unloadError / unloadBusy`；
+3. `unloadOpen` 由「仓库 + 打开时的单据详情对象引用」派生；切仓库时同步丢弃草稿；
+4. `openUnload / closeUnload / submitUnload`；
+5. 详情区标题右侧按钮：`canWrite && order.status === 'LOADED'`；
+6. 弹窗：出库单号 / 装车人 / 装车时间 / 原装车备注（仅有值时）/ 静态提示 / 原因必填。
+
+四、`{reason}` 唯一字段断言（原文）
+--------------------------------------------
+    await waitFor(() => {
+      expect(api.post).toHaveBeenCalledWith(
+        '/shipyard/outbound/orders/order-load/unload',
+        { reason: '车走错了，需要卸货' },
+      );
+    });
+    const [path, body] = api.post.mock.calls.at(-1);
+    expect(path).toBe('/shipyard/outbound/orders/order-load/unload');
+    expect(Object.keys(body)).toEqual(['reason']);
+
+输入为 `'  车走错了，需要卸货  '`，断言证明：去首尾空白、且只有 reason 一个键。
+
+五、新增测试（8 项）
+--------------------------------------------
+1. 撤销装车入口只在已装车单据与写权限角色下出现
+   LOADED + ADMIN 有按钮；OUTBOUND 无；RECEIVER 无。
+2. 撤销装车弹窗显示装车人、时间、备注与静态提示
+   断言含 OUT-LOAD / 张班长 / 2026 / 晚上装车 / 静态提示原文，且弹窗内无 checkbox。
+3. 撤销装车原因为空时不发请求并在弹窗内提示
+   `api.post` 未被调用；弹窗内出现「请填写撤销原因 → 补全后再提交。」。
+4. 提交撤销装车只发 reason，成功后关弹窗、刷新详情与列表并提示
+   见上；成功后详情 2 次、列表 2 次请求；弹窗关闭；成功文案出现。
+5. 撤销装车两类 409 各自本地化，不透传后端原文
+   details.status=PENDING → notLoaded 文案；=OUTBOUND → alreadyUnloaded 文案；
+   两次都断言后端 message 未出现。
+6. 撤销装车无权限与单据不存在各自显示本地中文
+   403 / 404 各自文案，后端原文未出现。
+7. 切换仓库会关闭撤销装车弹窗并清空已填原因
+   切走 → 弹窗消失；切回 → 不自动重现；再打开原因输入为空。
+8. 换开另一张单据会关闭撤销装车弹窗且不复用旧原因
+   换单后弹窗消失；切回原单再打开，原因为空且无上次错误提示。

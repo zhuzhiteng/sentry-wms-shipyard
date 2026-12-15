@@ -1,0 +1,21 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.18, pytest-9.0.3, pluggy-1.7.0 -- /usr/local/bin/python
+cachedir: .pytest_cache
+rootdir: /app
+plugins: cov-7.1.0
+collecting ... collected 12 items
+
+tests/shipyard/test_photo_finish.py::test_the_shared_upload_fixture_is_a_real_image PASSED [  8%]
+tests/shipyard/test_photo_finish.py::test_ensure_decodable_accepts_a_real_png_and_rejects_the_stub PASSED [ 16%]
+tests/shipyard/test_photo_finish.py::test_ensure_decodable_rejects_a_mislabelled_content_type PASSED [ 25%]
+tests/shipyard/test_photo_finish.py::test_a_label_photo_is_stored_decodable_and_watermarked PASSED [ 33%]
+tests/shipyard/test_photo_finish.py::test_the_watermark_lands_in_the_bottom_right_corner PASSED [ 41%]
+tests/shipyard/test_photo_finish.py::test_a_watermarked_photo_can_still_be_downloaded PASSED [ 50%]
+tests/shipyard/test_photo_finish.py::test_a_broken_image_is_rejected_and_stores_no_photo PASSED [ 58%]
+tests/shipyard/test_photo_finish.py::test_a_broken_image_is_rejected_by_the_acceptance_sheet_upload PASSED [ 66%]
+tests/shipyard/test_photo_finish.py::test_a_broken_image_is_rejected_by_both_outbound_uploads PASSED [ 75%]
+tests/shipyard/test_photo_finish.py::test_an_oversized_pixel_count_is_rejected PASSED [ 83%]
+tests/shipyard/test_photo_finish.py::test_an_exif_rotated_photo_is_stored_upright PASSED [ 91%]
+tests/shipyard/test_photo_finish.py::test_a_watermarked_payload_over_the_limit_keeps_the_original PASSED [100%]
+
+============================== 12 passed in 6.14s ==============================

@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { api } from '../api.js';
 import { formatDateOnly } from '../utils/date.js';
 import DataTable from '../components/DataTable.jsx';
@@ -10,6 +11,7 @@ import SalesOrderModal from '../components/SalesOrderModal.jsx';
 const STATUS_OPTIONS = ['All', 'OPEN', 'PICKED', 'PACKED', 'SHIPPED', 'CANCELLED', 'REFUNDED'];
 
 export default function SalesOrders() {
+  const { t } = useTranslation();
   const [searchParams] = useSearchParams();
   const [search, setSearch] = useState(searchParams.get('q') || '');
   const [orders, setOrders] = useState([]);
@@ -84,19 +86,19 @@ export default function SalesOrders() {
   }
 
   const columns = [
-    { key: 'so_number', label: 'SO Number', mono: true },
-    { key: 'customer_name', label: 'Customer' },
-    { key: 'ship_by_date', label: 'Ship By', mono: true, render: (r) => r.ship_by_date ? formatDateOnly(r.ship_by_date) : '-' },
-    { key: 'status', label: 'Status', render: (r) => <StatusTag status={r.status} /> },
-    { key: 'created_at', label: 'Created', render: (r) => r.created_at ? new Date(r.created_at).toLocaleDateString() : '-' },
+    { key: 'so_number', label: t('salesOrders.table.colSoNumber'), mono: true },
+    { key: 'customer_name', label: t('salesOrders.table.colCustomer') },
+    { key: 'ship_by_date', label: t('salesOrders.table.colShipBy'), mono: true, render: (r) => r.ship_by_date ? formatDateOnly(r.ship_by_date) : '-' },
+    { key: 'status', label: t('salesOrders.table.colStatus'), render: (r) => <StatusTag status={r.status} /> },
+    { key: 'created_at', label: t('salesOrders.table.colCreated'), render: (r) => r.created_at ? new Date(r.created_at).toLocaleDateString() : '-' },
     { key: 'actions', label: '', render: (r) => (
-      <button className="btn btn-sm" onClick={(e) => { e.stopPropagation(); openEdit(r); }} aria-label="Edit" title="Edit">&#9998;</button>
+      <button className="btn btn-sm" onClick={(e) => { e.stopPropagation(); openEdit(r); }} aria-label={t('common.edit')} title={t('common.edit')}>&#9998;</button>
     )},
   ];
 
   return (
     <div>
-      <PageHeader title="Sales Orders" />
+      <PageHeader title={t('salesOrders.title')} />
       {successBanner && (
         <div
           role="status"
@@ -115,14 +117,14 @@ export default function SalesOrders() {
       )}
 
       <div style={{ marginBottom: 16, display: 'flex', alignItems: 'center', gap: 8 }}>
-        <label style={{ fontSize: 13, color: 'var(--text-secondary)' }}>Status:</label>
+        <label style={{ fontSize: 13, color: 'var(--text-secondary)' }}>{t('salesOrders.filters.statusLabel')}</label>
         <select className="form-select" value={statusFilter} onChange={(e) => { setStatusFilter(e.target.value); setPage(1); }} style={{ width: 160 }}>
-          {STATUS_OPTIONS.map((s) => <option key={s} value={s}>{s}</option>)}
+          {STATUS_OPTIONS.map((s) => <option key={s} value={s}>{s === 'All' ? t('salesOrders.statusAll') : s}</option>)}
         </select>
         <input
           className="form-input"
           style={{ maxWidth: 320 }}
-          placeholder="Search by SO number or customer"
+          placeholder={t('salesOrders.searchPlaceholder')}
           value={search}
           onChange={(e) => { setSearch(e.target.value); setPage(1); }}
         />
@@ -136,7 +138,7 @@ export default function SalesOrders() {
         onPageChange={setPage}
         onRowClick={openView}
         clickColumn="so_number"
-        emptyMessage="No sales orders found"
+        emptyMessage={t('salesOrders.empty')}
       />
 
       <SalesOrderModal

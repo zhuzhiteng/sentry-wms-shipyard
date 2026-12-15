@@ -1,0 +1,6 @@
+playwright: Version 1.66.0
+node v20.19.0
+@playwright/test 1.66.0
+chromium revision 1259
+docker image inspect: []
+sentry-admin image: sha256:45dabf86a0fb0746dded40d2ac3b6032d64fa996028e3e1adf490c303c56bb86 created 2026-12-15T07:43:48.954384033Z

@@ -1,0 +1,24 @@
+# B11 开工前基线（批次 11-F / 船厂库存看板与找货页）
+
+采集时间：2026-12-09 15:31（本会话开工前）
+
+## 1. 分支与工作树
+```
+ae94f74 docs(backlog): A-01 完成、B-03 后端完成（B09/B10）
+branch: wang
+开工时 git status --porcelain 只有 docs/shipyard/backlog.md（另一会话的在途文档改动，本批不碰）
+```
+
+## 2. 基线数字（来源 STATUS.md 锚点 + 任务书第 30 行）
+```
+管理端测试：37 文件 / 231 项
+构建产物：JS 933,650 B / CSS 28,755 B
+语言包叶子 key：en 1924 / zh-CN 1924（本会话 node 复算）
+```
+
+## 3. 后端只读端点（B09 交付，本批只消费不修改）
+```
+47: @shipyard_bp.get("/inventory/tickets")
+102: @shipyard_bp.get("/inventory/tickets/<uuid:ticket_id>")
+122: @shipyard_bp.get("/inventory/summary")
+```

@@ -1,0 +1,23 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.18, pytest-9.0.3, pluggy-1.7.0 -- /usr/local/bin/python
+cachedir: .pytest_cache
+rootdir: /app
+plugins: cov-7.1.0
+collecting ... collected 14 items
+
+tests/shipyard/test_acceptance_parser.py::test_parses_single_fields_and_item_row PASSED [  7%]
+tests/shipyard/test_acceptance_parser.py::test_unrecognized_text_returns_empty_fields_and_warnings PASSED [ 14%]
+tests/shipyard/test_acceptance_parser.py::test_rows_are_aligned_by_the_header_even_with_ignored_columns PASSED [ 21%]
+tests/shipyard/test_acceptance_parser.py::test_incomplete_trailing_row_is_reported_not_fatal PASSED [ 28%]
+tests/shipyard/test_shipyard_acceptance_sheets.py::test_upload_parses_sheet_and_links_manifest_by_delivery_note PASSED [ 35%]
+tests/shipyard/test_shipyard_acceptance_sheets.py::test_ocr_failure_still_stores_the_photo PASSED [ 42%]
+tests/shipyard/test_shipyard_acceptance_sheets.py::test_duplicate_upload_is_rejected PASSED [ 50%]
+tests/shipyard/test_shipyard_acceptance_sheets.py::test_non_image_upload_is_rejected PASSED [ 57%]
+tests/shipyard/test_shipyard_acceptance_sheets.py::test_upload_requires_a_valid_warehouse_id PASSED [ 64%]
+tests/shipyard/test_shipyard_acceptance_sheets.py::test_list_detail_and_file_download PASSED [ 71%]
+tests/shipyard/test_shipyard_acceptance_sheets.py::test_explicit_manifest_id_skips_delivery_note_matching PASSED [ 78%]
+tests/shipyard/test_shipyard_acceptance_sheets.py::test_cross_warehouse_lookup_is_not_found PASSED [ 85%]
+tests/test_091_shipyard_acceptance_migration.py::test_acceptance_sheet_table_columns_and_migration_is_idempotent PASSED [ 92%]
+tests/test_091_shipyard_acceptance_migration.py::test_schema_sql_declares_the_same_table_and_indexes PASSED [100%]
+
+============================== 14 passed in 6.37s ==============================

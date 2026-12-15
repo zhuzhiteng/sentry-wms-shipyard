@@ -1,0 +1,15 @@
+B29 开工前基线（HEAD a95ae4f，取自 27-F 证据原文，未估算）
+============================================================
+
+来源：docs/evidence/27-F/B27-after.txt、B27-test.log、B27-build.log
+
+管理端测试         39 文件 / 338 项，全绿（B27-test.log: Tests 338 passed）
+语言包叶子         中英各 2,286（B27-after.txt）
+构建 JS            1,027,755 B（dist/assets/index-D1MPOmTX.js）
+构建 CSS           29,654 B（dist/assets/index-C-_3DjPE.css）
+构建模块数         124（B27-build.log: 124 modules transformed）
+页面行数           admin/src/pages/ShipyardInventory.jsx 770 行
+测试文件行数       admin/src/test/shipyard-inventory.test.jsx 644 行（22 项用例）
+                   对账：22 + 本轮 13 = 35 项，338 + 13 = 351 项，见 B29-after.txt
+
+并行现场：git status 里另有后端会话在途的 api/、db/ 未提交改动（B29 不碰、不提交）。

@@ -1,0 +1,13 @@
+=== fresh database from db/schema.sql ===
+DROP DATABASE
+NOTICE:  database "sentry_schema_check" does not exist, skipping
+CREATE DATABASE
+psql:/tmp/schema090check.sql:578: NOTICE:  extension "pgcrypto" already exists, skipping
+psql:/tmp/schema090check.sql:2416: NOTICE:  constraint "shipyard_project_binding_no_overlap" of relation "shipyard_project_bindings" does not exist, skipping
+psql:/tmp/schema090check.sql:2431: NOTICE:  constraint "shipyard_zone_ship_primary_no_overlap" of relation "shipyard_zone_ship_mappings" does not exist, skipping
+psql:/tmp/schema090check.sql:2431: NOTICE:  constraint "shipyard_zone_ship_bin_no_overlap" of relation "shipyard_zone_ship_mappings" does not exist, skipping
+psql:/tmp/schema090check.sql:2648: NOTICE:  column "material_code" of relation "shipyard_inbound_lines" already exists, skipping
+schema_exit=0
+expected_arrival_date|date
+ix_shipyard_inbound_manifest_arrival
+DROP DATABASE

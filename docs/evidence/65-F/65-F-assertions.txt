@@ -1,0 +1,188 @@
+B65 断言原文（三条任务书要求的断言 + 北京时间/非已装车两项，逐字取自 admin/src/test/shipyard-outbound.test.jsx）
+
+=== 1) 无记录时不渲染表且显示「未登记签收」 ===
+  it('未登记签收时不渲染签收表，抬头显示未登记签收', async () => {
+    mockReturnWorkspace(handoverDetail([]));
+    await openLoadedOrder();
+
+    expect(await screen.findByText(/未登记签收/)).toBeInTheDocument();
+    expect(screen.getByText('签收记录')).toBeInTheDocument();
+    expect(screen.getByText('签收由现场在小程序登记，管理端只读。')).toBeInTheDocument();
+    expect(screen.queryByRole('columnheader', { name: '签收人' })).toBeNull();
+  });
+
+=== 2) 有记录时抬头与表格内容 ===
+  it('有签收记录时抬头显示签收人与时间，表格列出签收人、备注与时间', async () => {
+    mockReturnWorkspace(handoverDetail([handoverRecord()]));
+    await openLoadedOrder();
+
+    expect(await screen.findByText(/已签收：王师傅/)).toBeInTheDocument();
+    const table = handoverSection();
+    const row = within(table).getAllByRole('row')[1];
+    expect(within(row).getByText('王师傅')).toBeInTheDocument();
+    expect(within(row).getByText('现场清点无误')).toBeInTheDocument();
+    expect(within(row).getByText(/2026/)).toBeInTheDocument();
+  });
+
+=== 3) 签收时间固定北京时间（07:20Z -> 15:20） ===
+  it('签收时间按北京时间（固定 UTC+8）显示，不随本机时区变化', async () => {
+    mockReturnWorkspace(handoverDetail([
+      handoverRecord({ received_at: '2026-12-14T07:20:00Z' }),
+    ]));
+    await openLoadedOrder();
+
+    const row = within(handoverSection()).getAllByRole('row')[1];
+    expect(within(row).getAllByRole('cell')[1].textContent).toBe('2026-12-14 15:20');
+  });
+
+=== 4) 多条记录按时间倒序（fixture 故意乱序） ===
+  it('多条签收记录按签收时间倒序，最新一条进抬头', async () => {
+    mockReturnWorkspace(handoverDetail([
+      handoverRecord({
+        handover_id: 'handover-mid',
+        received_by: '李工',
+        received_at: '2026-12-14T15:00:00+08:00',
+      }),
+      handoverRecord({
+        handover_id: 'handover-new',
+        received_by: '王师傅',
+        received_at: '2026-12-14T16:10:00+08:00',
+      }),
+      handoverRecord({
+        handover_id: 'handover-old',
+        received_by: '赵师傅',
+        received_at: '2026-12-14T14:20:00+08:00',
+      }),
+    ]));
+    await openLoadedOrder();
+
+    expect(await screen.findByText(/已签收：王师傅/)).toBeInTheDocument();
+    const rows = within(handoverSection()).getAllByRole('row').slice(1);
+    expect(rows.map((row) => within(row).getAllByRole('cell')[0].textContent))
+      .toEqual(['王师傅', '李工', '赵师傅']);
+  });
+
+=== 5) 有照片才出现「查看」，无照片不出现 ===
+  it('有回单照片才出现查看按钮，点击后用既有照片路径打开', async () => {
+    mockReturnWorkspace(handoverDetail([
+      handoverRecord({
+        handover_id: 'handover-new',
+        received_by: '王师傅',
+        received_at: '2026-12-14T16:10:00+08:00',
+        photo: handoverPhotoSummary('photo/handover-1'),
+      }),
+      handoverRecord({
+        handover_id: 'handover-old',
+        received_by: '赵师傅',
+        received_at: '2026-12-14T14:20:00+08:00',
+      }),
+    ]));
+    await openLoadedOrder();
+
+    const table = handoverSection();
+    const rows = within(table).getAllByRole('row').slice(1);
+    // Only the row that carries a photo gets a button; a photo-less receipt
+    // stays an em dash rather than an empty cell.
+    expect(within(table).getAllByRole('button', { name: '查看' })).toHaveLength(1);
+    expect(within(rows[1]).getAllByRole('cell')[3].textContent).toBe('—');
+    const view = within(rows[0]).getByRole('button', { name: '查看' });
+    fireEvent.click(view);
+
+    const dialog = screen.getByRole('heading', { name: '回单照片' }).closest('.modal');
+    expect(within(dialog).getByText(/王师傅/)).toBeInTheDocument();
+    expect(within(dialog).getByRole('img').getAttribute('src')).toBe(
+      `/api/shipyard/outbound/photos/${encodeURIComponent('photo/handover-1')}`,
+    );
+  });
+
+=== 6) 非已装车不显示签收区 ===
+  it('未装车的单据不显示签收区', async () => {
+    mockReturnWorkspace({
+      ...loadedOrderDetail('OUTBOUND'),
+      handovers: [handoverRecord()],
+    });
+    await openLoadedOrder();
+
+    expect(screen.queryByText('签收记录')).toBeNull();
+    expect(screen.queryByText(/已签收：/)).toBeNull();
+  });
+
+=== 页面实现：formatTime 固定北京时间（D-36，本页所有业务时间共用） ===
+const BEIJING_OFFSET_MS = 8 * 60 * 60 * 1000;
+
+function formatTime(value) {
+  if (!value) return '—';
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime())) return value;
+  const shifted = new Date(parsed.getTime() + BEIJING_OFFSET_MS);
+  const pad = (number) => String(number).padStart(2, '0');
+  const date = `${shifted.getUTCFullYear()}-${pad(shifted.getUTCMonth() + 1)}-${pad(shifted.getUTCDate())}`;
+  return `${date} ${pad(shifted.getUTCHours())}:${pad(shifted.getUTCMinutes())}`;
+}
+
+=== 页面实现：排序 helper（最新一条进抬头） ===
+function handoverRecords(detail) {
+  return [...(detail?.handovers || [])].sort(
+    (left, right) => (
+      (Date.parse(right.received_at) || 0) - (Date.parse(left.received_at) || 0)
+    ),
+  );
+}
+
+=== 页面实现：抬头摘要（仅已装车） ===
+                {showHandovers && (
+                  <>
+                    {' · '}
+                    {latestHandover
+                      ? t('shipyardOutbound.handover.summary', {
+                        receivedBy: latestHandover.received_by,
+                        receivedAt: formatTime(latestHandover.received_at),
+                      })
+                      : t('shipyardOutbound.handover.none')}
+                  </>
+                )}
+              </p>
+
+=== 页面实现：签收记录表（有记录才渲染；列：签收人 / 签收时间 / 备注 / 回单照片） ===
+          {showHandovers && (
+            <div style={{ marginTop: 16 }}>
+              <h4>{t('shipyardOutbound.handover.recordsTitle')}</h4>
+              <p className="settings-note">
+                {t('shipyardOutbound.handover.readOnlyNote')}
+              </p>
+              {!!formalHandovers.length && (
+                <div className="table-wrap shipyard-table-wrap">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>{t('shipyardOutbound.handover.columns.receivedBy')}</th>
+                        <th>{t('shipyardOutbound.handover.columns.receivedAt')}</th>
+                        <th>{t('shipyardOutbound.handover.columns.note')}</th>
+                        <th>{t('shipyardOutbound.handover.columns.photo')}</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {formalHandovers.map((record) => (
+                        <tr key={record.handover_id}>
+                          <td>{record.received_by}</td>
+                          <td>{formatTime(record.received_at)}</td>
+                          <td>{record.note || '—'}</td>
+                          <td>
+                            {record.photo ? (
+                              <button
+                                className="btn btn-sm"
+                                onClick={() => openHandoverPhoto(record)}
+                              >
+                                {t('shipyardOutbound.handover.photoView')}
+                              </button>
+                            ) : '—'}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          )}
+        </section>

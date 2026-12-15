@@ -1,4 +1,5 @@
 import { NavLink, Outlet, Navigate, useLocation } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { useAuth } from '../auth.jsx';
 
 // Warehouse-layout pages (Warehouses / Bins / Zones / Preferred Bins)
@@ -13,20 +14,21 @@ import { useAuth } from '../auth.jsx';
 // permission so granular access keeps working.
 
 const TABS = [
-  { to: 'warehouses', label: 'Warehouses', pageKey: 'warehouses' },
-  { to: 'bins', label: 'Bins', pageKey: 'bins' },
-  { to: 'zones', label: 'Zones', pageKey: 'zones' },
-  { to: 'preferred-bins', label: 'Preferred Bins', pageKey: 'preferred-bins' },
+  { to: 'warehouses', labelKey: 'data.tabs.warehouses', pageKey: 'warehouses' },
+  { to: 'bins', labelKey: 'data.tabs.bins', pageKey: 'bins' },
+  { to: 'zones', labelKey: 'data.tabs.zones', pageKey: 'zones' },
+  { to: 'preferred-bins', labelKey: 'data.tabs.preferredBins', pageKey: 'preferred-bins' },
 ];
 
 export default function Data() {
+  const { t } = useTranslation();
   const { user } = useAuth();
   const location = useLocation();
   const allowedPages = user?.allowed_pages;
   const isAdmin = user?.role === 'ADMIN';
 
-  const visibleTabs = TABS.filter((t) =>
-    isAdmin || (Array.isArray(allowedPages) && allowedPages.includes(t.pageKey)),
+  const visibleTabs = TABS.filter((tab) =>
+    isAdmin || (Array.isArray(allowedPages) && allowedPages.includes(tab.pageKey)),
   );
 
   // /data with no sub-route lands on the first tab the user can see.
@@ -36,7 +38,7 @@ export default function Data() {
     if (visibleTabs.length === 0) {
       return (
         <div style={{ padding: 24, color: 'var(--text-secondary)' }}>
-          No warehouse-data pages granted to your account.
+          {t('data.noAccess')}
         </div>
       );
     }
@@ -54,7 +56,7 @@ export default function Data() {
               `data-tab${isActive ? ' active' : ''}`
             }
           >
-            {tab.label}
+            {t(tab.labelKey)}
           </NavLink>
         ))}
       </div>

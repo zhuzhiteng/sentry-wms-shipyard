@@ -1,0 +1,9 @@
+B74 changes no product code, so no build was run and dist was not rewritten.
+
+Local admin/dist:
+  index-C-_3DjPE.css bytes=29654
+  index-DO4ozgSM.js bytes=1170248
+Served from http://127.0.0.1:8090/:
+  served_js=assets/index-DO4ozgSM.js
+  served_css=assets/index-C-_3DjPE.css
+=> local dist and served asset hashes are unchanged from B73 and match each other.

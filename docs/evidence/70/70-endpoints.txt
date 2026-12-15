@@ -1,0 +1,104 @@
+=== 70 SECTION 1: REPORT BEFORE ===
+{
+  "ticket_id": "50097a62-5d4f-4848-bc04-06e5b1e38e23",
+  "manifest_id": "97ea8356-3cd6-4698-98de-2757992b1ef0",
+  "label_mismatch_count_before": 0
+}
+=== 70 SECTION 2: RECOGNITION MISMATCH WRITES ONE ROW ===
+{
+  "http_status": 201,
+  "response_keys": [
+    "matched",
+    "mismatches",
+    "needs_suffix",
+    "photo",
+    "recognition",
+    "recognized",
+    "ticket"
+  ],
+  "matched": false,
+  "recognition_status": "NEEDS_REVIEW",
+  "mismatches": [
+    {
+      "actual": "S-WRONG",
+      "expected": "S-RPT",
+      "field": "item_spec",
+      "reason": "MISMATCH"
+    }
+  ],
+  "photo_id": "f152083b-25df-4252-9aef-d37279cbe843",
+  "recognition_id": "d25b009e-2f69-4f36-b2df-684fb9800832",
+  "mismatch_rows_for_ticket": 1,
+  "row": {
+    "mismatch_id": "db417261-4d2c-40a8-a096-6b4e236bc414",
+    "photo_id": "f152083b-25df-4252-9aef-d37279cbe843",
+    "recognition_id": "d25b009e-2f69-4f36-b2df-684fb9800832",
+    "warehouse_id": 1,
+    "actor": "admin",
+    "manufacturer_name": "测试船舶配件有限公司",
+    "scanned_fields": {
+      "item_spec": "S-WRONG"
+    },
+    "expected_fields": {
+      "item_spec": "S-RPT"
+    },
+    "photo_id_matches_response": true,
+    "recognition_id_matches_response": true
+  },
+  "audit_rows": 1,
+  "label_mismatch_count_after": 1
+}
+=== 70 SECTION 3: SAME PHOTO REPLAY IS A NO-OP ===
+{
+  "existing_mismatch_id": "db417261-4d2c-40a8-a096-6b4e236bc414",
+  "replay_1_returned": "db417261-4d2c-40a8-a096-6b4e236bc414",
+  "replay_2_returned": "db417261-4d2c-40a8-a096-6b4e236bc414",
+  "mismatch_rows_after_replay": 1,
+  "audit_rows_after_replay": 1
+}
+=== 70 SECTION 4: MATCHING RECOGNITION WRITES NOTHING ===
+{
+  "http_status": 201,
+  "matched": true,
+  "mismatches": [],
+  "mismatch_rows_for_ticket": 0,
+  "audit_rows_for_ticket": 0
+}
+=== 70 SECTION 5: SAME-TICKET TIMELINE ===
+{
+  "ticket_id": "b2055978-4194-4652-9fa2-25a72c91cd4a",
+  "note": "test harness NOW() is one transaction; mismatch pinned 1 min before receipt",
+  "events": [
+    [
+      "MISMATCH",
+      "2026-12-15T04:47:34.561761+00:00"
+    ],
+    [
+      "RECEIPT",
+      "2026-12-15T04:48:34.561761+00:00"
+    ]
+  ],
+  "order": [
+    "MISMATCH",
+    "RECEIPT"
+  ]
+}
+=== 70 SECTION 6: AUDIT LAST ENTRY ===
+{
+  "action_type": "SHIPYARD_LABEL_MISMATCHED",
+  "entity_type": "shipyard_label_mismatch",
+  "details": {
+    "fields": [
+      "item_spec"
+    ],
+    "ship_no": "H64E29D7C",
+    "photo_id": "8550671c-a4e5-4fe9-8652-6b9ab0e98a66",
+    "ticket_id": "b2055978-4194-4652-9fa2-25a72c91cd4a",
+    "manifest_id": "a3b70299-87e7-4c32-a2f4-ad7793b2573e",
+    "mismatch_id": "5c731452-8684-4a16-ae55-b77380bb35e6",
+    "recognition_id": "6faa74ab-6645-44be-b8a4-a6a8633a9b28",
+    "manufacturer_name": "测试船舶配件有限公司"
+  }
+}
+.
+1 passed in 5.45s

@@ -1,0 +1,5 @@
+admin: {"role":"ADMIN","warehouse_id":1,"allowed_pages":["dashboard","inventory","cycle-counts","count-approvals","purchase-orders","receiving","putaway","sales-orders","backorders","fraud","picking-tickets","picking-batches","items","vendors","adjustments","inter-warehouse-transfers","transfer-orders","warehouses","bins","zones","preferred-bins","users","api-tokens","inbound","shipyard-outbound","shipyard-settings","consumer-groups","channels","webhooks","notifications","audit-log","imports","integrations","settings"]}
+manager: {"role":"SHIPYARD_MANAGER","warehouse_id":1,"allowed_pages":["dashboard","inventory","inbound","shipyard-outbound","shipyard-settings","audit-log"]}
+receiver: {"role":"RECEIVER","warehouse_id":1,"allowed_pages":["dashboard","inbound"]}
+outbound: {"role":"OUTBOUND","warehouse_id":1,"allowed_pages":["dashboard","inventory","shipyard-outbound"]}
+viewer: {"role":"VIEWER","warehouse_id":1,"allowed_pages":["dashboard","inventory","inbound","shipyard-outbound","audit-log"]}

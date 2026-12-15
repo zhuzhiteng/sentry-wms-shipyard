@@ -1,0 +1,59 @@
+B74 environment / verification facts (2026-12-15, Asia/Shanghai)
+
+=== scope ===
+Only admin/e2e/api.js and admin/e2e/business-chains.spec.js were added.
+No product code, playwright.config.js, run.ps1, api/, db/, miniprogram/,
+dependency, permission or migration change.
+
+=== API process refreshed before E2E ===
+The running sentry-api process had been started before B68's split route was
+committed (inventory.py commit bdfd46f at 11:28), so through the admin proxy
+POST /api/shipyard/inbound/tickets/<id>/split returned nginx's HTML 404 (and
+the same path on :5000 was 404). The code on disk was current and this was a
+stale-worker issue, not a code change. `docker compose restart api` was run;
+health returned 200 and GET on the split route then returned 405 (route
+registered). Final E2E used that process.
+
+=== dev database quarantine zone ===
+The dev warehouse had no active QUARANTINE zone, so the quarantine seed API
+answered 409 quarantine_zone_missing. Manager lacks the `zones` page permission
+(GET /api/admin/zones -> 403), so the B74 API fixture logs in as the seeded
+admin account only for this setup step and creates an active QUARANTINE zone
+plus a bin through /api/admin/zones and /api/admin/bins. The manager account
+performs the actual business writes. run.ps1's pg_restore removes this seeded
+zone/bin with the rest of the test data.
+
+=== attempts before the final pass ===
+1. Real-photo upload: the older 33-byte PNG header stub was rejected with 415
+   unsupported_file_type (B62 requires a decodable image). Switched the fixture
+   to the same real 1x1 RGBA PNG used by api/tests/shipyard/helpers.py.
+2. Split: 404 HTML from the stale sentry-api process (fixed by the restart
+   above).
+3. Quarantine seed: 409 quarantine_zone_missing (fixed by the admin-API zone/bin
+   seed above).
+Final run: 4 passed (11.5s), Playwright exit=0, restore exit=0.
+
+=== final E2E run (tools/e2e_ui/run.ps1 -Mode host) ===
+Backup: .run/e2e-ui-backup-20261215-170110.dump (551672 bytes)
+Rows before, after tests, after restore:
+  before: IN_STOCK_tickets=11, LOADED_orders=5, outbound_orders=15,
+          outbound_returns=5, outbound_reversals=7, outbound_tasks=12,
+          tickets=20, ticket_splits=4
+  tests:  IN_STOCK_tickets=13, LOADED_orders=5, outbound_orders=16,
+          outbound_returns=6, outbound_reversals=7, outbound_tasks=13,
+          tickets=22, ticket_splits=5
+  restore:IN_STOCK_tickets=11, LOADED_orders=5, outbound_orders=15,
+          outbound_returns=5, outbound_reversals=7, outbound_tasks=12,
+          tickets=20, ticket_splits=4
+restore verified: key row counts match the pre-run backup.
+Playwright image mcr.microsoft.com/playwright:v1.66.0-noble is still
+unavailable; host mode is the agreed fallback.
+
+=== product build unchanged ===
+Local admin/dist: index-C-_3DjPE.css 29654 bytes, index-DO4ozgSM.js 1170248
+bytes. Served from http://127.0.0.1:8090/: assets/index-C-_3DjPE.css and
+assets/index-DO4ozgSM.js. Match confirmed (no product code changed).
+
+=== unit suite ===
+Command: npm test (Node v20.19.0, admin/)
+44 files / 474 tests passed, exit 0 (same count as B73; E2E excluded).

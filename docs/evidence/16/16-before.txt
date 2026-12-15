@@ -1,0 +1,17 @@
+# B16 修前：HEAD=4cbbc6d
+## 1) 现有路由里没有任何 acceptance-sheets 入口（git grep 无匹配，exit=1）
+## 2) 迁移目录（修前共 82 个，最新 090）
+db/migrations/088_shipyard_remove_legacy_qr.sql
+db/migrations/089_shipyard_remove_distribution_dispatch.sql
+db/migrations/090_shipyard_expected_arrival.sql
+## 3) 船厂路由注册模块（修前，无 acceptance）
+    return jsonify({"error": "shipyard_database_unavailable"}), 503
+
+
+from routes.shipyard import (  # noqa: F401
+    config,
+    formal_outbound,
+    inbound,
+    inventory,
+    receipts,
+)

@@ -1,0 +1,25 @@
+zh leaves=2691 en leaves=2691
+onlyZh=[]
+onlyEn=[]
+temporary zh=10 en=10
+  shipyardInventory.temporary.badge = 临时
+  shipyardInventory.temporary.filterLabel = 只看临时存放
+  shipyardInventory.temporary.stagingPrefix = 暂存区
+  shipyardInventory.temporary.stagingZone = 暂存区
+  shipyardInventory.temporary.checkbox = 临时存放
+  shipyardInventory.temporary.checkboxHint = 勾选后该票标记为临时存放，改派原因同时作为临时原因
+  shipyardInventory.temporary.markedHint = 当前为临时存放，取消勾选将清除标记
+  shipyardInventory.temporary.binMismatchTitle = 库位定置提示
+  shipyardInventory.temporary.binMismatch = 该库位定置给 {{shipNos}} 号船，确定继续？
+  shipyardInventory.temporary.binMismatchBatch = 该库位定置给 {{shipNos}} 号船，本次有 {{count}} 票（{{ticketShips}}）不属于该船，确定继续？
+EN shipyardInventory.temporary.badge = Temporary
+EN shipyardInventory.temporary.filterLabel = Temporary storage only
+EN shipyardInventory.temporary.stagingPrefix = Staging
+EN shipyardInventory.temporary.stagingZone = Staging zone
+EN shipyardInventory.temporary.checkbox = Temporary storage
+EN shipyardInventory.temporary.checkboxHint = Tick to flag this ticket as temporary storage; the reassignment reason doubles as the temporary reason
+EN shipyardInventory.temporary.markedHint = Currently flagged as temporary storage; clearing the tick removes the flag
+EN shipyardInventory.temporary.binMismatchTitle = Bin reservation notice
+EN shipyardInventory.temporary.binMismatch = This bin is reserved for vessel {{shipNos}}, continue anyway?
+EN shipyardInventory.temporary.binMismatchBatch = This bin is reserved for vessel {{shipNos}}; {{count}} ticket(s) here ({{ticketShips}}) belong to another vessel. Continue anyway?
+banned hits above (none means 0)

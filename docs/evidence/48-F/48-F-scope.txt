@@ -1,0 +1,20 @@
+== git status --porcelain（本批改动全集） ==
+ M miniprogram/pages/receive/index.js
+ M miniprogram/pages/receive/index.wxml
+ M miniprogram/pages/receive/index.wxss
+ M miniprogram/tests/page-flows.test.js
+?? docs/evidence/48-F/
+?? miniprogram/tests/page-harness.js
+?? miniprogram/tests/shortage.test.js
+
+== git diff --name-only（已跟踪文件） ==
+miniprogram/pages/receive/index.js
+miniprogram/pages/receive/index.wxml
+miniprogram/pages/receive/index.wxss
+miniprogram/tests/page-flows.test.js
+
+== 越界检查：api/ db/ admin/ 是否有改动 ==
+none
+
+== 依赖变化检查（miniprogram/package.json） ==
+(空 = 未改)

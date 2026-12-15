@@ -1,0 +1,5 @@
+A  admin/e2e/api.js (new, B74 code commit a647df1)
+A  admin/e2e/business-chains.spec.js (new, B74 code commit a647df1)
+?? docs/evidence/74/
+
+Boundary: only admin/e2e/ plus docs/evidence/74/. No product code, playwright.config.js, run.ps1, api/, db/, miniprogram/, dependency, permission or migration changes. The sentry-api container was restarted so the already-committed B68 split route was registered in the running process; that is an environment step, not a code change.

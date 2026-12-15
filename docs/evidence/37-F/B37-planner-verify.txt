@@ -1,0 +1,31 @@
+B37 验收复核（计划会话独立复跑，2026-12-11）
+============================================
+
+一、范围
+git diff abacd5c..HEAD 只有 admin/（TicketBatchMoveModal 新组件、ShipyardInventory、两个语言包、
+shipyard-inventory.test.jsx）与 docs/evidence/37-F/；无 api/、无 db/、无共享组件、无 App.css。
+
+二、管理端门禁
+首轮：41 文件 / 393 项，**2 failed**：
+- `shipyard-acceptance.test.jsx > 差异数量按契约字符串原样渲染，不做数字格式化`
+- `tokens-scope-checkboxes.test.jsx > renders inbound_resources checkboxes for each resource key`（已知 flake）
+复跑 `shipyard-acceptance.test.jsx` 单文件 3 次：2 次 41/41 全绿、1 次复现同一用例失败
+→ 判定为**既有 flake**（该文件本批未改动，页面与 i18n 段也未触碰）。
+tokens 一项按历史记录同属既有 flake（03-F/10-F/27-F/31-F 均出现过）。
+以全绿轮为准：**41 文件 / 393 项通过**（基线 41/383，本批 +10）。
+
+三、构建
+index-DEavdzlz.js = 1,121,149 B（基线 1,105,737 B，+15,412 B / +1.39%，与报告一致）；
+index-C-_3DjPE.css = 29,654 B（同 hash）；build exit 0。
+
+四、i18n
+新增 `shipyardInventory.batchMove.*` 40 个叶子（中英各 40，集合差 0）。
+
+五、契约对拍
+- 逐票串行调用 `POST /shipyard/inventory/tickets/<ticket_id>/move`，body `{bin_id, reason}`；
+- 目标库位来自 `GET /inventory/bins?warehouse_id=`，排除每票当前位置；
+- 失败码本地化覆盖 `ticket_move_not_allowed`/`bin_inactive`/`bin_not_found`/`ticket_move_not_found`/
+  `ticket_move_noop` 与 403/404。
+
+六、结论
+功能与报告一致，无返工项；两处失败均为既有 flake（其中 acceptance 那条为新发现的偶发，已记入台账教训）。

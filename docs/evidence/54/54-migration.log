@@ -1,0 +1,56 @@
+== sentry run 1 ==
+SET
+SET
+BEGIN
+psql:/db/migrations/103_shipyard_ticket_active_task.sql:39: NOTICE:  constraint "uq_shipyard_outbound_task_ticket" of relation "shipyard_outbound_tasks" does not exist, skipping
+psql:/db/migrations/103_shipyard_ticket_active_task.sql:39: NOTICE:  constraint "uq_shipyard_outbound_confirmation_pallet" of relation "shipyard_outbound_confirmation_pallets" does not exist, skipping
+DO
+CREATE INDEX
+psql:/db/migrations/103_shipyard_ticket_active_task.sql:43: NOTICE:  relation "uq_shipyard_outbound_task_active_ticket" already exists, skipping
+COMMIT
+exit=0
+== sentry run 2 ==
+SET
+SET
+BEGIN
+psql:/db/migrations/103_shipyard_ticket_active_task.sql:39: NOTICE:  constraint "uq_shipyard_outbound_task_ticket" of relation "shipyard_outbound_tasks" does not exist, skipping
+DO
+psql:/db/migrations/103_shipyard_ticket_active_task.sql:39: NOTICE:  constraint "uq_shipyard_outbound_confirmation_pallet" of relation "shipyard_outbound_confirmation_pallets" does not exist, skipping
+CREATE INDEX
+psql:/db/migrations/103_shipyard_ticket_active_task.sql:43: NOTICE:  relation "uq_shipyard_outbound_task_active_ticket" already exists, skipping
+COMMIT
+exit=0
+== sentry_test run 1 ==
+SET
+SET
+BEGIN
+psql:/db/migrations/103_shipyard_ticket_active_task.sql:39: NOTICE:  constraint "uq_shipyard_outbound_task_ticket" of relation "shipyard_outbound_tasks" does not exist, skipping
+psql:/db/migrations/103_shipyard_ticket_active_task.sql:39: NOTICE:  constraint "uq_shipyard_outbound_confirmation_pallet" of relation "shipyard_outbound_confirmation_pallets" does not exist, skipping
+DO
+psql:/db/migrations/103_shipyard_ticket_active_task.sql:43: NOTICE:  relation "uq_shipyard_outbound_task_active_ticket" already exists, skipping
+CREATE INDEX
+COMMIT
+exit=0
+== sentry_test run 2 ==
+SET
+SET
+BEGIN
+psql:/db/migrations/103_shipyard_ticket_active_task.sql:39: NOTICE:  constraint "uq_shipyard_outbound_task_ticket" of relation "shipyard_outbound_tasks" does not exist, skipping
+DO
+psql:/db/migrations/103_shipyard_ticket_active_task.sql:39: NOTICE:  constraint "uq_shipyard_outbound_confirmation_pallet" of relation "shipyard_outbound_confirmation_pallets" does not exist, skipping
+CREATE INDEX
+psql:/db/migrations/103_shipyard_ticket_active_task.sql:43: NOTICE:  relation "uq_shipyard_outbound_task_active_ticket" already exists, skipping
+COMMIT
+exit=0
+== dev active task index ==
+CREATE UNIQUE INDEX uq_shipyard_outbound_task_active_ticket ON public.shipyard_outbound_tasks USING btree (ticket_id) WHERE ((status)::text = ANY ((ARRAY['PENDING'::character varying, 'OUTBOUND'::character varying, 'EXCEPTION'::character varying])::text[]))
+== dev task status check ==
+CHECK (((status)::text = ANY ((ARRAY['PENDING'::character varying, 'OUTBOUND'::character varying, 'EXCEPTION'::character varying, 'REVERSED'::character varying, 'RETURNED'::character varying])::text[])))
+== dev lifetime task constraint (must be empty) ==
+== dev pallet confirmation constraints ==
+shipyard_outbound_confirmation_pallet_label_recognition_id_fkey
+shipyard_outbound_confirmation_pallet_suffix
+shipyard_outbound_confirmation_pallets_confirmation_id_fkey
+shipyard_outbound_confirmation_pallets_pallet_id_fkey
+shipyard_outbound_confirmation_pallets_photo_id_fkey
+shipyard_outbound_confirmation_pallets_pkey

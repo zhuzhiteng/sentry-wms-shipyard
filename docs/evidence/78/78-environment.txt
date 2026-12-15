@@ -1,0 +1,29 @@
+B78 environment / runtime evidence (2026-12-15, Asia/Shanghai)
+
+Branch: wang
+Base HEAD: 981f1e2 (B77 evidence)
+Code commit: 12b0549
+Date collected: 2026-12-15 17:56 +08:00
+
+Runtime:
+  node v20.19.0, npm 10.8.2
+  Browser E2E: host mode; Playwright 1.66.0 / Chromium 1259
+  MCR image mcr.microsoft.com/playwright:v1.66.0-noble is still unavailable;
+  host mode is the agreed fallback.
+
+Docker:
+  sentry-admin: image sha256:6630b0a35c459181c01c13789b7a1df6eb04e2df800b306c9b24b383e68a723f
+                container created 2026-12-15T09:52:53.327319638Z
+  sentry-api:   running, healthy; no API change in B78
+  sentry-db:    running, healthy
+  sentry-redis: running, healthy
+  Admin URL: http://127.0.0.1:8090/ (compose override port)
+
+E2E cache and run (tools/e2e_ui/run.ps1 -Mode host):
+  Before the run, removed 4 storageState files:
+    admin.json, manager.json, outbound.json, viewer.json
+  First loginAs(manager) therefore used the real login form and regenerated
+    admin/.run/e2e-ui/manager.json (855 bytes).
+  Backup: .run/e2e-ui-backup-20261215-175333.dump (551656 bytes)
+  Playwright exit=0, restore exit=0
+  Rows before/after tests/after restore verified in 78-e2e.log.

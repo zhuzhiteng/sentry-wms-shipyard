@@ -1,0 +1,43 @@
+B72 environment / verification facts
+
+=== admin container rebuilt before E2E (fixed acceptance precondition) ===
+docker compose build admin -> new image sha256:20c4c03b554cfda5401206f4bcf572943781c54d7789e523c53e48ac61337806 (created 2026-12-15T08:21:48Z)
+docker compose up -d --no-deps --force-recreate admin -> container created 2026-12-15T08:21:57Z
+Served from http://127.0.0.1:8090/:
+  served_js=/assets/index-DfCe3Ggm.js
+  served_css=/assets/index-C-_3DjPE.css
+Local admin/dist:
+  dist=index-C-_3DjPE.css bytes=29654
+  dist=index-DfCe3Ggm.js bytes=1169924
+=> served JS/CSS hashes match local dist exactly.
+
+=== manager login and warehouse selection ===
+UI login with demo_shipyard_manager now succeeds and lands on /; sidebar shows 船厂正式出库; no 无权限访问，请联系管理员 message.
+Observed while running E2E: on a fresh browser session the manager's outbound page shows "请先在顶部选择仓库。".
+Cause: WarehouseProvider reads sessionStorage.sentry_warehouse_id and fetches /api/admin/warehouses, but SHIPYARD_MANAGER is not granted the "warehouses" page key:
+  GET /api/auth/me as manager -> warehouse_id=1, allowed_pages=["dashboard","inventory","inbound","shipyard-outbound","shipyard-settings","audit-log"]
+  GET /api/admin/warehouses as manager -> HTTP 403
+No warehouse picker is rendered for this account, so a fresh session cannot select a warehouse through the UI.
+B72 boundary forbids changing TopBar/WarehouseProvider/permissions, so admin/e2e/fixtures.js now seeds sessionStorage.sentry_warehouse_id from /api/auth/me's warehouse_id (the same value a picker selection would write) and reloads. This is an E2E fixture workaround; the underlying manager warehouse-selection gap is reported for a separately planned batch.
+First E2E attempt (before the fixture workaround) failed at smoke.spec.js:29 waiting for heading 正式出库任务与装车 with the page showing "请先在顶部选择仓库。"; its restore still ran (Playwright exit=1, restore exit=0). After the workaround the run passed.
+
+=== E2E run (tools/e2e_ui/run.ps1, default auto mode) ===
+Host mode used (Playwright image still not pulled, same as B71).
+1 passed; 1 test, 4.7s command duration (3.4s test).
+Backup file: .run/e2e-ui-backup-20261215-162343.dump
+Rows before, after tests, after restore all equal:
+  IN_STOCK_tickets=11
+  LOADED_orders=5
+  outbound_orders=15
+  outbound_returns=5
+  outbound_reversals=7
+  outbound_tasks=12
+  tickets=20
+  ticket_splits=4
+restore verified: key row counts match the pre-run backup.
+Playwright exit=0, restore exit=0.
+
+=== unit suite ===
+Command: npm test (Node v20.19.0, admin/)
+43 files / 470 tests passed, 26.45s, exit 0.
+First full run of the new suite had one intermittent failure in the existing shipyard-outbound.test.jsx (while other files ran in parallel); the file alone passed 85/85 and the full rerun passed 43/470. No existing assertions were changed.

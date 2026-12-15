@@ -1,0 +1,856 @@
+B31 术语与文案「改前 → 改后」对照（由 HEAD 与工作区语言包逐叶子对比生成）
+语言包改动叶子数：142（中文与英文各 142 条）
+====================================================================================================
+
+[fallback.shipyardInbound]
+  zh 前: 无法加载到货清单。
+  zh 后: 无法加载入库清单 → 刷新页面重试。
+  en 前: Could not load inbound manifests.
+  en 后: Could not load inbound manifests → reload the page.
+
+[nav.shipyard-inbound]
+  zh 前: 船厂到货导入
+  zh 后: 船厂入库导入
+  en 前: Shipyard Inbound
+  en 后: Shipyard Inbound Import
+
+[shipyardAcceptance.columns.manifestNo]
+  zh 前: 匹配清单号
+  zh 后: 匹配入库清单号
+  en 前: Matched manifest no.
+  en 后: Matched inbound manifest no.
+
+[shipyardAcceptance.detail.matchedManifest]
+  zh 前: 匹配清单
+  zh 后: 匹配入库清单
+  en 前: Matched manifest
+  en 后: Matched inbound manifest
+
+[shipyardAcceptance.diff.action]
+  zh 前: 对比清单
+  zh 后: 对比入库清单
+  en 前: Compare with manifest
+  en 后: Compare with inbound manifest
+
+[shipyardAcceptance.diff.columns.manifestQuantity]
+  zh 前: 清单数量
+  zh 后: 入库清单数量
+  en 前: Manifest qty
+  en 后: Inbound manifest qty
+
+[shipyardAcceptance.diff.title]
+  zh 前: 与清单差异
+  zh 后: 与入库清单差异
+  en 前: Differences from manifest
+  en 后: Differences from inbound manifest
+
+[shipyardAcceptance.diff.totals.manifestQuantity]
+  zh 前: 清单数量
+  zh 后: 入库清单数量
+  en 前: Manifest qty
+  en 后: Inbound manifest qty
+
+[shipyardAcceptance.diff.types.missingInSheet]
+  zh 前: 清单有、验收单无
+  zh 后: 入库清单有、验收单无
+  en 前: Missing in sheet
+  en 后: In inbound manifest, missing in sheet
+
+[shipyardAcceptance.diff.unmatched]
+  zh 前: 未匹配清单
+  zh 后: 未匹配入库清单
+  en 前: No manifest matched
+  en 后: No inbound manifest matched
+
+[shipyardAcceptance.edit.invalid]
+  zh 前: 修正内容不合法，请检查后重试。
+  zh 后: 修正内容不合法 → 检查必填数量后重试。
+  en 前: The correction is invalid. Check the fields and items and try again.
+  en 后: The correction is invalid → check the required quantities and try again.
+
+[shipyardAcceptance.edit.noChanges]
+  zh 前: 没有修改。
+  zh 后: 没有修改 → 先改一处内容再保存。
+  en 前: Nothing was changed.
+  en 后: Nothing was changed → edit something before saving.
+
+[shipyardAcceptance.edit.noteTooLong]
+  zh 前: 修正说明不能超过 500 个字符。
+  zh 后: 修正说明不能超过 500 个字符 → 删减后重新保存。
+  en 前: The correction note cannot exceed 500 characters.
+  en 后: The correction note cannot exceed 500 characters → shorten it and save again.
+
+[shipyardAcceptance.errors.duplicate]
+  zh 前: 该验收单已上传过，请勿重复上传。
+  zh 后: 该验收单已上传过 → 在列表中找到它，请勿重复上传。
+  en 前: This acceptance sheet was already uploaded. Do not upload it again.
+  en 后: This acceptance sheet was already uploaded → find it in the list instead of uploading again.
+
+[shipyardAcceptance.errors.fileRequired]
+  zh 前: 请选择要上传的验收单图片。
+  zh 后: 还没有选择图片 → 点「验收单图片」选择文件。
+  en 前: Choose an acceptance sheet image to upload.
+  en 后: No image selected yet → click Acceptance sheet image to choose a file.
+
+[shipyardAcceptance.errors.fileTooLarge]
+  zh 前: 图片超过 10 MB，请压缩后重试。
+  zh 后: 图片超过 10 MB → 压缩后重新上传。
+  en 前: The image is larger than 10 MB. Compress it and try again.
+  en 后: The image is larger than 10 MB → compress it and upload again.
+
+[shipyardAcceptance.errors.forbidden]
+  zh 前: 当前账号没有操作到货验收单的权限。
+  zh 后: 当前账号没有到货验收单权限 → 联系船厂主管开通权限。
+  en 前: Your account does not have permission to work with acceptance sheets.
+  en 后: Your account may not work with acceptance sheets → ask a shipyard supervisor for access.
+
+[shipyardAcceptance.errors.generic]
+  zh 前: 操作失败，请稍后重试。
+  zh 后: 操作失败 → 稍后重试，仍失败请刷新页面。
+  en 前: The request failed. Please try again.
+  en 后: The request failed → try again; if it keeps failing, reload the page.
+
+[shipyardAcceptance.errors.invalidManifest]
+  zh 前: 指定的到货清单无效，请重新选择。
+  zh 后: 指定的入库清单无效 → 重新选择入库清单。
+  en 前: The selected manifest is invalid. Choose another one.
+  en 后: The selected inbound manifest is invalid → choose another inbound manifest.
+
+[shipyardAcceptance.errors.invalidWarehouse]
+  zh 前: 仓库参数无效，请重新选择仓库。
+  zh 后: 仓库参数无效 → 在顶部重新选择仓库。
+  en 前: The warehouse is invalid. Select it again.
+  en 后: The warehouse is invalid → select a warehouse at the top again.
+
+[shipyardAcceptance.errors.notFound]
+  zh 前: 验收单不存在或已被删除。
+  zh 后: 验收单不存在或已被删除 → 刷新列表后重试。
+  en 前: The acceptance sheet does not exist or has been deleted.
+  en 后: The acceptance sheet does not exist or was deleted → refresh the list.
+
+[shipyardAcceptance.errors.unsupportedFileType]
+  zh 前: 仅支持 JPEG、PNG、WebP 图片。
+  zh 后: 仅支持 JPEG、PNG、WebP 图片 → 换一张图片再上传。
+  en 前: Only JPEG, PNG and WebP images are supported.
+  en 后: Only JPEG, PNG and WebP images are supported → choose another image.
+
+[shipyardAcceptance.itemColumns.storage_location]
+  zh 前: 存放位置
+  zh 后: 库位
+  en 前: Storage location
+  en 后: Bin
+
+[shipyardAcceptance.list.empty]
+  zh 前: 还没有到货验收单。
+  zh 后: 还没有到货验收单 → 点上方「上传验收单」导入第一张。
+  en 前: No acceptance sheets yet.
+  en 后: No acceptance sheets yet → click Upload acceptance sheet to add the first one.
+
+[shipyardAcceptance.result.emptyItems]
+  zh 前: 未解析到明细。
+  zh 后: 未解析到明细 → 换一张更清晰的图片重新上传。
+  en 前: No items were parsed.
+  en 后: No items were parsed → upload a clearer image.
+
+[shipyardAcceptance.upload.manifest]
+  zh 前: 指定清单（可选）
+  zh 后: 指定入库清单（可选）
+  en 前: Manifest (optional)
+  en 后: Inbound manifest (optional)
+
+[shipyardAcceptance.upload.note]
+  zh 前: 支持 JPEG、PNG、WebP 图片，单张不超过 10 MB；可指定到货清单，留空则自动匹配。
+  zh 后: 支持 JPEG、PNG、WebP 图片，单张不超过 10 MB；可指定入库清单，留空则自动匹配。
+  en 前: JPEG, PNG or WebP images up to 10 MB. Pick a manifest to link it, or leave Auto match to let the system match it.
+  en 后: JPEG, PNG or WebP images up to 10 MB. Pick an inbound manifest to link it, or leave Auto match to let the system match it.
+
+[shipyardInbound.blocking.unknown]
+  zh 前: 清单存在阻断项
+  zh 后: 入库清单存在阻断项
+  en 前: The manifest has blocking issues
+  en 后: The inbound manifest has blocking issues
+
+[shipyardInbound.columns.manifestNo]
+  zh 前: 清单号
+  zh 后: 入库清单号
+  en 前: Manifest no.
+  en 后: Inbound manifest no.
+
+[shipyardInbound.errors.duplicateManifestFile]
+  zh 前: 该文件已经导入过，请在列表中找到原清单。
+  zh 后: 该文件已经导入过 → 在列表中找到原入库清单。
+  en 前: This file has already been imported. Find the existing manifest in the list.
+  en 后: This file was already imported → find the existing inbound manifest in the list.
+
+[shipyardInbound.errors.emptyFile]
+  zh 前: 文件内容为空，请重新导出后再上传。
+  zh 后: 文件内容为空 → 重新导出后再上传。
+  en 前: The file is empty. Re-export it and try again.
+  en 后: The file is empty → re-export it and upload again.
+
+[shipyardInbound.errors.fileTooLarge]
+  zh 前: 文件过大，请压缩或拆分后再上传。
+  zh 后: 文件过大 → 压缩或拆分后重新上传。
+  en 前: The file is too large. Compress or split it and try again.
+  en 后: The file is too large → compress or split it and upload again.
+
+[shipyardInbound.errors.forbidden]
+  zh 前: 当前账号没有到货清单导入权限。
+  zh 后: 当前账号没有入库清单导入权限 → 联系管理员开通权限。
+  en 前: Your account does not have permission to import inbound manifests.
+  en 后: Your account may not import inbound manifests → ask an administrator for access.
+
+[shipyardInbound.errors.generic]
+  zh 前: 操作失败，请稍后重试。
+  zh 后: 操作失败 → 稍后重试，仍失败请刷新页面。
+  en 前: Something went wrong. Please try again.
+  en 后: Something went wrong → try again; if it keeps failing, reload the page.
+
+[shipyardInbound.errors.invalidExpectedArrivalDate]
+  zh 前: 预计到货日期格式不正确，请使用 YYYY-MM-DD。
+  zh 后: 预计到货日期格式不正确 → 按 YYYY-MM-DD 重新填写。
+  en 前: The expected arrival date must be in YYYY-MM-DD format.
+  en 后: The expected arrival date must be YYYY-MM-DD → re-enter it in that format.
+
+[shipyardInbound.errors.manifestParseFailed]
+  zh 前: 清单解析失败，请确认使用固定模板。
+  zh 后: 入库清单解析失败 → 确认使用固定模板后重新上传。
+  en 前: The manifest could not be parsed. Make sure it uses the standard template.
+  en 后: The inbound manifest could not be parsed → make sure it uses the standard template and upload again.
+
+[shipyardInbound.errors.manifestStateConflict]
+  zh 前: 清单状态已变化，请刷新后重试。
+  zh 后: 入库清单状态已变化 → 刷新列表后重试。
+  en 前: The manifest status has changed. Refresh and try again.
+  en 后: The inbound manifest status changed → refresh the list and try again.
+
+[shipyardInbound.errors.unsupportedFileType]
+  zh 前: 只接受 .xlsx 格式的发货清单。
+  zh 后: 只接受 .xlsx 格式 → 重新导出后再上传。
+  en 前: Only .xlsx shipping manifests are accepted.
+  en 后: Only .xlsx files are accepted → re-export the file and upload again.
+
+[shipyardInbound.list.empty]
+  zh 前: 还没有导过到货清单
+  zh 后: 还没有导入过入库清单 → 点上方「导入入库清单」上传 .xlsx。
+  en 前: No inbound manifests yet.
+  en 后: No inbound manifests imported yet → click Import an inbound manifest to upload an .xlsx.
+
+[shipyardInbound.list.emptyLines]
+  zh 前: 该清单没有明细行。
+  zh 后: 该入库清单没有明细行 → 换一个入库清单查看。
+  en 前: This manifest has no lines.
+  en 后: This inbound manifest has no lines → open another inbound manifest.
+
+[shipyardInbound.list.note]
+  zh 前: 点击任意一行加载清单详情；已确认的清单可继续查看收货进度。
+  zh 后: 点击任意一行加载入库清单详情；已确认的入库清单可继续查看收货进度。
+  en 前: Click a row to load its details; confirmed manifests stay available for receiving progress.
+  en 后: Click a row to load inbound manifest details; confirmed inbound manifests stay available for receiving progress.
+
+[shipyardInbound.list.title]
+  zh 前: 到货清单
+  zh 后: 入库清单
+  en 前: Inbound manifests
+  en 后: Inbound manifests
+
+[shipyardInbound.photos.note]
+  zh 前: 票号 {{ticketNo}} 的随票照片。
+  zh 后: 票货 {{ticketNo}} 的照片。
+  en 前: Photos attached to ticket {{ticketNo}}.
+  en 后: Photos attached to cargo ticket {{ticketNo}}.
+
+[shipyardInbound.preview.confirmSuccess]
+  zh 前: 清单 {{manifestNo}} 已确认导入。
+  zh 后: 入库清单 {{manifestNo}} 已确认导入。
+  en 前: Manifest {{manifestNo}} has been confirmed.
+  en 后: Inbound manifest {{manifestNo}} has been confirmed.
+
+[shipyardInbound.preview.title]
+  zh 前: 到货清单预览
+  zh 后: 入库清单预览
+  en 前: Manifest preview
+  en 后: Inbound manifest preview
+
+[shipyardInbound.preview.zoneMissing]
+  zh 前: 以下船号未配置主入库区域：{{shipNos}}
+  zh 后: 以下船号未配置主区域：{{shipNos}}
+  en 前: These ships have no primary inbound zone: {{shipNos}}
+  en 后: These ships have no primary zone: {{shipNos}}
+
+[shipyardInbound.readOnly]
+  zh 前: 当前账号只能查看到货清单，不能导入或作废。
+  zh 后: 当前账号只能查看入库清单，不能导入或作废 → 如需操作，请联系管理员开通权限。
+  en 前: Your account can view inbound manifests but cannot import or void them.
+  en 后: Your account can view inbound manifests but cannot import or void them → ask an administrator for access.
+
+[shipyardInbound.tickets.columns.location]
+  zh 前: 区域路径
+  zh 后: 区域 / 库位
+  en 前: Location path
+  en 后: Zone / Bin
+
+[shipyardInbound.tickets.note]
+  zh 前: 该清单生成的票货，以及收货与缺件状态。
+  zh 后: 入库清单生成的票货，以及收货与缺件状态。
+  en 前: Tickets generated for this manifest, with receipt and shortage status.
+  en 后: Cargo tickets generated from this inbound manifest, with receipt and shortage status.
+
+[shipyardInbound.title]
+  zh 前: 到货清单导入
+  zh 后: 入库清单导入
+  en 前: Inbound Manifest Import
+  en 后: Inbound Manifest Import
+
+[shipyardInbound.upload.dropHint]
+  zh 前: 将发货清单拖到这里，或点击选择文件
+  zh 后: 将船厂发货 .xlsx 拖到这里，或点击选择文件
+  en 前: Drag the shipping manifest here or click to choose a file
+  en 后: Drag the shipyard shipping .xlsx here or click to choose a file
+
+[shipyardInbound.upload.manifestNo]
+  zh 前: 清单号（可选）
+  zh 后: 入库清单号（可选）
+  en 前: Manifest no. (optional)
+  en 后: Inbound manifest no. (optional)
+
+[shipyardInbound.upload.note]
+  zh 前: 支持船厂发货清单 .xlsx；清单号、厂家和预计到货日期可留空，清单号留空时由系统自动生成。
+  zh 后: 支持船厂发货 .xlsx 文件；入库清单号、厂家和预计到货日期可留空，入库清单号留空时由系统自动生成。
+  en 前: Accepts a shipyard shipping manifest in .xlsx. Manifest no., manufacturer and expected arrival date are optional; a manifest number is generated when it is blank.
+  en 后: Accepts a shipyard shipping .xlsx file. The inbound manifest no., manufacturer and expected arrival date are optional; the inbound manifest number is generated when blank.
+
+[shipyardInbound.upload.submit]
+  zh 前: 识别清单
+  zh 后: 识别入库清单
+  en 前: Parse manifest
+  en 后: Parse inbound manifest
+
+[shipyardInbound.upload.title]
+  zh 前: 导入到货清单
+  zh 后: 导入入库清单
+  en 前: Import a shipping manifest
+  en 后: Import an inbound manifest
+
+[shipyardInbound.void.note]
+  zh 前: 作废后该清单不能再确认导入，原文件仍会保留。
+  zh 后: 作废后该入库清单不能再确认导入，原文件仍会保留。
+  en 前: A voided manifest can no longer be confirmed. The source file is kept.
+  en 后: A voided inbound manifest can no longer be confirmed. The source file is kept.
+
+[shipyardInbound.void.reasonRequired]
+  zh 前: 请填写作废原因。
+  zh 后: 请填写作废原因 → 补全后再提交。
+  en 前: A void reason is required.
+  en 后: A void reason is required → fill it in before submitting.
+
+[shipyardInbound.void.success]
+  zh 前: 清单 {{manifestNo}} 已作废。
+  zh 后: 入库清单 {{manifestNo}} 已作废。
+  en 前: Manifest {{manifestNo}} has been voided.
+  en 后: Inbound manifest {{manifestNo}} has been voided.
+
+[shipyardInbound.void.title]
+  zh 前: 作废到货清单
+  zh 后: 作废入库清单
+  en 前: Void inbound manifest
+  en 后: Void inbound manifest
+
+[shipyardInventory.board.empty]
+  zh 前: 暂无区域库存数据。
+  zh 后: 暂无区域库存数据 → 确认入库清单已导入后刷新。
+  en 前: No inventory by zone yet.
+  en 后: No inventory by zone yet → confirm an inbound manifest, then refresh.
+
+[shipyardInventory.board.shortageTickets]
+  zh 前: 缺件票数
+  zh 后: 缺件票货数
+  en 前: Tickets with shortages
+  en 后: Cargo tickets with shortages
+
+[shipyardInventory.board.ticketCount]
+  zh 前: 票数
+  zh 后: 票货数
+  en 前: Tickets
+  en 后: Cargo tickets
+
+[shipyardInventory.count.cancelled]
+  zh 前: 盘点已取消。
+  zh 后: 盘点单已取消。
+  en 前: Count cancelled.
+  en 后: The count was cancelled.
+
+[shipyardInventory.count.createEmptyLines]
+  zh 前: 该区域暂无可盘票货。
+  zh 后: 该区域暂无可盘票货 → 换一个区域再试。
+  en 前: Nothing to count in this zone.
+  en 后: Nothing to count in this zone → pick another zone.
+
+[shipyardInventory.count.emptyZones]
+  zh 前: 当前仓库暂无可盘区域。
+  zh 后: 当前仓库暂无可盘区域 → 先去「船厂后台设置」配置区域定置。
+  en 前: This warehouse has no zone to count yet.
+  en 后: This warehouse has no zone to count yet → configure zone mappings in Shipyard Settings first.
+
+[shipyardInventory.count.errors.forbidden]
+  zh 前: 当前账号没有盘点权限。
+  zh 后: 当前账号没有盘点权限 → 联系主管开通权限。
+  en 前: This account may not count stock in this warehouse.
+  en 后: Your account may not count stock → ask a supervisor for access.
+
+[shipyardInventory.count.errors.generic]
+  zh 前: 操作失败，请稍后重试。
+  zh 后: 操作失败 → 稍后重试。
+  en 前: The action failed, please try again.
+  en 后: The action failed → try again.
+
+[shipyardInventory.count.errors.invalidLine]
+  zh 前: 盘点明细已变化，请刷新后重试。
+  zh 后: 盘点明细已变化 → 刷新后重试。
+  en 前: The count lines have changed, please refresh.
+  en 后: The count lines changed → refresh and try again.
+
+[shipyardInventory.count.errors.invalidQuantity]
+  zh 前: 实盘数必须是不小于 0 的数字，最多 3 位小数。
+  zh 后: 实盘数必须是不小于 0 的数字，最多 3 位小数 → 修改后再保存。
+  en 前: The counted quantity must be a number not below 0 with at most 3 decimals.
+  en 后: The counted quantity must be a number ≥ 0 with at most 3 decimals → correct it and save again.
+
+[shipyardInventory.count.errors.loadFailed]
+  zh 前: 盘点单加载失败，请稍后重试。
+  zh 后: 盘点单加载失败 → 点「重试」。
+  en 前: Failed to load the count, please try again.
+  en 后: Failed to load the count → click Retry.
+
+[shipyardInventory.count.errors.missingRows]
+  zh 前: 还有 {{n}} 行未录入实盘。
+  zh 后: 还有 {{n}} 行未录入实盘 → 补齐后再提交。
+  en 前: {{n}} line(s) still have no counted quantity.
+  en 后: {{n}} line(s) still have no counted quantity → fill them in before submitting.
+
+[shipyardInventory.count.errors.notEditable]
+  zh 前: 该盘点单已提交，明细已锁定。
+  zh 后: 该盘点单已提交，明细已锁定 → 刷新查看最新状态。
+  en 前: This count is submitted; its lines are locked.
+  en 后: This count is submitted and its lines are locked → refresh to see its status.
+
+[shipyardInventory.count.errors.notFound]
+  zh 前: 该盘点单已不存在。
+  zh 后: 该盘点单已不存在 → 刷新列表后重试。
+  en 前: This count no longer exists.
+  en 后: This count no longer exists → refresh the list.
+
+[shipyardInventory.count.errors.noteTooLong]
+  zh 前: 备注不能超过 500 个字符。
+  zh 后: 备注不能超过 500 个字符 → 删减后重试。
+  en 前: The note can be at most 500 characters.
+  en 后: The note can be at most 500 characters → shorten it and try again.
+
+[shipyardInventory.count.errors.stateConflict]
+  zh 前: 盘点单状态已变化，请刷新后重试。
+  zh 后: 盘点单状态已变化 → 刷新后重试。
+  en 前: The count has changed, please refresh.
+  en 后: The count status changed → refresh and try again.
+
+[shipyardInventory.count.errors.ticketOutbound]
+  zh 前: 票号 {{ticketNo}} 的票货已出库，请取消后重盘。
+  zh 后: 票号 {{ticketNo}} 的票货已出库 → 取消盘点后重盘。
+  en 前: Ticket {{ticketNo}} is no longer in stock; cancel this count and start again.
+  en 后: Cargo ticket {{ticketNo}} is no longer in stock → cancel this count and count again.
+
+[shipyardInventory.count.errors.wouldGoNegative]
+  zh 前: 实盘数会导致库存为负，请核对。
+  zh 后: 实盘数会导致库存为负 → 核对实盘数后重新保存。
+  en 前: The counted quantity would make stock negative, please check.
+  en 后: The counted quantity would make stock negative → check it and save again.
+
+[shipyardInventory.count.errors.zoneNotFound]
+  zh 前: 所选区域已变更，请刷新后重试。
+  zh 后: 所选区域已变更 → 刷新后重新选择区域。
+  en 前: The selected zone has changed, please refresh.
+  en 后: The selected zone changed → refresh and pick a zone again.
+
+[shipyardInventory.count.errors.zoneRequired]
+  zh 前: 请选择盘点区域。
+  zh 后: 请选择盘点区域 → 选好区域后再创建。
+  en 前: Select a zone.
+  en 后: Select a zone → choose one before creating the count.
+
+[shipyardInventory.count.listEmpty]
+  zh 前: 暂无盘点记录。
+  zh 后: 还没有盘点单 → 点「发起盘点」创建第一张。
+  en 前: No count yet.
+  en 后: No counts yet → click Start count to create one.
+
+[shipyardInventory.count.listLoadFailed]
+  zh 前: 盘点记录加载失败，请稍后重试。
+  zh 后: 盘点记录加载失败 → 点「重试」。
+  en 前: Failed to load counts, please try again.
+  en 后: Failed to load counts → click Retry.
+
+[shipyardInventory.detail.emptyPallets]
+  zh 前: 该票货没有托盘。
+  zh 后: 该票货没有托盘 → 确认收货后再查看。
+  en 前: This ticket has no pallets.
+  en 后: This cargo ticket has no pallets → check again after receiving.
+
+[shipyardInventory.detail.fields.zone]
+  zh 前: 库位路径
+  zh 后: 区域 / 库位
+  en 前: Location path
+  en 后: Zone / Bin
+
+[shipyardInventory.errors.forbidden]
+  zh 前: 当前账号没有查看船厂库存的权限。
+  zh 后: 当前账号没有查看船厂库存的权限 → 联系管理员开通权限。
+  en 前: Your account does not have permission to view shipyard inventory.
+  en 后: Your account may not view shipyard inventory → ask an administrator for access.
+
+[shipyardInventory.errors.generic]
+  zh 前: 查询失败，请稍后重试。
+  zh 后: 查询失败 → 稍后重试。
+  en 前: Could not load shipyard inventory. Please try again.
+  en 后: Could not load shipyard inventory → try again.
+
+[shipyardInventory.errors.invalidBin]
+  zh 前: 该库位筛选不适用于当前仓库。
+  zh 后: 该库位筛选不适用于当前仓库 → 重选库位。
+  en 前: That location filter is not supported for this warehouse.
+  en 后: That bin filter is not supported for this warehouse → pick another bin.
+
+[shipyardInventory.errors.invalidLimit]
+  zh 前: 分页大小无效，请刷新页面后重试。
+  zh 后: 分页大小无效 → 刷新页面后重试。
+  en 前: The page size is invalid. Reload the page and try again.
+  en 后: The page size is invalid → reload the page and try again.
+
+[shipyardInventory.errors.invalidOffset]
+  zh 前: 页码无效，请刷新页面后重试。
+  zh 后: 页码无效 → 刷新页面后重试。
+  en 前: The page number is invalid. Reload the page and try again.
+  en 后: The page number is invalid → reload the page and try again.
+
+[shipyardInventory.errors.invalidStatus]
+  zh 前: 不支持该状态筛选。
+  zh 后: 不支持该状态筛选 → 换一个状态。
+  en 前: That status filter is not supported.
+  en 后: That status filter is not supported → choose another status.
+
+[shipyardInventory.errors.invalidWarehouse]
+  zh 前: 仓库参数无效，请重新选择仓库。
+  zh 后: 仓库参数无效 → 在顶部重新选择仓库。
+  en 前: Select a valid warehouse and try again.
+  en 后: The warehouse is invalid → select a warehouse at the top again.
+
+[shipyardInventory.errors.invalidZone]
+  zh 前: 该区域筛选不适用于当前仓库。
+  zh 后: 该区域筛选不适用于当前仓库 → 重选区域。
+  en 前: That zone filter is not supported for this warehouse.
+  en 后: That zone filter is not supported for this warehouse → pick another zone.
+
+[shipyardInventory.errors.notFound]
+  zh 前: 该票货已不存在。
+  zh 后: 该票货已不存在 → 刷新列表后重试。
+  en 前: That cargo ticket no longer exists.
+  en 后: That cargo ticket no longer exists → refresh the list.
+
+[shipyardInventory.list.empty]
+  zh 前: 没有符合筛选条件的票货。
+  zh 后: 没有符合筛选条件的票货 → 清空筛选条件后重试。
+  en 前: No cargo tickets match these filters.
+  en 后: No cargo tickets match these filters → clear the filters and try again.
+
+[shipyardInventory.move.emptyBins]
+  zh 前: 当前仓库没有可改派的其他库位。
+  zh 后: 当前仓库没有可改派的其他库位 → 先在基础数据中添加库位。
+  en 前: No other bins are available in this warehouse.
+  en 后: No other bins are available in this warehouse → add bins under master data first.
+
+[shipyardInventory.move.emptyHistory]
+  zh 前: 暂无改派记录。
+  zh 后: 暂无改派记录 → 改派成功后这里会显示。
+  en 前: No reassignments yet.
+  en 后: No reassignments yet → successful reassignments appear here.
+
+[shipyardInventory.move.errors.binInactive]
+  zh 前: 目标库位已停用，请重新选择。
+  zh 后: 目标库位已停用 → 换一个库位。
+  en 前: That bin is inactive. Pick another one.
+  en 后: That bin is inactive → pick another bin.
+
+[shipyardInventory.move.errors.binNotFound]
+  zh 前: 目标库位不存在，请重新选择。
+  zh 后: 目标库位不存在 → 重新选择库位。
+  en 前: That bin no longer exists. Pick another one.
+  en 后: That bin no longer exists → pick another bin.
+
+[shipyardInventory.move.errors.binsLoad]
+  zh 前: 库位加载失败，请稍后重试。
+  zh 后: 库位加载失败 → 稍后重试。
+  en 前: Could not load bins. Please try again.
+  en 后: Could not load bins → try again.
+
+[shipyardInventory.move.errors.forbidden]
+  zh 前: 当前账号没有改派权限。
+  zh 后: 当前账号没有改派权限 → 联系管理员开通权限。
+  en 前: Your account does not have permission to reassign tickets.
+  en 后: Your account may not reassign cargo tickets → ask an administrator for access.
+
+[shipyardInventory.move.errors.generic]
+  zh 前: 改派失败，请稍后重试。
+  zh 后: 改派失败 → 稍后重试。
+  en 前: Could not reassign the ticket. Please try again.
+  en 后: Could not reassign the cargo ticket → try again.
+
+[shipyardInventory.move.errors.noop]
+  zh 前: 目标库位与当前库位相同。
+  zh 后: 目标库位与当前库位相同 → 换一个库位。
+  en 前: The target bin is the same as the current bin.
+  en 后: The target bin is the same as the current bin → pick another bin.
+
+[shipyardInventory.move.errors.notAllowed]
+  zh 前: 当前状态不允许改派。
+  zh 后: 当前状态不允许改派 → 刷新后确认票货状态。
+  en 前: This ticket's status does not allow reassignment.
+  en 后: This cargo ticket status does not allow reassignment → refresh and check its status.
+
+[shipyardInventory.move.errors.notFound]
+  zh 前: 该票货已不存在。
+  zh 后: 该票货已不存在 → 刷新列表后重试。
+  en 前: That cargo ticket no longer exists.
+  en 后: That cargo ticket no longer exists → refresh the list.
+
+[shipyardInventory.move.errors.reasonRequired]
+  zh 前: 请填写改派原因。
+  zh 后: 请填写改派原因 → 补全后再提交。
+  en 前: Enter a reason.
+  en 后: Enter a reason → fill it in before submitting.
+
+[shipyardInventory.move.errors.reasonTooLong]
+  zh 前: 改派原因不能超过 500 个字符。
+  zh 后: 改派原因不能超过 500 个字符 → 删减后重试。
+  en 前: The reason cannot exceed 500 characters.
+  en 后: The reason cannot exceed 500 characters → shorten it and try again.
+
+[shipyardInventory.move.errors.targetRequired]
+  zh 前: 请选择目标库位。
+  zh 后: 请选择目标库位 → 从下拉列表中选一个。
+  en 前: Select a target bin.
+  en 后: Select a target bin → choose one from the list.
+
+[shipyardOutbound.manual.errors.conflict]
+  zh 前: 单号已存在，请更换单号。
+  zh 后: 单号已存在 → 换一个单号。
+  en 前: This number already exists. Enter a different number.
+  en 后: This number already exists → enter a different number.
+
+[shipyardOutbound.manual.errors.detailLoad]
+  zh 前: 无法读取正式出库清单，请刷新后重试。
+  zh 后: 无法读取正式出库清单 → 点「刷新」重试。
+  en 前: Could not load the formal outbound manifest. Refresh and try again.
+  en 后: Could not load the formal outbound manifest → click Refresh and try again.
+
+[shipyardOutbound.manual.errors.forbidden]
+  zh 前: 当前账号没有创建手工出库单的权限。
+  zh 后: 当前账号没有创建手工出库单的权限 → 联系管理员开通权限。
+  en 前: Your account does not have permission to create manual outbound manifests.
+  en 后: Your account may not create manual outbound manifests → ask an administrator for access.
+
+[shipyardOutbound.manual.errors.generic]
+  zh 前: 创建失败，请稍后重试。
+  zh 后: 创建失败 → 稍后重试。
+  en 前: Creation failed. Please try again.
+  en 后: Creation failed → try again.
+
+[shipyardOutbound.manual.errors.invalid]
+  zh 前: 校验失败，请检查必填项与数量。
+  zh 后: 校验失败 → 检查必填项与数量后重试。
+  en 前: Validation failed. Check the required fields and quantities.
+  en 后: Validation failed → check the required fields and quantities and try again.
+
+[shipyardOutbound.manual.errors.lineRequired]
+  zh 前: 第 {{row}} 行：{{field}}不能为空。
+  zh 后: 第 {{row}} 行：{{field}}不能为空 → 补全后再提交。
+  en 前: Row {{row}}: {{field}} is required.
+  en 后: Row {{row}}: {{field}} is required → fill it in before submitting.
+
+[shipyardOutbound.manual.errors.noLines]
+  zh 前: 请至少添加一行明细。
+  zh 后: 请至少添加一行明细 → 点「添加一行」。
+  en 前: Add at least one line.
+  en 后: Add at least one line → click Add line.
+
+[shipyardOutbound.manual.errors.palletCount]
+  zh 前: 第 {{row}} 行：预计托盘数必须是大于 0 的整数。
+  zh 后: 第 {{row}} 行：预计托盘数必须是大于 0 的整数 → 修改后再提交。
+  en 前: Row {{row}}: expected pallets must be an integer greater than 0.
+  en 后: Row {{row}}: expected pallets must be an integer greater than 0 → correct it before submitting.
+
+[shipyardOutbound.manual.errors.partial]
+  zh 前: 出库清单已创建，但未能加载最新清单，请点击刷新查看。
+  zh 后: 出库清单已创建，但未能加载最新清单 → 点「刷新」查看。
+  en 前: The outbound manifest was created, but the latest manifest could not be loaded. Click refresh to view it.
+  en 后: The outbound manifest was created but the latest version could not be loaded → click Refresh to view it.
+
+[shipyardOutbound.manual.errors.quantityPositive]
+  zh 前: 第 {{row}} 行：需求数量必须是大于 0 的数字。
+  zh 后: 第 {{row}} 行：需求数量必须是大于 0 的数字 → 修改后再提交。
+  en 前: Row {{row}}: demand quantity must be a number greater than 0.
+  en 后: Row {{row}}: demand quantity must be a number greater than 0 → correct it before submitting.
+
+[shipyardOutbound.manual.errors.shipmentNoRequired]
+  zh 前: 请填写船厂出货单号。
+  zh 后: 请填写船厂出货单号 → 补全后再提交。
+  en 前: Enter the factory shipment number.
+  en 后: Enter the factory shipment number → fill it in before submitting.
+
+[shipyardOutbound.manual.fields.manifestNo]
+  zh 前: 清单号
+  zh 后: 出库清单号
+  en 前: Manifest no.
+  en 后: Outbound manifest no.
+
+[shipyardOutbound.photos.note]
+  zh 前: 票号 {{ticketNo}} 的随票照片。
+  zh 后: 票货 {{ticketNo}} 的照片。
+  en 前: Photos attached to ticket {{ticketNo}}.
+  en 后: Photos attached to cargo ticket {{ticketNo}}.
+
+[shipyardOutbound.reverse.errors.exists]
+  zh 前: 该出库任务已经撤销过，不能重复撤销，请刷新后重试。
+  zh 后: 该出库任务已经撤销过 → 刷新后在下方撤销单中处置。
+  en 前: This outbound task has already been reversed. Refresh and try again.
+  en 后: This outbound task was already reversed → refresh and resolve it in the reversal list below.
+
+[shipyardOutbound.reverse.errors.forbidden]
+  zh 前: 当前账号没有撤销出库的权限。
+  zh 后: 当前账号没有撤销出库的权限 → 联系管理员开通权限。
+  en 前: Your account does not have permission to reverse outbound tasks.
+  en 后: Your account may not reverse outbound tasks → ask an administrator for access.
+
+[shipyardOutbound.reverse.errors.generic]
+  zh 前: 撤销失败，请稍后重试。
+  zh 后: 撤销失败 → 稍后重试。
+  en 前: Reversing failed. Please try again.
+  en 后: Reversing failed → try again.
+
+[shipyardOutbound.reverse.errors.notFound]
+  zh 前: 出库任务不存在，请刷新后重试。
+  zh 后: 出库任务不存在 → 刷新后重试。
+  en 前: The outbound task does not exist. Refresh and try again.
+  en 后: The outbound task does not exist → refresh and try again.
+
+[shipyardOutbound.reverse.errors.notOutbound]
+  zh 前: 只有已出库的任务可以撤销，请刷新后重试。
+  zh 后: 只有已出库的任务可以撤销 → 刷新后确认任务状态。
+  en 前: Only outbound tasks can be reversed. Refresh and try again.
+  en 后: Only outbound tasks can be reversed → refresh and check the task status.
+
+[shipyardOutbound.reverse.list.empty]
+  zh 前: 还没有出库撤销单。
+  zh 后: 还没有出库撤销单 → 在出库任务中点「撤销出库」发起。
+  en 前: No outbound reversals yet.
+  en 后: No outbound reversals yet → click Reverse on an outbound task to start one.
+
+[shipyardOutbound.reverse.list.loadFailed]
+  zh 前: 无法读取出库撤销单。
+  zh 后: 无法读取出库撤销单 → 点「重试」。
+  en 前: Could not load outbound reversals.
+  en 后: Could not load outbound reversals → click Retry.
+
+[shipyardOutbound.reverse.location]
+  zh 前: 库位路径
+  zh 后: 区域 / 库位
+  en 前: Location
+  en 后: Zone / Bin
+
+[shipyardOutbound.reverse.reasonTooLong]
+  zh 前: 撤销原因不能超过 500 个字符。
+  zh 后: 撤销原因不能超过 500 个字符 → 删减后重试。
+  en 前: The reverse reason cannot exceed 500 characters.
+  en 后: The reverse reason cannot exceed 500 characters → shorten it and try again.
+
+[shipyardOutbound.reverse.resolve.errors.forbidden]
+  zh 前: 当前账号没有处置撤销单的权限。
+  zh 后: 当前账号没有处置撤销单的权限 → 联系管理员开通权限。
+  en 前: Your account does not have permission to resolve reversals.
+  en 后: Your account may not resolve reversals → ask an administrator for access.
+
+[shipyardOutbound.reverse.resolve.errors.generic]
+  zh 前: 处置失败，请稍后重试。
+  zh 后: 处置失败 → 稍后重试。
+  en 前: Resolving failed. Please try again.
+  en 后: Resolving failed → try again.
+
+[shipyardOutbound.reverse.resolve.errors.notActive]
+  zh 前: 该撤销单已经处置，不能重复处置，请刷新后重试。
+  zh 后: 该撤销单已经处置 → 刷新后查看状态。
+  en 前: This reversal has already been resolved. Refresh and try again.
+  en 后: This reversal was already resolved → refresh to see its status.
+
+[shipyardOutbound.reverse.resolve.errors.notFound]
+  zh 前: 撤销单不存在，请刷新后重试。
+  zh 后: 撤销单不存在 → 刷新后重试。
+  en 前: The reversal does not exist. Refresh and try again.
+  en 后: The reversal does not exist → refresh and try again.
+
+[shipyardOutbound.reverse.resolve.noteTooLong]
+  zh 前: 处置备注不能超过 500 个字符。
+  zh 后: 处置备注不能超过 500 个字符 → 删减后重试。
+  en 前: The resolution note cannot exceed 500 characters.
+  en 后: The resolution note cannot exceed 500 characters → shorten it and try again.
+
+[shipyardOutbound.reverse.restock.note]
+  zh 前: 确认后该票数量加回库存并写 RESTOCK 流水，票货回到在库状态。
+  zh 后: 确认后该票货数量加回库存并写 RESTOCK 流水，票货回到在库状态。
+  en 前: The ticket quantity goes back on hand and a RESTOCK movement is written; the ticket returns to in stock.
+  en 后: The cargo ticket quantity goes back on hand and a RESTOCK movement is written; the ticket returns to in stock.
+
+[shipyardOutbound.void.errors.forbidden]
+  zh 前: 当前账号没有作废出库清单的权限。
+  zh 后: 当前账号没有作废出库清单的权限 → 联系管理员开通权限。
+  en 前: Your account does not have permission to void outbound manifests.
+  en 后: Your account may not void outbound manifests → ask an administrator for access.
+
+[shipyardOutbound.void.errors.generic]
+  zh 前: 作废失败，请稍后重试。
+  zh 后: 作废失败 → 稍后重试。
+  en 前: Voiding failed. Please try again.
+  en 后: Voiding failed → try again.
+
+[shipyardOutbound.void.errors.notFound]
+  zh 前: 清单不存在，请刷新后重试。
+  zh 后: 出库清单不存在 → 刷新后重试。
+  en 前: The manifest does not exist. Refresh and try again.
+  en 后: The outbound manifest does not exist → refresh and try again.
+
+[shipyardOutbound.void.errors.stateConflict]
+  zh 前: 只有尚未生成出库单的清单可以作废，请刷新后重试。
+  zh 后: 只有尚未生成出库单的出库清单可以作废 → 刷新后重试。
+  en 前: Only manifests that have not generated outbound orders can be voided. Refresh and try again.
+  en 后: Only outbound manifests that have not generated outbound orders can be voided → refresh and try again.
+
+[shipyardOutbound.void.note]
+  zh 前: 只有尚未生成出库单的清单可以作废；作废后不可恢复，原文件仍会保留。
+  zh 后: 只有尚未生成出库单的出库清单可以作废；作废后不可恢复，原文件仍会保留。
+  en 前: Only manifests that have not generated outbound orders can be voided. Voiding is permanent; the source file is kept.
+  en 后: Only outbound manifests that have not generated outbound orders can be voided. Voiding is permanent; the source file is kept.
+
+[shipyardOutbound.void.reasonRequired]
+  zh 前: 请填写作废原因。
+  zh 后: 请填写作废原因 → 补全后再提交。
+  en 前: A void reason is required.
+  en 后: A void reason is required → fill it in before submitting.
+
+[shipyardOutbound.void.reasonTooLong]
+  zh 前: 作废原因不能超过 500 个字符。
+  zh 后: 作废原因不能超过 500 个字符 → 删减后重试。
+  en 前: The void reason cannot exceed 500 characters.
+  en 后: The void reason cannot exceed 500 characters → shorten it and try again.
+
+[shipyardOutbound.void.success]
+  zh 前: 清单 {{manifestNo}} 已作废。
+  zh 后: 出库清单 {{manifestNo}} 已作废。
+  en 前: Manifest {{manifestNo}} has been voided.
+  en 后: Outbound manifest {{manifestNo}} has been voided.
+

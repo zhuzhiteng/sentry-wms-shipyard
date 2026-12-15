@@ -1,0 +1,51 @@
+setup ticket=bf3e5504-68d1-4e73-8ad0-2098250566e7
+setup staging_bin=27 plain_bin=28
+--- ticket before any move
+db status=IN_STOCK on_hand=2.000 bin=13 temporary_since=None temporary_reason=None
+db ledger_rows=0 move_rows=0
+--- bin entry 27 via /shipyard/inventory/bins
+GET http://127.0.0.1:5000/api/shipyard/inventory/bins?warehouse_id=1 -> 200 application/json
+{"bin_code": "B44EV-BIN", "bin_id": 27, "is_active": true, "location_path": "B44EV-ZONE / B44EV-BIN", "mapped_ship_nos": ["B44EV-SHIP-LIVE"], "zone_code": "B44EV-ZONE", "zone_id": 16, "zone_name": "B44 evidence staging", "zone_type": "STAGING"}
+--- bin entry 27 via /shipyard/inbound/receiving-bins
+GET http://127.0.0.1:5000/api/shipyard/inbound/receiving-bins?warehouse_id=1 -> 200 application/json
+{"bin_code": "B44EV-BIN", "bin_id": 27, "is_active": true, "location_path": "B44EV-ZONE / B44EV-BIN", "mapped_ship_nos": ["B44EV-SHIP-LIVE"], "zone_code": "B44EV-ZONE", "zone_id": 16, "zone_name": "B44 evidence staging", "zone_type": "STAGING"}
+--- ticket list item keys (no filter)
+GET http://127.0.0.1:5000/api/shipyard/inventory/tickets?warehouse_id=1 -> 200 application/json
+contains_ticket=True total=21 item_keys=['batch_nos', 'bin_code', 'bin_id', 'created_at', 'declared_quantity', 'engineering_no', 'expected_pallet_count', 'item_name', 'item_spec', 'location_path', 'manufacturer_name', 'material_code', 'on_hand_quantity', 'pallet_count', 'production_drawing_no', 'received_quantity', 'ship_no', 'shortage_quantity', 'shortage_status', 'status', 'tag_suffixes', 'temporary_reason', 'temporary_since', 'ticket_id', 'ticket_no', 'zone_code', 'zone_id', 'zone_name', 'zone_type']
+--- filter temporary=true (unmarked ticket)
+GET http://127.0.0.1:5000/api/shipyard/inventory/tickets?warehouse_id=1&temporary=true -> 200 application/json
+contains_ticket=False total=0 item_keys=<none>
+--- move with temporary=true (mark while relocating)
+POST .../move {"bin_id": 27, "reason": "等定置确认", "temporary": true} -> 200 application/json
+move={"from_bin_id": 13, "to_bin_id": 27, "reason": "等定置确认"}
+ticket={"location_path": "B44EV-ZONE / B44EV-BIN", "on_hand_quantity": "2.000", "status": "IN_STOCK", "temporary_reason": "等定置确认", "temporary_since": "2026-12-11T10:06:40.668298+00:00", "ticket_no": "B44EV-TICKET", "zone_type": "STAGING"}
+--- ticket after temporary=true
+db status=IN_STOCK on_hand=2.000 bin=27 temporary_since=2026-12-11 10:06:40.668298+00:00 temporary_reason='等定置确认'
+db ledger_rows=0 move_rows=1
+--- filter temporary=true
+GET http://127.0.0.1:5000/api/shipyard/inventory/tickets?warehouse_id=1&temporary=true -> 200 application/json
+contains_ticket=True total=1 item_keys=['batch_nos', 'bin_code', 'bin_id', 'created_at', 'declared_quantity', 'engineering_no', 'expected_pallet_count', 'item_name', 'item_spec', 'location_path', 'manufacturer_name', 'material_code', 'on_hand_quantity', 'pallet_count', 'production_drawing_no', 'received_quantity', 'ship_no', 'shortage_quantity', 'shortage_status', 'status', 'tag_suffixes', 'temporary_reason', 'temporary_since', 'ticket_id', 'ticket_no', 'zone_code', 'zone_id', 'zone_name', 'zone_type']
+--- filter temporary=false
+GET http://127.0.0.1:5000/api/shipyard/inventory/tickets?warehouse_id=1&temporary=false -> 200 application/json
+contains_ticket=False total=20 item_keys=['batch_nos', 'bin_code', 'bin_id', 'created_at', 'declared_quantity', 'engineering_no', 'expected_pallet_count', 'item_name', 'item_spec', 'location_path', 'manufacturer_name', 'material_code', 'on_hand_quantity', 'pallet_count', 'production_drawing_no', 'received_quantity', 'ship_no', 'shortage_quantity', 'shortage_status', 'status', 'tag_suffixes', 'temporary_reason', 'temporary_since', 'ticket_id', 'ticket_no', 'zone_code', 'zone_id', 'zone_name', 'zone_type']
+--- move without temporary (marker must stay)
+POST .../move {"bin_id": 28, "reason": "换个位置"} -> 200 application/json
+move={"from_bin_id": 27, "to_bin_id": 28, "reason": "换个位置"}
+ticket={"location_path": "B44EV-ZP / B44EV-BIN2", "on_hand_quantity": "2.000", "status": "IN_STOCK", "temporary_reason": "等定置确认", "temporary_since": "2026-12-11T10:06:40.668298+00:00", "ticket_no": "B44EV-TICKET", "zone_type": "STORAGE"}
+--- ticket after move without temporary
+db status=IN_STOCK on_hand=2.000 bin=28 temporary_since=2026-12-11 10:06:40.668298+00:00 temporary_reason='等定置确认'
+db ledger_rows=0 move_rows=2
+--- move with temporary=false (clear the marker)
+POST .../move {"bin_id": 27, "reason": "已定置", "temporary": false} -> 200 application/json
+move={"from_bin_id": 28, "to_bin_id": 27, "reason": "已定置"}
+ticket={"location_path": "B44EV-ZONE / B44EV-BIN", "on_hand_quantity": "2.000", "status": "IN_STOCK", "temporary_reason": null, "temporary_since": null, "ticket_no": "B44EV-TICKET", "zone_type": "STAGING"}
+--- ticket after temporary=false
+db status=IN_STOCK on_hand=2.000 bin=27 temporary_since=None temporary_reason=None
+db ledger_rows=0 move_rows=3
+--- invalid temporary filter
+GET http://127.0.0.1:5000/api/shipyard/inventory/tickets?warehouse_id=1&temporary=maybe -> 400 application/json
+error=invalid_temporary total=<absent>
+--- ticket detail
+GET .../tickets/{ticket_id}?warehouse_id=1 -> 200
+ticket={"location_path": "B44EV-ZONE / B44EV-BIN", "on_hand_quantity": "2.000", "status": "IN_STOCK", "temporary_reason": null, "temporary_since": null, "ticket_no": "B44EV-TICKET", "zone_type": "STAGING"}
+cleanup remaining ticket=0 mappings=0 bins=0 zones=0

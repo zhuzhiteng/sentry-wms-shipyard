@@ -30,8 +30,9 @@
           <view class="label">下一托</view>
           <view class="next-suffix">{{nextSuffix || '已拍齐'}}</view>
         </view>
-        <view class="progress">{{scans.length}} / {{task.expected_tag_suffixes.length}}</view>
+        <view class="progress">{{done_count}} / {{task.expected_tag_suffixes.length}}</view>
       </view>
+      <view wx:if="{{ready_exceptions.length}}" class="exception-summary">其中异常放行 {{ready_exceptions.length}} 托</view>
       <button
         class="button-secondary"
         bindtap="captureLabel"
@@ -75,6 +76,83 @@
         bindtap="removeScan"
         disabled="{{submitUncertain}}"
       >重拍此托</button>
+    </view>
+
+    <view class="section-title">未核销托盘</view>
+    <view wx:if="{{!pending_suffixes.length && !resumable_exceptions.length}}" class="empty">
+      全部托盘都已核销或已留证
+    </view>
+    <view wx:for="{{pending_suffixes}}" wx:key="*this" class="card pending-card">
+      <view class="row">
+        <view>
+          <view class="title">托盘 {{item}}</view>
+          <view class="subtitle">尚未拍吊牌</view>
+        </view>
+        <button
+          wx:if="{{canReportException}}"
+          class="exception-button"
+          data-suffix="{{item}}"
+          bindtap="startException"
+          disabled="{{exceptionBusy || busy || submitUncertain}}"
+        >吊牌缺失/破损</button>
+      </view>
+    </view>
+    <view wx:for="{{resumable_exceptions}}" wx:key="suffix" class="card pending-card">
+      <view class="row">
+        <view class="title">托盘 {{item.suffix}}</view>
+        <button
+          class="exception-button"
+          data-suffix="{{item.suffix}}"
+          bindtap="startException"
+          disabled="{{exceptionBusy || busy || submitUncertain}}"
+        >{{item.photo_count ? '继续补拍' : '开始拍照'}}</button>
+      </view>
+      <view class="subtitle">异常原因：{{item.reason}}</view>
+      <view class="exception-progress">已拍 {{item.photo_count}} / 3 张（实物 → 区域 → 说明）</view>
+    </view>
+
+    <view wx:if="{{ready_exceptions.length}}" class="section-title">异常放行托盘</view>
+    <view wx:for="{{ready_exceptions}}" wx:key="suffix" class="card scan-card">
+      <view class="row-start">
+        <view>
+          <view class="title">托盘 {{item.suffix}}</view>
+          <view class="subtitle">{{item.reason}}</view>
+        </view>
+        <view class="chip chip-warning">异常放行</view>
+      </view>
+      <view class="exception-photos">
+        <image
+          wx:if="{{item.photos.PALLET.localPath}}"
+          class="exception-photo"
+          src="{{item.photos.PALLET.localPath}}"
+          mode="aspectFill"
+          data-path="{{item.photos.PALLET.localPath}}"
+          bindtap="previewScanPhoto"
+        />
+        <image
+          wx:if="{{item.photos.AREA.localPath}}"
+          class="exception-photo"
+          src="{{item.photos.AREA.localPath}}"
+          mode="aspectFill"
+          data-path="{{item.photos.AREA.localPath}}"
+          bindtap="previewScanPhoto"
+        />
+        <image
+          wx:if="{{item.photos.EXCEPTION.localPath}}"
+          class="exception-photo"
+          src="{{item.photos.EXCEPTION.localPath}}"
+          mode="aspectFill"
+          data-path="{{item.photos.EXCEPTION.localPath}}"
+          bindtap="previewScanPhoto"
+        />
+      </view>
+      <view class="photo-hint">实物 / 区域 / 说明 三张照片已留证</view>
+      <button
+        class="remove-button"
+        data-suffix="{{item.suffix}}"
+        bindtap="removeException"
+        disabled="{{submitUncertain}}"
+      >撤销异常放行</button>
     </view>
 
     <view class="sticky-actions">

@@ -1,0 +1,343 @@
+
+> admin@1.37.0 test
+> vitest run
+
+
+[1m[30m[46m RUN [49m[39m[22m [36mv4.1.12 [39m[90m/app[39m
+
+stderr | src/test/datatable-rowkey.test.jsx > DataTable rowKey > keying behaviour > moves cell state onto the wrong record without rowKey
+DataTable: no rowKey given, falling back to array index. Columns: SO Number, Memo
+DataTable: no rowKey given, falling back to array index. Columns: SO Number, Memo
+
+stderr | src/test/datatable-rowkey.test.jsx > DataTable rowKey > dev-time guards > warns when the named field is missing on a row
+Encountered two children with the same key, `1`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+
+stderr | src/test/datatable-rowkey.test.jsx > DataTable rowKey > dev-time guards > warns when the key is not unique
+Encountered two children with the same key, `7`. Keys should be unique so that components maintain their identity across updates. Non-unique keys may cause children to be duplicated and/or omitted — the behavior is unsupported and could change in a future version.
+
+ [32m✓[39m src/test/datatable-rowkey.test.jsx [2m([22m[2m9 tests[22m[2m)[22m[33m 440[2mms[22m[39m
+ [32m✓[39m src/test/bins-zone-dropdown.test.jsx [2m([22m[2m1 test[22m[2m)[22m[33m 735[2mms[22m[39m
+     [33m[2m✓[22m[39m submits the selected zone_id as a number, not null or zero [33m 729[2mms[22m[39m
+stderr | src/test/local-pickup-dashboard.test.jsx > Dashboard Local Pickup tab > lists local pickup orders via the server-side local_pickup filter
+An update to LocalPickupView inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to LocalPickupView inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+ [32m✓[39m src/test/inbound-activity.test.jsx [2m([22m[2m3 tests[22m[2m)[22m[33m 1093[2mms[22m[39m
+     [33m[2m✓[22m[39m Apply button refetches with filter query params [33m 561[2mms[22m[39m
+     [33m[2m✓[22m[39m View button opens detail modal and renders payloads [33m 302[2mms[22m[39m
+stderr | src/test/local-pickup-dashboard.test.jsx > Dashboard Local Pickup tab > passes the status filter through to the request
+An update to LocalPickupView inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to LocalPickupView inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+ [32m✓[39m src/test/shipyard-outbound.test.jsx [2m([22m[2m5 tests[22m[2m)[22m[33m 1412[2mms[22m[39m
+     [33m[2m✓[22m[39m uploads a formal outbound workbook and shows material identity [33m 324[2mms[22m[39m
+     [33m[2m✓[22m[39m refreshes an open outbound order after field work changes state [33m 456[2mms[22m[39m
+stderr | src/test/local-pickup-dashboard.test.jsx > Dashboard Local Pickup tab > sends OPEN,PICKED when the operator picks the Open + Picked view
+An update to LocalPickupView inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to LocalPickupView inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+ [32m✓[39m src/test/rma.test.jsx [2m([22m[2m4 tests[22m[2m)[22m[33m 1323[2mms[22m[39m
+     [33m[2m✓[22m[39m opens an RMA and receives a line into the chosen disposition [33m 447[2mms[22m[39m
+     [33m[2m✓[22m[39m scopes the bin search to the warehouse and clears the bin when the warehouse changes [33m 513[2mms[22m[39m
+stderr | src/test/local-pickup-dashboard.test.jsx > Dashboard Local Pickup tab > confirms in a JSX modal (not window.confirm) then ships a PICKED order
+An update to LocalPickupView inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to LocalPickupView inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+stderr | src/test/local-pickup-dashboard.test.jsx > Dashboard Local Pickup tab > shows a loud modal (no silent no-op) when an OPEN order cannot be picked up
+An update to LocalPickupView inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to LocalPickupView inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+ [32m✓[39m src/test/picking-long-orders-ui.test.jsx [2m([22m[2m5 tests[22m[2m)[22m[33m 1621[2mms[22m[39m
+     [33m[2m✓[22m[39m shows the full queue by default (toggle off, no Items column) [33m 738[2mms[22m[39m
+     [33m[2m✓[22m[39m keeps only 5+-line orders and shows the Items count when toggled on [33m 443[2mms[22m[39m
+     [33m[2m✓[22m[39m composes with Multi-Orders (AND): only long orders that also share an address [33m 319[2mms[22m[39m
+stderr | src/test/local-pickup-dashboard.test.jsx > Dashboard Local Pickup tab > opens the shared order modal from the order number
+An update to LocalPickupView inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to LocalPickupView inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+ [32m✓[39m src/test/backorders-in-place.test.jsx [2m([22m[2m7 tests[22m[2m)[22m[33m 1334[2mms[22m[39m
+     [33m[2m✓[22m[39m opens the order in place instead of navigating to Sales Orders [33m 394[2mms[22m[39m
+     [33m[2m✓[22m[39m honours ?tab= from the URL on first load [33m 486[2mms[22m[39m
+stderr | src/test/local-pickup-dashboard.test.jsx > Dashboard Local Pickup tab > does not open the order when a non-link cell is clicked
+An update to LocalPickupView inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to LocalPickupView inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+ [32m✓[39m src/test/salesorders-fulfillment-gates.test.jsx [2m([22m[2m6 tests[22m[2m)[22m[33m 1508[2mms[22m[39m
+     [33m[2m✓[22m[39m shows Partially Fulfill + Admin Pick for an OPEN sale [33m 558[2mms[22m[39m
+stderr | src/test/local-pickup-dashboard.test.jsx > Dashboard Local Pickup tab > closing the order modal leaves the pickup queue in place
+An update to LocalPickupView inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to LocalPickupView inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+ [32m✓[39m src/test/salesorders-focus-deeplink.test.jsx [2m([22m[2m6 tests[22m[2m)[22m[33m 1735[2mms[22m[39m
+     [33m[2m✓[22m[39m opens the read-only view, not the edit form [33m 871[2mms[22m[39m
+stderr | src/test/local-pickup-dashboard.test.jsx > Dashboard Local Pickup tab > the narrow pickup Edit form is unchanged and still reachable
+An update to LocalPickupView inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to LocalPickupView inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+ [32m✓[39m src/test/local-pickup-dashboard.test.jsx [2m([22m[2m9 tests[22m[2m)[22m[33m 1947[2mms[22m[39m
+     [33m[2m✓[22m[39m lists local pickup orders via the server-side local_pickup filter [33m 388[2mms[22m[39m
+ [32m✓[39m src/test/picking-multi-orders-ui.test.jsx [2m([22m[2m7 tests[22m[2m)[22m[33m 2002[2mms[22m[39m
+     [33m[2m✓[22m[39m shows the full queue by default (toggle off) [33m 800[2mms[22m[39m
+     [33m[2m✓[22m[39m filters to only same-address groups and labels the cluster when toggled on [33m 464[2mms[22m[39m
+     [33m[2m✓[22m[39m passes combine=1 to the print tab only from the Multi-Orders view [33m 346[2mms[22m[39m
+ [32m✓[39m src/test/i18n.test.jsx [2m([22m[2m5 tests[22m[2m)[22m[33m 2792[2mms[22m[39m
+     [33m[2m✓[22m[39m defaults to Chinese and syncs <html lang> [33m 473[2mms[22m[39m
+     [33m[2m✓[22m[39m switches the shell to English and persists the choice [33m 1586[2mms[22m[39m
+     [33m[2m✓[22m[39m switches back to Chinese [33m 718[2mms[22m[39m
+ [32m✓[39m src/test/salesorders-related-records.test.jsx [2m([22m[2m12 tests[22m[2m)[22m[33m 3387[2mms[22m[39m
+     [33m[2m✓[22m[39m shows a count that excludes the record itself [33m 421[2mms[22m[39m
+     [33m[2m✓[22m[39m navigates into a related record and back again [33m 710[2mms[22m[39m
+     [33m[2m✓[22m[39m keeps the back trail across two hops [33m 527[2mms[22m[39m
+ [32m✓[39m src/test/pos-activity.test.jsx [2m([22m[2m2 tests[22m[2m)[22m[33m 698[2mms[22m[39m
+     [33m[2m✓[22m[39m renders KPIs, pace curve, weekly trend, splits, and orders [33m 595[2mms[22m[39m
+ [32m✓[39m src/test/backorders-items-cell.test.jsx [2m([22m[2m6 tests[22m[2m)[22m[33m 433[2mms[22m[39m
+stderr | src/test/datatable-row-click.test.jsx > DataTable row click (item 4) > with clickColumn set > opens from the named cell only
+DataTable: no rowKey given, falling back to array index. Columns: SO Number, Customer
+
+ [32m✓[39m src/test/ErrorBoundary.test.jsx [2m([22m[2m4 tests[22m[2m)[22m[33m 311[2mms[22m[39m
+stderr | src/test/datatable-row-click.test.jsx > DataTable row click (item 4) > with clickColumn set > ignores clicks on every other cell
+DataTable: no rowKey given, falling back to array index. Columns: SO Number, Customer
+
+stderr | src/test/datatable-row-click.test.jsx > DataTable row click (item 4) > with clickColumn set > marks the target cell so the affordance is discoverable
+DataTable: no rowKey given, falling back to array index. Columns: SO Number, Customer
+
+stderr | src/test/datatable-row-click.test.jsx > DataTable row click (item 4) > with clickColumn set > does not mark the whole row clickable
+DataTable: no rowKey given, falling back to array index. Columns: SO Number, Customer
+
+stderr | src/test/datatable-row-click.test.jsx > DataTable row click (item 4) > with clickColumn set > still ignores the target cell while text is selected
+DataTable: no rowKey given, falling back to array index. Columns: SO Number, Customer
+
+stderr | src/test/datatable-row-click.test.jsx > DataTable row click (item 4) > without clickColumn (the other nine pages) > keeps whole-row clicking
+DataTable: no rowKey given, falling back to array index. Columns: SO Number, Customer
+
+stderr | src/test/datatable-row-click.test.jsx > DataTable row click (item 4) > without clickColumn (the other nine pages) > marks rows clickable as before
+DataTable: no rowKey given, falling back to array index. Columns: SO Number, Customer
+
+stderr | src/test/datatable-row-click.test.jsx > DataTable row click (item 4) > without clickColumn (the other nine pages) > ignores the click when the operator has selected text
+DataTable: no rowKey given, falling back to array index. Columns: SO Number, Customer
+
+stderr | src/test/datatable-row-click.test.jsx > DataTable row click (item 4) > without clickColumn (the other nine pages) > a whitespace-only selection does not block the click
+DataTable: no rowKey given, falling back to array index. Columns: SO Number, Customer
+
+stderr | src/test/datatable-row-click.test.jsx > DataTable row click (item 4) > renders no click affordance at all without onRowClick
+DataTable: no rowKey given, falling back to array index. Columns: SO Number, Customer
+
+ [32m✓[39m src/test/datatable-row-click.test.jsx [2m([22m[2m10 tests[22m[2m)[22m[33m 328[2mms[22m[39m
+stderr | src/test/DataTable.csv-export.test.jsx > DataTable CSV export > exports the raw status string when render returns JSX
+DataTable: no rowKey given, falling back to array index. Columns: PO Number, Status
+
+ [32m✓[39m src/test/i18n-keys.test.js [2m([22m[2m4 tests[22m[2m)[22m[32m 216[2mms[22m[39m
+ [32m✓[39m src/test/status-tag-refunded.test.jsx [2m([22m[2m2 tests[22m[2m)[22m[32m 94[2mms[22m[39m
+stderr | src/test/DataTable.csv-export.test.jsx > DataTable CSV export > preserves primitive render output (derived values)
+DataTable: no rowKey given, falling back to array index. Columns: SKU, Available
+
+stderr | src/test/DataTable.csv-export.test.jsx > DataTable CSV export > prefers csvValue when provided, ignoring render JSX
+DataTable: no rowKey given, falling back to array index. Columns: SKU, Status
+
+ [32m✓[39m src/test/settings-router-mount.test.jsx [2m([22m[2m1 test[22m[2m)[22m[32m 231[2mms[22m[39m
+stderr | src/test/DataTable.csv-export.test.jsx > DataTable CSV export > falls back to raw field when render returns null
+DataTable: no rowKey given, falling back to array index. Columns: SKU, Status
+
+ [32m✓[39m src/test/DataTable.csv-export.test.jsx [2m([22m[2m4 tests[22m[2m)[22m[33m 340[2mms[22m[39m
+Not implemented: navigation to another Document
+Not implemented: navigation to another Document
+Not implemented: navigation to another Document
+Not implemented: navigation to another Document
+ [32m✓[39m src/test/fraud-memo-row-identity.test.jsx [2m([22m[2m5 tests[22m[2m)[22m[33m 965[2mms[22m[39m
+     [33m[2m✓[22m[39m keeps typed text on its own order when a row above is pushed to the queue [33m 332[2mms[22m[39m
+     [33m[2m✓[22m[39m re-seeds from props if the same cell is ever handed a different order [33m 329[2mms[22m[39m
+ [32m✓[39m src/test/i18n-pages.test.jsx [2m([22m[2m6 tests[22m[2m)[22m[33m 1406[2mms[22m[39m
+     [33m[2m✓[22m[39m Users renders its title and primary action in zh, then en [33m 535[2mms[22m[39m
+ [32m✓[39m src/test/auth-flow.test.jsx [2m([22m[2m11 tests[22m[2m)[22m[33m 399[2mms[22m[39m
+ [32m✓[39m src/test/useDirtyFormGuard.test.jsx [2m([22m[2m4 tests[22m[2m)[22m[32m 76[2mms[22m[39m
+ [32m✓[39m src/test/api-formdata.test.js [2m([22m[2m2 tests[22m[2m)[22m[32m 39[2mms[22m[39m
+ [32m✓[39m src/test/tokens-scope-checkboxes.test.jsx [2m([22m[2m12 tests[22m[2m)[22m[33m 7058[2mms[22m[39m
+     [33m[2m✓[22m[39m opens modal and fires the two catalog fetches [33m 445[2mms[22m[39m
+     [33m[2m✓[22m[39m renders a checkbox for every warehouse, every event_type, every endpoint [33m 913[2mms[22m[39m
+     [33m[2m✓[22m[39m All button selects every option for its list [33m 810[2mms[22m[39m
+     [33m[2m✓[22m[39m submits the correct array payload [33m 1326[2mms[22m[39m
+     [33m[2m✓[22m[39m short-circuits with an error when no direction is set [33m 848[2mms[22m[39m
+     [33m[2m✓[22m[39m advanced toggle reveals free-text inputs and submits from them [33m 382[2mms[22m[39m
+     [33m[2m✓[22m[39m toggling advanced on then off hydrates checkboxes from the pasted text [33m 499[2mms[22m[39m
+     [33m[2m✓[22m[39m renders inbound_resources checkboxes for each resource key [33m 307[2mms[22m[39m
+     [33m[2m✓[22m[39m submits an inbound-only token with source_system + inbound_resources [33m 513[2mms[22m[39m
+     [33m[2m✓[22m[39m refuses a half-configured inbound (source_system without inbound_resources) [33m 456[2mms[22m[39m
+     [33m[2m✓[22m[39m mapping_override flag carried in the submit payload [33m 435[2mms[22m[39m
+ [32m✓[39m src/test/friendlyError.test.jsx [2m([22m[2m7 tests[22m[2m)[22m[32m 30[2mms[22m[39m
+ [32m✓[39m src/test/forced-change-flow.test.jsx [2m([22m[2m11 tests[22m[2m)[22m[33m 1529[2mms[22m[39m
+     [33m[2m✓[22m[39m redirects from / to /change-password [33m 557[2mms[22m[39m
+ [32m✓[39m src/test/picking-multi-orders.test.js [2m([22m[2m15 tests[22m[2m)[22m[32m 19[2mms[22m[39m
+ [32m✓[39m src/test/safeLogging.test.jsx [2m([22m[2m8 tests[22m[2m)[22m[32m 12[2mms[22m[39m
+ [32m✓[39m src/test/formatDateOnly.test.js [2m([22m[2m4 tests[22m[2m)[22m[32m 8[2mms[22m[39m
+ [32m✓[39m src/test/imports.test.jsx [2m([22m[2m6 tests[22m[2m)[22m[32m 15[2mms[22m[39m
+ [32m✓[39m src/test/viteConfig.test.jsx [2m([22m[2m3 tests[22m[2m)[22m[32m 11[2mms[22m[39m
+ [32m✓[39m src/test/shipMethod.test.js [2m([22m[2m10 tests[22m[2m)[22m[32m 12[2mms[22m[39m
+ [32m✓[39m src/test/shipyard-settings.test.jsx [2m([22m[2m1 test[22m[2m)[22m[32m 6[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m36 passed[39m[22m[90m (36)[39m
+[2m      Tests [22m [1m[32m217 passed[39m[22m[90m (217)[39m
+[2m   Start at [22m 05:09:11
+[2m   Duration [22m 12.51s[2m (transform 26.18s, setup 11.29s, import 36.50s, tests 35.57s, environment 75.97s)[22m
+

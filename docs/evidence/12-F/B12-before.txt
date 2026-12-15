@@ -1,0 +1,49 @@
+# B12 交付前基线（批次 12-F / 少件报送界面 + DataTable 导出开关）
+
+采集时间：2026-12-09 16:00（Asia/Shanghai）｜分支 `wang`｜基线 `747771c`（B11 已验收，本地未推送）
+
+## 1. 基线数字（B11 交付值，用于本批对比）
+
+```
+管理端测试   38 文件 / 240 项
+语言包       en 2003 leaf / zh-CN 2003 leaf
+构建产物     JS 951,491 B（gzip 245.74 kB） / CSS 28,755 B
+```
+
+## 2. 相关代码现状（带 文件:行号）
+
+```
+DataTable 导出按钮在分页块内无条件渲染
+  admin/src/components/DataTable.jsx:190        {pagination && (
+  admin/src/components/DataTable.jsx:200-202    <button onClick={exportCSV}>…导出 CSV…
+  admin/src/components/DataTable.jsx:104-118    exportCSV()，文件名硬编码 InvExport.csv
+
+ShipyardInventory 列表只传 pagination，没有导出开关
+  admin/src/pages/ShipyardInventory.jsx:539-545
+
+ShipyardInbound 详情只渲染明细行（lines），未渲染 tickets
+  admin/src/pages/ShipyardInbound.jsx:623-628
+
+缺件报送接口与错误码（后端契约，本批只消费不改）
+  api/routes/shipyard/receipts.py:102                     PUT /inbound/tickets/<uuid>/shortage
+  api/services/shipyard/receipt_service.py:1407-1430      received >= declared 时拒绝
+  api/services/shipyard/errors.py:94-96                   shortage_state_conflict（409）
+
+清单详情的 tickets[] 字段
+  api/services/shipyard/manifest_service.py:318-337
+  api/services/shipyard/manifest_service.py:391           "tickets": ticket_payloads
+```
+
+## 3. 复现方式
+
+```powershell
+git log --oneline -1          # 747771c
+git status --porcelain        # 仅另一会话的 M docs/shipyard/backlog.md
+
+# 基线测试（此命令在基线提交上执行即得 38 文件 / 240 项）
+docker run --rm -v "${PWD}\admin:/app" -v "sentry-admin-node-modules:/app/node_modules" `
+  -w /app -e CI=1 node:20-alpine sh -c "npm test"
+
+# 基线 key 数
+node -e "const fs=require('fs');const leaf=(o)=>Object.values(o).reduce((n,v)=>n+(v&&typeof v==='object'?leaf(v):1),0);console.log(leaf(JSON.parse(fs.readFileSync('admin/src/i18n/en.json','utf8'))))"
+```

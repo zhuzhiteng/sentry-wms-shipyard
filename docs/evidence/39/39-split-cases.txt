@@ -1,0 +1,143 @@
+B39 拆票 —— 拆 2 组 / 拆空 422 / 幂等重放（重启后的进程）
+
+命令：
+  $ docker exec sentry-api sh -c 'cd /app && python /tmp/b39_live_cases.py two'
+  $ docker exec sentry-api sh -c 'cd /app && python /tmp/b39_live_cases.py empty'
+  $ docker exec sentry-api sh -c 'cd /app && python /tmp/b39_live_cases.py replay'
+
+=== 拆 2 组（6 件 / 3 托，1-2 到 BULK-02，1-3 到 A-01-01）===
+
+{
+  "mode": "two",
+  "http_status": 200,
+  "error": null,
+  "reason": null,
+  "message": null,
+  "receipt_received_quantity": "2.000",
+  "splits": [
+    {
+      "part_index": 2,
+      "quantity": "2.000",
+      "bin": "BULK-02",
+      "pallet_count": 1,
+      "source_balance_after": "4.000"
+    },
+    {
+      "part_index": 3,
+      "quantity": "2.000",
+      "bin": "A-01-01",
+      "pallet_count": 1,
+      "source_balance_after": "2.000"
+    }
+  ],
+  "tickets_of_line": [
+    {
+      "ticket_no": "SY-20261211-A81C36CCB26A",
+      "part_index": 1,
+      "declared": "2.000",
+      "received": "2.000",
+      "bin": "BULK-01"
+    },
+    {
+      "ticket_no": "SY-20261211-0AA11274FF8C",
+      "part_index": 2,
+      "declared": "2.000",
+      "received": "2.000",
+      "bin": "BULK-02"
+    },
+    {
+      "ticket_no": "SY-20261211-DE7E84CE8BF4",
+      "part_index": 3,
+      "declared": "2.000",
+      "received": "2.000",
+      "bin": "A-01-01"
+    }
+  ],
+  "manifest_no": "IN-B39-EVID-74B9E208"
+}
+
+三张票 2+2+2 = 6 = 清单行计划量；part_index 1/2/3；source_balance_after 依次 4、2。
+
+=== 拆空（4 件 / 2 托，两个托盘都拆走）===
+
+{
+  "mode": "empty",
+  "http_status": 422,
+  "error": "ticket_split_would_empty_source",
+  "reason": "DECLARED",
+  "message": "拆票后原票计划量必须大于 0，不允许把原票拆空",
+  "receipt_received_quantity": null,
+  "splits": [],
+  "tickets_of_line": [
+    {
+      "ticket_no": "SY-20261211-EA9D2D30B722",
+      "part_index": 1,
+      "declared": "4.000",
+      "received": "0.000",
+      "bin": "BULK-01"
+    }
+  ],
+  "manifest_no": "IN-B39-EVID-844B624E"
+}
+
+拒绝后无残留：仍是一张票、实收 0、无拆分记录。
+
+=== 幂等重放（同一 idempotency_key 连发两次）===
+
+{
+  "mode": "replay",
+  "http_status": 200,
+  "error": null,
+  "reason": null,
+  "message": null,
+  "receipt_received_quantity": "2.000",
+  "splits": [
+    {
+      "part_index": 2,
+      "quantity": "2.000",
+      "bin": "BULK-02",
+      "pallet_count": 1,
+      "source_balance_after": "2.000"
+    }
+  ],
+  "tickets_of_line": [
+    {
+      "ticket_no": "SY-20261211-11935689992F",
+      "part_index": 1,
+      "declared": "2.000",
+      "received": "2.000",
+      "bin": "BULK-01"
+    },
+    {
+      "ticket_no": "SY-20261211-DC036E94A4AE",
+      "part_index": 2,
+      "declared": "2.000",
+      "received": "2.000",
+      "bin": "BULK-02"
+    }
+  ],
+  "replay": {
+    "http_status": 200,
+    "same_receipt_id": true,
+    "split_count": 1,
+    "tickets_of_line": [
+      {
+        "ticket_no": "SY-20261211-11935689992F",
+        "part_index": 1,
+        "declared": "2.000",
+        "received": "2.000",
+        "bin": "BULK-01"
+      },
+      {
+        "ticket_no": "SY-20261211-DC036E94A4AE",
+        "part_index": 2,
+        "declared": "2.000",
+        "received": "2.000",
+        "bin": "BULK-02"
+      }
+    ]
+  },
+  "manifest_no": "IN-B39-EVID-21F8FD54"
+}
+
+重放返回同一 receipt_id，票数仍是 2，未重复建票。

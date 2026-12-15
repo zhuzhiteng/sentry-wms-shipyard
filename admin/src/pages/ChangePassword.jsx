@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { api } from '../api.js';
 import { useAuth } from '../auth.jsx';
 import { friendlyError } from '../utils/friendlyError.js';
 
 export default function ChangePassword() {
+  const { t } = useTranslation();
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const [currentPassword, setCurrentPassword] = useState('');
@@ -20,7 +22,7 @@ export default function ChangePassword() {
     setError('');
 
     if (newPassword !== confirmPassword) {
-      setError('New passwords do not match.');
+      setError(t('changePassword.mismatch'));
       return;
     }
 
@@ -32,7 +34,7 @@ export default function ChangePassword() {
 
     if (!res || !res.ok) {
       const data = res ? await res.json().catch(() => ({})) : {};
-      setError(friendlyError(data, 'Could not change password. Please try again.'));
+      setError(friendlyError(data));
       setSubmitting(false);
       return;
     }
@@ -49,7 +51,7 @@ export default function ChangePassword() {
     try {
       sessionStorage.setItem(
         'login_flash_message',
-        'Password changed. Please sign in with your new password.',
+        t('changePassword.flashPasswordChanged'),
       );
     } catch {
       // Private mode or disabled storage: operator still gets a
@@ -75,17 +77,17 @@ export default function ChangePassword() {
             lineHeight: 1.4,
           }}
         >
-          <strong>First-time setup:</strong> please choose a new admin password before continuing.
+          <strong>{t('changePassword.firstTimeSetup')}</strong>{t('changePassword.firstTimeSetupBody')}
         </div>
       )}
 
-      <h2 style={{ marginTop: 0, marginBottom: 20 }}>Change Password</h2>
+      <h2 style={{ marginTop: 0, marginBottom: 20 }}>{t('changePassword.title')}</h2>
 
       {error && <div className="login-error" style={{ marginBottom: 16 }}>{error}</div>}
 
       <form onSubmit={handleSubmit}>
         <div className="form-group">
-          <label>Current password</label>
+          <label>{t('changePassword.currentPassword')}</label>
           <input
             className="form-input"
             type="password"
@@ -98,7 +100,7 @@ export default function ChangePassword() {
         </div>
 
         <div className="form-group">
-          <label>New password</label>
+          <label>{t('changePassword.newPassword')}</label>
           <input
             className="form-input"
             type="password"
@@ -108,12 +110,12 @@ export default function ChangePassword() {
             required
           />
           <div style={{ fontSize: 12, color: 'rgba(0,0,0,0.55)', marginTop: 6 }}>
-            At least 8 characters, one letter and one digit. Cannot be "admin".
+            {t('changePassword.passwordHint')}
           </div>
         </div>
 
         <div className="form-group">
-          <label>Confirm new password</label>
+          <label>{t('changePassword.confirmPassword')}</label>
           <input
             className="form-input"
             type="password"
@@ -126,7 +128,7 @@ export default function ChangePassword() {
 
         <div style={{ display: 'flex', gap: 10, marginTop: 20 }}>
           <button type="submit" className="btn btn-primary" disabled={submitting}>
-            {submitting ? 'Saving...' : 'Change password'}
+            {submitting ? t('changePassword.saving') : t('changePassword.submit')}
           </button>
           {!forced && (
             <button
@@ -135,7 +137,7 @@ export default function ChangePassword() {
               onClick={() => navigate(-1)}
               disabled={submitting}
             >
-              Cancel
+              {t('common.cancel')}
             </button>
           )}
         </div>

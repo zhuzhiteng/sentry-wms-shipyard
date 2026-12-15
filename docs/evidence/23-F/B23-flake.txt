@@ -1,0 +1,35 @@
+# B23 期间观察到的既有用例抖动（非本批引入）
+
+时间：2026-12-09。本批只改 `admin/`，未触碰下列两个测试文件，也未见本批新增用例失败。
+
+## 第 1 次全量（docs/evidence/23-F/B23-test-raw.log）
+
+```
+FAIL  src/test/shipyard-acceptance.test.jsx > ShipyardAcceptance > 未匹配清单时展示空态与 warnings 原文，不渲染清单号
+TestingLibraryElementError: Unable to find an element by: [data-testid="acceptance-diff-totals"]
+  at src/test/shipyard-acceptance.test.jsx:701:33
+ Test Files  1 failed | 38 passed (39)
+      Tests  1 failed | 304 passed (305)
+```
+
+原因：该用例先 `findByRole('region', { name: '与清单差异' })`（区域在「加载中…」阶段就已存在），
+紧接着同步 `getByTestId('acceptance-diff-totals')`，差异响应尚未到达时即断言。
+属 B21 用例自身的时序脆弱（同一用例在 B21 的全量里通过），不是 B23 改动导致。
+
+## 第 2 次全量（docs/evidence/23-F/B23-test-rerun.log）
+
+```
+FAIL  src/test/tokens-scope-checkboxes.test.jsx > Tokens create-modal checkbox scope pickers (#159) > renders inbound_resources checkboxes for each resource key
+TestingLibraryElementError: Unable to find an accessible element with the role "checkbox" and name `/sales_orders/`
+ Test Files  1 failed | 38 passed (39)
+      Tests  1 failed | 304 passed (305)
+```
+
+同一文件的另一个用例失败；`tokens-scope-checkboxes` 在 B21 期间也抖动过一次（另一条用例），
+属已知抖动套件。
+
+## 结论
+
+两次失败都落在既有文件、既有用例，且互不相同；未改任何代码的前提下第 3 次全量 39 文件 / 311 项全绿
+（`B23-test.log`）。按既有做法记录为抖动、不改用例（改 `shipyard-acceptance.test.jsx:701` 属改既有断言，
+会触发升 L2，建议单开一批专门修时序）。

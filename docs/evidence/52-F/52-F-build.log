@@ -1,0 +1,24 @@
+# B52 构建产物（Node 20.19.0 + vite 8.3.5）
+# 命令：cd admin; & <node20.19.0> node_modules/vite/bin/vite.js build
+
+
+dist/index.html                     0.77 kB │ gzip:   0.52 kB
+dist/assets/index-C-_3DjPE.css     29.65 kB │ gzip:   6.18 kB
+dist/assets/index-BiU0-LSv.js   1,137.53 kB │ gzip: 283.77 kB
+
+=== 与任务书基线逐轴对比 ===
+轴            基线            本批              变化
+JS 字节      1,137,309 B     1,137,532 B       +223 B（+0.02%）
+CSS 字节     29,654 B        29,654 B          0 B
+CSS 文件名   index-C-_3DjPE.css  index-C-_3DjPE.css  同 hash（未动样式）
+index.html   0.77 kB         0.77 kB（774 B）   0
+
+=== dist/assets 精确字节 ===
+
+Name                Length
+----                ------
+index-BiU0-LSv.js  1137532
+index-C-_3DjPE.css   29654
+
+
+

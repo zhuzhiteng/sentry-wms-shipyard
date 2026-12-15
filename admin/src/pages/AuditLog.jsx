@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 import { api } from '../api.js';
 import DataTable from '../components/DataTable.jsx';
 import PageHeader from '../components/PageHeader.jsx';
@@ -47,10 +48,7 @@ const CATEGORY_TAG_CLASS = {
   success: 'tag-success',
 };
 
-const ACTION_OPTIONS = [
-  { value: '', label: 'All actions' },
-  ...Object.keys(ACTION_CATEGORY).sort().map((a) => ({ value: a, label: a })),
-];
+const ACTION_VALUES = Object.keys(ACTION_CATEGORY).sort();
 
 const FILTER_LABEL_STYLE = {
   display: 'block', fontSize: 10, fontWeight: 600,
@@ -114,6 +112,7 @@ function EntityCell({ row }) {
 }
 
 function DetailsChips({ row }) {
+  const { t } = useTranslation();
   const parsed = useMemo(() => parseDetails(row.details), [row.details]);
   if (!parsed || Object.keys(parsed).length === 0) {
     return <span style={{ color: 'var(--text-tertiary)' }}>-</span>;
@@ -144,7 +143,7 @@ function DetailsChips({ row }) {
           fontSize: 11, color: 'var(--text-tertiary)',
           alignSelf: 'center', fontStyle: 'italic',
         }}>
-          +{overflow} more
+          {t('common.more', { count: overflow })}
         </span>
       )}
     </div>
@@ -156,24 +155,25 @@ function DetailsChips({ row }) {
 // chasing a SKU lands directly on the per-item lifecycle view.
 // Switching to the 'audit' tab restores the original full feed.
 export default function AuditLog() {
+  const { t } = useTranslation();
   const [tab, setTab] = useState('item-history');
   return (
     <div>
-      <PageHeader title="Audit log" />
+      <PageHeader title={t('audit.title')} />
       <div className="data-tabs" style={{ marginBottom: 16 }}>
         <button
           type="button"
           className={`data-tab${tab === 'item-history' ? ' active' : ''}`}
           onClick={() => setTab('item-history')}
         >
-          Item History
+          {t('audit.tabItemHistory')}
         </button>
         <button
           type="button"
           className={`data-tab${tab === 'audit' ? ' active' : ''}`}
           onClick={() => setTab('audit')}
         >
-          Audit Log
+          {t('audit.tabAuditLog')}
         </button>
       </div>
       {tab === 'item-history' ? <ItemHistoryView /> : <FullAuditLogView />}
@@ -182,6 +182,7 @@ export default function AuditLog() {
 }
 
 function ItemHistoryView() {
+  const { t } = useTranslation();
   // SKU typeahead -> resolve to item_id -> /admin/audit-log?item_id=<id>.
   // Two-character minimum keeps the catalog from returning a huge result
   // set on a single-letter prefix; the dropdown caps at 25.
@@ -276,18 +277,18 @@ function ItemHistoryView() {
         position: 'relative', marginBottom: 16, maxWidth: 480,
       }}>
         <label style={FILTER_LABEL_STYLE}>
-          SKU {itemSearching && <span style={{ textTransform: 'none', fontWeight: 400 }}>(searching...)</span>}
+          {t('audit.skuLabel')} {itemSearching && <span style={{ textTransform: 'none', fontWeight: 400 }}>{t('common.searching')}</span>}
         </label>
         <div style={{ display: 'flex', gap: 8 }}>
           <input
             className="form-input"
-            placeholder="Type SKU or item name (min 2 chars)"
+            placeholder={t('audit.searchPlaceholder')}
             value={itemSearch}
             onChange={(e) => { setItemSearch(e.target.value); if (item) setItem(null); }}
             autoComplete="off"
           />
           {item && (
-            <button className="btn btn-sm" onClick={clearItem}>Clear</button>
+            <button className="btn btn-sm" onClick={clearItem}>{t('common.clear')}</button>
           )}
         </div>
         {!item && itemResults.length > 0 && (
@@ -316,9 +317,7 @@ function ItemHistoryView() {
 
       {!item && (
         <p style={{ fontSize: 13, color: 'var(--text-secondary)' }}>
-          Type a SKU or item name above to see every audit-log event
-          that touched it (receives, picks, packs, ships, adjustments,
-          transfers).
+          {t('audit.hint')}
         </p>
       )}
 
@@ -333,8 +332,8 @@ function ItemHistoryView() {
           onSort={handleSort}
           emptyMessage={
             loading
-              ? 'Loading…'
-              : `No audit events for ${item.sku}.`
+              ? t('common.loading')
+              : t('audit.noEvents', { sku: item.sku })
           }
         />
       )}
@@ -347,6 +346,7 @@ function ItemHistoryView() {
 }
 
 function FullAuditLogView() {
+  const { t } = useTranslation();
   const [logs, setLogs] = useState([]);
   const [pagination, setPagination] = useState(null);
   const [page, setPage] = useState(1);
@@ -406,6 +406,11 @@ function FullAuditLogView() {
     filters.start_date || filters.end_date
   );
 
+  const actionOptions = [
+    { value: '', label: t('audit.allActions') },
+    ...ACTION_VALUES.map((a) => ({ value: a, label: a })),
+  ];
+
   return (
     <div>
       <div style={{
@@ -415,28 +420,28 @@ function FullAuditLogView() {
         marginBottom: 16,
       }}>
         <div style={{ minWidth: 200 }}>
-          <label style={FILTER_LABEL_STYLE}>Action</label>
+          <label style={FILTER_LABEL_STYLE}>{t('audit.action')}</label>
           <select
             className="form-select"
             value={filters.action_type}
             onChange={(e) => updateFilter('action_type', e.target.value)}
           >
-            {ACTION_OPTIONS.map((o) => (
+            {actionOptions.map((o) => (
               <option key={o.value} value={o.value}>{o.label}</option>
             ))}
           </select>
         </div>
         <div style={{ minWidth: 140 }}>
-          <label style={FILTER_LABEL_STYLE}>User</label>
+          <label style={FILTER_LABEL_STYLE}>{t('audit.user')}</label>
           <input
             className="form-input"
-            placeholder="username"
+            placeholder={t('audit.usernamePlaceholder')}
             value={filters.user_id}
             onChange={(e) => updateFilter('user_id', e.target.value)}
           />
         </div>
         <div>
-          <label style={FILTER_LABEL_STYLE}>From</label>
+          <label style={FILTER_LABEL_STYLE}>{t('audit.from')}</label>
           <input
             className="form-input"
             type="date"
@@ -445,7 +450,7 @@ function FullAuditLogView() {
           />
         </div>
         <div>
-          <label style={FILTER_LABEL_STYLE}>To</label>
+          <label style={FILTER_LABEL_STYLE}>{t('audit.to')}</label>
           <input
             className="form-input"
             type="date"
@@ -454,7 +459,7 @@ function FullAuditLogView() {
           />
         </div>
         {hasFilters && (
-          <button className="btn btn-sm" onClick={clearFilters}>Clear</button>
+          <button className="btn btn-sm" onClick={clearFilters}>{t('common.clear')}</button>
         )}
       </div>
 
@@ -468,10 +473,10 @@ function FullAuditLogView() {
         onSort={handleSort}
         emptyMessage={
           loading
-            ? 'Loading…'
+            ? t('common.loading')
             : (hasFilters
-                ? 'No entries match the current filters.'
-                : 'No audit log entries yet.')
+                ? t('audit.noMatch')
+                : t('audit.empty'))
         }
       />
 
@@ -482,10 +487,11 @@ function FullAuditLogView() {
   );
 }
 
-const AUDIT_COLUMNS = [
+function auditColumns(t) {
+  return [
   {
     key: 'created_at',
-    label: 'When',
+    label: t('audit.when'),
     sortable: true,
     render: (r) => (
       <span className="mono" style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
@@ -495,19 +501,19 @@ const AUDIT_COLUMNS = [
   },
   {
     key: 'action_type',
-    label: 'Action',
+    label: t('audit.action'),
     sortable: true,
     render: (r) => <ActionBadge action={r.action_type} />,
   },
   {
     key: 'entity_type',
-    label: 'Entity',
+    label: t('audit.entity'),
     sortable: true,
     render: (r) => <EntityCell row={r} />,
   },
   {
     key: 'user_id',
-    label: 'User',
+    label: t('audit.user'),
     sortable: true,
     render: (r) => (
       <span style={{ display: 'inline-flex', alignItems: 'baseline', gap: 6 }}>
@@ -527,19 +533,21 @@ const AUDIT_COLUMNS = [
   },
   {
     key: 'details',
-    label: 'Details',
+    label: t('audit.details'),
     render: (r) => <DetailsChips row={r} />,
   },
-];
+  ];
+}
 
 function AuditTable({
   logs, pagination, onPageChange, onRowClick,
   sortKey, sortDir, onSort, emptyMessage,
 }) {
+  const { t } = useTranslation();
   return (
     <DataTable
       rowKey="log_id"
-      columns={AUDIT_COLUMNS}
+      columns={auditColumns(t)}
       data={logs}
       pagination={pagination}
       onPageChange={onPageChange}
@@ -553,6 +561,7 @@ function AuditTable({
 }
 
 function AuditDetailModal({ entry, onClose }) {
+  const { t } = useTranslation();
   const details = parseDetails(entry.details);
   const hasDetails = details && Object.keys(details).length > 0;
 
@@ -563,9 +572,9 @@ function AuditDetailModal({ entry, onClose }) {
 
   return (
     <Modal
-      title="Audit log entry"
+      title={t('audit.modalTitle')}
       onClose={onClose}
-      footer={<button className="btn" onClick={onClose}>Close</button>}
+      footer={<button className="btn" onClick={onClose}>{t('common.close')}</button>}
     >
       <div style={{
         display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap',
@@ -582,7 +591,7 @@ function AuditDetailModal({ entry, onClose }) {
         display: 'grid', gridTemplateColumns: '110px 1fr',
         gap: '8px 14px', fontSize: 13, marginBottom: 16,
       }}>
-        <KV label="Entity">
+        <KV label={t('audit.entity')}>
           <EntityCell row={entry} />
           {entry.entity_id ? (
             <span className="mono" style={{
@@ -592,20 +601,20 @@ function AuditDetailModal({ entry, onClose }) {
             </span>
           ) : null}
         </KV>
-        <KV label="User">
+        <KV label={t('audit.user')}>
           <span className="mono">{entry.username || entry.user_id || '-'}</span>
         </KV>
         {entry.device_id && (
-          <KV label="Device">
+          <KV label={t('audit.device')}>
             <span className="mono" style={{ fontSize: 12 }}>{entry.device_id}</span>
           </KV>
         )}
         {entry.warehouse_code && (
-          <KV label="Warehouse">
+          <KV label={t('audit.warehouse')}>
             <span className="mono" style={{ fontSize: 12 }}>{entry.warehouse_code}</span>
           </KV>
         )}
-        <KV label="Log ID">
+        <KV label={t('audit.logId')}>
           <span className="mono" style={{ fontSize: 11, color: 'var(--text-tertiary)' }}>
             #{entry.log_id}
           </span>
@@ -622,10 +631,10 @@ function AuditDetailModal({ entry, onClose }) {
               fontSize: 11, color: 'var(--text-secondary)',
               textTransform: 'uppercase', letterSpacing: 0.5, fontWeight: 600,
             }}>
-              Event details
+              {t('common.eventDetails')}
             </h4>
-            <button className="btn btn-sm" onClick={copyJson} title="Copy JSON to clipboard">
-              Copy JSON
+            <button className="btn btn-sm" onClick={copyJson} title={t('common.copyJsonTitle')}>
+              {t('common.copyJson')}
             </button>
           </div>
           <div style={{

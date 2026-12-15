@@ -3,16 +3,19 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import secrets
 from datetime import UTC, datetime
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 from typing import Any
 
 from psycopg2.extras import Json
 from sqlalchemy import text
 
 from constants import (
+    ACTION_SHIPYARD_OUTBOUND_MANIFEST_CHANGED,
     ACTION_SHIPYARD_OUTBOUND_MANIFEST_CONFIRMED,
+    ACTION_SHIPYARD_OUTBOUND_MANIFEST_MANUAL,
     ACTION_SHIPYARD_OUTBOUND_MANIFEST_PARSED,
     ACTION_SHIPYARD_OUTBOUND_MANIFEST_VOIDED,
     SHIPYARD_BINDING_AMBIGUOUS,
@@ -26,6 +29,7 @@ from constants import (
     SHIPYARD_OUTBOUND_MANIFEST_PARSED,
     SHIPYARD_OUTBOUND_MANIFEST_VOID,
     SHIPYARD_OUTBOUND_ORDER_PENDING,
+    SHIPYARD_OUTBOUND_TASK_EXCEPTION,
     SHIPYARD_OUTBOUND_TASK_OUTBOUND,
     SHIPYARD_OUTBOUND_TASK_PENDING,
     SHIPYARD_STATUS_ACTIVE,
@@ -37,10 +41,19 @@ from services.audit_service import write_audit_log
 from services.shipyard.errors import (
     BindingConfigurationError,
     DuplicateOutboundManifestFileError,
+    OutboundManifestNoConflictError,
     OutboundManifestNotFoundError,
     OutboundManifestStateError,
     OutboundOrderNotFoundError,
+    OutboundTaskConflictError,
+    ShipyardValidationError,
     WarehouseNotFoundError,
+)
+# D-36: the order detail lists its handovers; the payload shape is shared with
+# the upload endpoint so the UI renders both paths identically.
+from services.shipyard.outbound_handover_service import (
+    handover_payload,
+    photo_summary,
 )
 from services.shipyard.outbound_manifest_parser import parse_outbound_workbook
 
@@ -49,6 +62,14 @@ _BINDING_FIELD_LABELS = {
     "production_drawing_no": "制作图号",
     "manufacturer_name": "厂家",
 }
+
+# D-33: a ticket may hold at most one task in these states. RETURNED / REVERSED
+# tasks are history and never block a new allocation.
+_ACTIVE_TASK_STATUSES = [
+    SHIPYARD_OUTBOUND_TASK_PENDING,
+    SHIPYARD_OUTBOUND_TASK_OUTBOUND,
+    SHIPYARD_OUTBOUND_TASK_EXCEPTION,
+]
 
 
 def _iso(value: Any) -> str | None:
@@ -299,6 +320,7 @@ def _inventory_rows(
                    SELECT 1
                      FROM shipyard_outbound_tasks ot
                     WHERE ot.ticket_id = t.ticket_id
+                      AND ot.status = ANY(:active_task_statuses)
                )
              ORDER BY t.created_at, t.ticket_no
              {lock}
@@ -315,6 +337,7 @@ def _inventory_rows(
             "engineering_no": _normalized(line.engineering_no),
             "production_drawing_no": _normalized(line.production_drawing_no),
             "manufacturer_name": _normalized(manufacturer_name),
+            "active_task_statuses": _ACTIVE_TASK_STATUSES,
         },
     ).fetchall()
 
@@ -533,6 +556,35 @@ def get_outbound_manifest_payload(db, *, manifest_id: str) -> dict[str, Any]:
             .all()
         )
 
+    # D-29: parent/child links live in their own table, so an unchanged
+    # manifest answers with an empty relation instead of new manifest columns.
+    change_parent = db.execute(
+        text(
+            """
+            SELECT p.manifest_id, p.manifest_no
+              FROM shipyard_outbound_manifest_changes c
+              JOIN shipyard_outbound_manifests p
+                ON p.manifest_id = c.parent_manifest_id
+             WHERE c.child_manifest_id = :manifest_id
+            """
+        ),
+        {"manifest_id": manifest_id},
+    ).fetchone()
+    change_children = db.execute(
+        text(
+            """
+            SELECT c.child_manifest_id, m.manifest_no,
+                   c.created_at, c.change_reason
+              FROM shipyard_outbound_manifest_changes c
+              JOIN shipyard_outbound_manifests m
+                ON m.manifest_id = c.child_manifest_id
+             WHERE c.parent_manifest_id = :manifest_id
+             ORDER BY c.created_at, c.change_id
+            """
+        ),
+        {"manifest_id": manifest_id},
+    ).fetchall()
+
     line_payloads: list[dict[str, Any]] = []
     binding_errors: list[dict[str, Any]] = []
     for line in lines:
@@ -686,6 +738,25 @@ def get_outbound_manifest_payload(db, *, manifest_id: str) -> dict[str, Any]:
             if order is not None
             else None
         ),
+        "change": {
+            "parent": (
+                {
+                    "manifest_id": str(change_parent.manifest_id),
+                    "manifest_no": change_parent.manifest_no,
+                }
+                if change_parent is not None
+                else None
+            ),
+            "children": [
+                {
+                    "manifest_id": str(row.child_manifest_id),
+                    "manifest_no": row.manifest_no,
+                    "created_at": _iso(row.created_at),
+                    "change_reason": row.change_reason,
+                }
+                for row in change_children
+            ],
+        },
         "validation": {
             "can_confirm": (
                 manifest.status == SHIPYARD_OUTBOUND_MANIFEST_PARSED
@@ -725,7 +796,19 @@ def list_outbound_manifests(
                    COUNT(l.line_id) AS line_count,
                    COALESCE(SUM(l.demand_quantity), 0) AS total_quantity,
                    o.outbound_order_id, o.outbound_order_no, o.status
-                       AS outbound_order_status
+                       AS outbound_order_status,
+                   (
+                       SELECT p.manifest_no
+                         FROM shipyard_outbound_manifest_changes c
+                         JOIN shipyard_outbound_manifests p
+                           ON p.manifest_id = c.parent_manifest_id
+                        WHERE c.child_manifest_id = m.manifest_id
+                   ) AS parent_manifest_no,
+                   (
+                       SELECT COUNT(*)
+                         FROM shipyard_outbound_manifest_changes c2
+                        WHERE c2.parent_manifest_id = m.manifest_id
+                   ) AS child_count
               FROM shipyard_outbound_manifests m
               LEFT JOIN shipyard_outbound_manifest_lines l
                 ON l.manifest_id = m.manifest_id
@@ -754,6 +837,8 @@ def list_outbound_manifests(
                 ),
                 "outbound_order_no": row.outbound_order_no,
                 "outbound_order_status": row.outbound_order_status,
+                "parent_manifest_no": row.parent_manifest_no,
+                "child_count": row.child_count,
                 "created_by": row.created_by,
                 "created_at": _iso(row.created_at),
             }
@@ -941,6 +1026,251 @@ def create_outbound_manifest_preview(
     return get_outbound_manifest_payload(db, manifest_id=str(manifest_id))
 
 
+_MANUAL_MANIFEST_TEMPLATE_VERSION = "manual-v1"
+_MANUAL_MANIFEST_SOURCE = "MANUAL"
+_MANUAL_DEFAULT_UNIT = "件"
+_MANUAL_QUANTITY_STEP = Decimal("0.001")
+
+
+def _manual_line_quantity(line) -> Decimal:
+    return Decimal(line.demand_quantity).quantize(
+        _MANUAL_QUANTITY_STEP,
+        rounding=ROUND_HALF_UP,
+    )
+
+
+def _manual_manifest_canonical_sha(
+    *,
+    factory_shipment_no: str,
+    manifest_no: str,
+    lines: list[Any],
+) -> str:
+    """Hash the hand-typed payload so identical submissions share one digest.
+
+    Values are the ones that end up in the table (blank optionals normalized),
+    so the digest can be recomputed from the stored rows.
+    """
+    canonical = {
+        "factory_shipment_no": factory_shipment_no,
+        "manifest_no": manifest_no,
+        "lines": [
+            {
+                "ship_no": line.ship_no,
+                "engineering_no": line.engineering_no or "",
+                "production_drawing_no": line.production_drawing_no,
+                "manufacturer_name": line.manufacturer_name or "",
+                "material_code": line.material_code,
+                "item_name": line.item_name,
+                "item_spec": line.item_spec,
+                "demand_quantity": format(_manual_line_quantity(line), "f"),
+                "unit": line.unit or _MANUAL_DEFAULT_UNIT,
+                "demand_date": (
+                    line.demand_date.isoformat() if line.demand_date else None
+                ),
+                "expected_pallet_count": line.expected_pallet_count,
+            }
+            for line in lines
+        ],
+    }
+    return _sha256(
+        json.dumps(
+            canonical,
+            ensure_ascii=False,
+            sort_keys=True,
+            separators=(",", ":"),
+        ).encode("utf-8")
+    )
+
+
+def create_manual_outbound_manifest(
+    db,
+    *,
+    warehouse_id: int,
+    factory_shipment_no: str,
+    manifest_no: str | None,
+    lines: list[Any],
+    created_by: str,
+    parent_manifest_id: str | None = None,
+    change_reason: str | None = None,
+) -> dict[str, Any]:
+    """Create a PARSED outbound manifest from hand-typed lines.
+
+    This only reproduces the state the xlsx preview produces: confirmation (and
+    therefore order creation and stock matching) stays in
+    confirm_outbound_manifest().
+
+    With ``parent_manifest_id`` the new manifest is a change order (D-29): the
+    parent is locked and checked here, and one row in
+    shipyard_outbound_manifest_changes links the two. The parent row itself is
+    read-only for this call - no status, metadata, digest or line is touched.
+    """
+    _check_warehouse(db, warehouse_id)
+    parent = None
+    reason: str | None = None
+    if parent_manifest_id is not None:
+        parent = _manifest_header(db, parent_manifest_id, for_update=True)
+        # A parent in another warehouse is reported as missing, not as a
+        # cross-warehouse conflict: the caller has no access to it either way.
+        if parent is None or parent.warehouse_id != warehouse_id:
+            raise OutboundManifestNotFoundError("父单不存在或不属于当前仓库")
+        if parent.status == SHIPYARD_OUTBOUND_MANIFEST_VOID:
+            raise OutboundManifestStateError(
+                "父单已作废，不能派生变更单",
+                {"status": parent.status},
+            )
+        reason = (change_reason or "").strip()
+        if not reason:
+            raise ShipyardValidationError("从既有清单派生变更单必须填写变更原因")
+    resolved_factory_no = (factory_shipment_no or "").strip()
+    resolved_manifest_no = (manifest_no or "").strip() or (
+        f"MO-{datetime.now(UTC):%Y%m%d}-{secrets.token_hex(4)}"
+    )
+    duplicate_no = db.execute(
+        text(
+            """
+            SELECT manifest_id
+              FROM shipyard_outbound_manifests
+             WHERE warehouse_id = :warehouse_id
+               AND manifest_no = :manifest_no
+               AND status <> :void
+             LIMIT 1
+            """
+        ),
+        {
+            "warehouse_id": warehouse_id,
+            "manifest_no": resolved_manifest_no[:128],
+            "void": SHIPYARD_OUTBOUND_MANIFEST_VOID,
+        },
+    ).fetchone()
+    if duplicate_no is not None:
+        raise OutboundManifestNoConflictError(
+            "该出库清单号已经存在，请换一个或留空自动生成",
+            {
+                "manifest_id": str(duplicate_no.manifest_id),
+                "manifest_no": resolved_manifest_no,
+            },
+        )
+    file_sha = _manual_manifest_canonical_sha(
+        factory_shipment_no=resolved_factory_no,
+        manifest_no=resolved_manifest_no,
+        lines=lines,
+    )
+    manifest = db.execute(
+        text(
+            """
+            INSERT INTO shipyard_outbound_manifests
+                (warehouse_id, manifest_no, factory_shipment_no,
+                 source_file_name, source_file_sha256,
+                 source_template_version, status, metadata, created_by)
+            VALUES
+                (:warehouse_id, :manifest_no, :factory_shipment_no,
+                 :source_file_name, :source_file_sha256,
+                 :template_version, :status, :metadata, :created_by)
+            RETURNING manifest_id
+            """
+        ),
+        {
+            "warehouse_id": warehouse_id,
+            "manifest_no": resolved_manifest_no[:128],
+            "factory_shipment_no": resolved_factory_no[:128],
+            "source_file_name": f"manual-{resolved_manifest_no}.json"[:255],
+            "source_file_sha256": file_sha,
+            "template_version": _MANUAL_MANIFEST_TEMPLATE_VERSION,
+            "status": SHIPYARD_OUTBOUND_MANIFEST_PARSED,
+            "metadata": Json({"source": _MANUAL_MANIFEST_SOURCE}),
+            "created_by": created_by,
+        },
+    ).fetchone()
+    manifest_id = manifest.manifest_id
+    for index, line in enumerate(lines, start=1):
+        db.execute(
+            text(
+                """
+                INSERT INTO shipyard_outbound_manifest_lines
+                    (manifest_id, source_row_no, ship_no, engineering_no,
+                     production_drawing_no, manufacturer_name, material_code,
+                     item_name, item_spec, demand_quantity, unit, demand_date,
+                     expected_pallet_count, status, raw_data)
+                VALUES
+                    (:manifest_id, :source_row_no, :ship_no, :engineering_no,
+                     :production_drawing_no, :manufacturer_name, :material_code,
+                     :item_name, :item_spec, :demand_quantity, :unit,
+                     :demand_date, :expected_pallet_count, :status, :raw_data)
+                """
+            ),
+            {
+                "manifest_id": manifest_id,
+                "source_row_no": str(index),
+                "ship_no": line.ship_no,
+                "engineering_no": line.engineering_no or "",
+                "production_drawing_no": line.production_drawing_no,
+                "manufacturer_name": line.manufacturer_name or "",
+                "material_code": line.material_code,
+                "item_name": line.item_name,
+                "item_spec": line.item_spec,
+                "demand_quantity": _manual_line_quantity(line),
+                "unit": line.unit or _MANUAL_DEFAULT_UNIT,
+                "demand_date": line.demand_date,
+                "expected_pallet_count": line.expected_pallet_count,
+                "status": SHIPYARD_OUTBOUND_LINE_PENDING,
+                "raw_data": Json({"source": _MANUAL_MANIFEST_SOURCE}),
+            },
+        )
+    if parent is not None:
+        db.execute(
+            text(
+                """
+                INSERT INTO shipyard_outbound_manifest_changes
+                    (warehouse_id, parent_manifest_id, child_manifest_id,
+                     change_reason, created_by)
+                VALUES
+                    (:warehouse_id, :parent_manifest_id, :child_manifest_id,
+                     :change_reason, :created_by)
+                """
+            ),
+            {
+                "warehouse_id": warehouse_id,
+                "parent_manifest_id": parent.manifest_id,
+                "child_manifest_id": manifest_id,
+                "change_reason": reason[:500],
+                "created_by": created_by,
+            },
+        )
+    write_audit_log(
+        db,
+        action_type=ACTION_SHIPYARD_OUTBOUND_MANIFEST_MANUAL,
+        entity_type="shipyard_outbound_manifest",
+        entity_id=0,
+        user_id=created_by,
+        warehouse_id=warehouse_id,
+        details={
+            "manifest_id": str(manifest_id),
+            "manifest_no": resolved_manifest_no,
+            "factory_shipment_no": resolved_factory_no,
+            "source_file_sha256": file_sha,
+            "line_count": len(lines),
+        },
+    )
+    if parent is not None:
+        write_audit_log(
+            db,
+            action_type=ACTION_SHIPYARD_OUTBOUND_MANIFEST_CHANGED,
+            entity_type="shipyard_outbound_manifest",
+            entity_id=0,
+            user_id=created_by,
+            warehouse_id=warehouse_id,
+            details={
+                "parent_manifest_id": str(parent.manifest_id),
+                "parent_manifest_no": parent.manifest_no,
+                "child_manifest_id": str(manifest_id),
+                "child_manifest_no": resolved_manifest_no,
+                "change_reason": reason,
+            },
+        )
+    db.commit()
+    return get_outbound_manifest_payload(db, manifest_id=str(manifest_id))
+
+
 def _new_outbound_order_no() -> str:
     return f"OUT-{datetime.now(UTC):%Y%m%d-%H%M%S}-{secrets.token_hex(3).upper()}"
 
@@ -1081,6 +1411,35 @@ def confirm_outbound_manifest(
             },
         ).fetchone()
         for task in allocation["tasks"]:
+            # D-33 defence in depth: allocation already skips tickets with live
+            # work, so only a concurrent writer can get here. Refuse loudly
+            # instead of scrapping the other task, and let the partial unique
+            # index be the final backstop.
+            live_task = db.execute(
+                text(
+                    """
+                    SELECT task_id, status
+                      FROM shipyard_outbound_tasks
+                     WHERE ticket_id = :ticket_id
+                       AND status = ANY(:active_task_statuses)
+                     LIMIT 1
+                    """
+                ),
+                {
+                    "ticket_id": task["ticket_id"],
+                    "active_task_statuses": _ACTIVE_TASK_STATUSES,
+                },
+            ).fetchone()
+            if live_task is not None:
+                raise OutboundTaskConflictError(
+                    "该票货已有进行中的出库任务，不能重复分配",
+                    {
+                        "ticket_id": task["ticket_id"],
+                        "ticket_no": task["ticket_no"],
+                        "task_id": str(live_task.task_id),
+                        "status": live_task.status,
+                    },
+                )
             task_no = (f"{outbound_order_no}-{line.source_row_no}-{task['ticket_no']}")[
                 :160
             ]
@@ -1329,6 +1688,7 @@ def _order_tasks(db, outbound_order_id: str):
                 ON oc.task_id = t.task_id
               LEFT JOIN shipyard_outbound_loading_confirmations lc
                 ON lc.outbound_order_id = l.outbound_order_id
+               AND lc.voided_at IS NULL
              WHERE t.outbound_order_id = :outbound_order_id
              ORDER BY l.source_row_no, t.created_at, t.task_no
             """
@@ -1361,6 +1721,41 @@ def get_outbound_order_payload(
         {"outbound_order_id": outbound_order_id},
     ).fetchall()
     tasks = _order_tasks(db, outbound_order_id)
+    # D-27 returns: one row per ticket that already went back to stock. The
+    # flags below let the detail page mark a ticket without a second request.
+    returns = db.execute(
+        text(
+            """
+            SELECT r.return_id, r.ticket_id, t.ticket_no, r.quantity,
+                   r.reason, r.returned_by, r.created_at
+              FROM shipyard_outbound_returns r
+              JOIN shipyard_cargo_tickets t ON t.ticket_id = r.ticket_id
+             WHERE r.outbound_order_id = :outbound_order_id
+             ORDER BY r.created_at, r.return_id
+            """
+        ),
+        {"outbound_order_id": outbound_order_id},
+    ).fetchall()
+    returned_ticket_ids = {str(row.ticket_id) for row in returns}
+    # Order lines carry the outbound manifest's own ticket_no, not the cargo
+    # ticket number, so the line flag has to go through the task relation.
+    returned_line_ids = {
+        str(task.order_line_id)
+        for task in tasks
+        if str(task.ticket_id) in returned_ticket_ids
+    }
+    return_payloads = [
+        {
+            "return_id": str(row.return_id),
+            "ticket_id": str(row.ticket_id),
+            "ticket_no": row.ticket_no,
+            "quantity": _decimal_text(row.quantity),
+            "reason": row.reason,
+            "returned_by": row.returned_by,
+            "created_at": _iso(row.created_at),
+        }
+        for row in returns
+    ]
     task_payloads = []
     for task in tasks:
         pallets = db.execute(
@@ -1409,6 +1804,7 @@ def get_outbound_order_payload(
                 "expected_tag_suffixes": list(task.expected_tag_suffixes),
                 "location_path_snapshot": task.location_path_snapshot,
                 "status": task.status,
+                "returned": str(task.ticket_id) in returned_ticket_ids,
                 "confirmation": (
                     {
                         "confirmation_id": str(task.confirmation_id),
@@ -1457,6 +1853,7 @@ def get_outbound_order_payload(
                 )
             ),
             "status": line.status,
+            "returned": str(line.order_line_id) in returned_line_ids,
             "demand_date": _iso(line.demand_date),
             "tasks": [
                 task
@@ -1485,10 +1882,52 @@ def get_outbound_order_payload(
                    loaded_by, loaded_at
               FROM shipyard_outbound_loading_confirmations
              WHERE outbound_order_id = :outbound_order_id
+               AND voided_at IS NULL
             """
         ),
         {"outbound_order_id": outbound_order_id},
     ).fetchone()
+    handovers = db.execute(
+        text(
+            """
+            SELECT h.handover_id, h.received_by, h.received_at, h.note,
+                   h.created_by, h.created_at,
+                   p.photo_id, p.photo_kind, p.tag_suffix, p.file_name,
+                   p.content_type, p.file_size, p.file_sha256,
+                   p.uploaded_by, p.created_at AS photo_created_at,
+                   p.purged_at, p.voided_at, p.void_reason
+              FROM shipyard_outbound_handovers h
+              LEFT JOIN shipyard_photos p ON p.photo_id = h.photo_id
+             WHERE h.outbound_order_id = :outbound_order_id
+             ORDER BY h.received_at DESC, h.created_at DESC, h.handover_id
+            """
+        ),
+        {"outbound_order_id": outbound_order_id},
+    ).fetchall()
+    handover_payloads = [
+        handover_payload(
+            row,
+            photo_summary(
+                photo_id=row.photo_id,
+                photo_kind=row.photo_kind,
+                tag_suffix=row.tag_suffix,
+                file_name=row.file_name,
+                content_type=row.content_type,
+                file_size=row.file_size,
+                file_sha256=row.file_sha256,
+                uploaded_by=row.uploaded_by,
+                # The photo's own timestamp, aliased in the SELECT above so it
+                # cannot collide with the handover's created_at.
+                created_at=row.photo_created_at,
+                purged_at=row.purged_at,
+                voided_at=row.voided_at,
+                void_reason=row.void_reason,
+            )
+            if row.photo_id
+            else None,
+        )
+        for row in handovers
+    ]
     return {
         "order": {
             "outbound_order_id": str(order.outbound_order_id),
@@ -1517,6 +1956,8 @@ def get_outbound_order_payload(
         },
         "lines": line_payloads,
         "tasks": task_payloads,
+        "returns": return_payloads,
+        "handovers": handover_payloads,
         "summary": {
             "line_count": len(lines),
             "task_count": len(tasks),
@@ -1608,3 +2049,4 @@ def list_outbound_orders(
             for row in rows
         ]
     }
+

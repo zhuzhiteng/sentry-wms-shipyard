@@ -1,0 +1,8 @@
+ M src/i18n/en.json
+ M src/i18n/zh-CN.json
+ M src/pages/ShipyardInventory.jsx
+ M src/test/shipyard-inventory.test.jsx
+?? src/components/TicketSplitModal.jsx
+?? ../docs/evidence/69-F/
+
+Boundary: admin/ only (ShipyardInventory.jsx, TicketSplitModal.jsx, zh-CN.json, en.json, shipyard-inventory.test.jsx); no api/, db/, miniprogram/ changes; no new dependency; no new CSS class.

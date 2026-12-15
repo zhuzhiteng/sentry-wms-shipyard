@@ -1,0 +1,17 @@
+# B59 gitleaks 修改后（.gitleaks.toml 已追加 7 条精确值白名单（5 -> 12））
+# gitleaks v8.21.2, 全历史 983 commits
+# cmd: docker run --rm -v "<repo>:/repo" zricethezav/gitleaks:v8.21.2 detect --source /repo --redact --verbose --exit-code 1
+# exit=0
+
+
+    ○
+    │╲
+    │ ○
+    ○ ░
+    ░    gitleaks
+
+3:02AM INF 983 commits scanned.
+3:02AM INF scan completed in 18.5s
+3:02AM INF no leaks found
+
+# json report: 0 findings (--report-format json, 空数组)

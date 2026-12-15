@@ -1,0 +1,40 @@
+B41 验收复核（计划会话独立复跑，2026-12-11）
+============================================
+
+一、范围
+git diff 425d2b7..69fec68：11 个文件，全部在 api/ 与 db/（098 迁移、schema.sql、
+outbound_turnover_service、outbound_manifest_service、formal_outbound 路由、schemas、errors、
+两个新测试与 1 处既有断言）；无 admin/、无 miniprogram/、无新依赖。
+
+二、门禁
+后端全量：3250 passed, 59 skipped, 11 warnings in 443.37 s（基线 3241/59，+9，与报告一致）。
+
+三、迁移 098（sentry_test 连跑两次）
+run1 exit=0（NOTICE: uq_shipyard_outbound_loading_idempotency already exists）
+run2 exit=0
+结构核验：
+- `shipyard_outbound_loading_confirmations` 已有 `voided_at`、`voided_by`、`void_reason` 三列；
+- `uq_shipyard_outbound_loading_order` 现在是**部分唯一索引**（表上 3 个索引：
+  pkey / uq_..._idempotency / uq_..._order），与报告偏差 1 一致。
+
+四、Live 复核（重启 API 后，用开发库 3 张 LOADED 单据中的 OUT-20261211-084233-7270BD）
+[OK] 多传字段（`{"extra":"x"}`）→ 400（`extra="forbid"` 生效，D-26「不声明货位」被强制）
+[OK] POST /outbound/orders/<id>/unload {"reason":"..."} → 200；单据 status 回 `OUTBOUND`、`loading` 为 `null`
+[OK] 再次撤同一次装车 → 409 `outbound_order_not_loaded`
+[OK] 撤后重新装车（POST /loading，新幂等键）→ 200；单据回 `LOADED`、`loading` 有值
+     （证明部分唯一索引生效，历史两条装车记录共存）
+
+五、偏差确认（报告第五节，逐条接受）
+1. 幂等唯一约束一并改部分索引——不改的话撤后重装会撞 500，必须。
+2. 单据载荷/任务联表过滤作废行——否则 `tasks[]` 重复、`loading` 取到作废行；唯一可见变化是撤装车后
+   `loading` 变 `null`，接受。
+3. `confirm_outbound_loading()` 查重加 `voided_at IS NULL`——否则撤后重装被 409，必须。
+4. 改 1 处既有断言（086 迁移用例把「是 constraint」改成「是部分唯一索引」）——迁移本身的要求，接受。
+5-9. 校验码 400、返回体只给单据头、审计沿用 `entity_id=0` 且不记 device、跨仓 403/未知 404——均接受。
+
+六、遗留
+- 开发库留 3 张 B41 单据（`CX-B41*`，其中一张为本次复核后重新装车的样本），可留作现场样本。
+- `docs/shipyard/formal-outbound-api.md` 由计划会话补「撤装车」一节（本次已补）。
+
+七、结论
+数字与报告逐项一致；撤装车→重装闭环可用，无返工项。

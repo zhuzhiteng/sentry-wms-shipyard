@@ -1,0 +1,8 @@
+node v20.19.0
+@playwright/test 1.66.0
+Playwright CLI Version 1.66.0
+chromium revision expected by Playwright 1.66.0: 1259 (host browser unchanged)
+sentry-admin image: sha256:029c02f95b0108fe75a58f15027b5826e2b45bf6360dd210443e4f2e539cdd7c
+sentry-admin container started: 2026-12-15T08:38:04.331904855Z
+sentry-api image: sha256:61d93e89f84258652c06d2124b6a7f3e7a11fd08b9872b45bae2645eb444bf5f
+sentry-api restarted to load current routes: 2026-12-15T08:59:38.425414829Z

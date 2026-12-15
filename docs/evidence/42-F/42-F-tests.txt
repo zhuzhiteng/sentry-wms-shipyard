@@ -1,0 +1,43 @@
+B42 · 单套件与全量测试
+========================
+
+环境：docker node:20-alpine，工作区 /app = 仓库 admin/，命令按 docs/协作/开发/AGENT.md
+日期：2026-12-11
+
+一、本批测试文件（shipyard-outbound.test.jsx）
+--------------------------------------------
+$ docker run --rm -v admin:/app ... node:20-alpine sh -c 'npx vitest run src/test/shipyard-outbound.test.jsx'
+  ✓ src/test/shipyard-outbound.test.jsx (52 tests) 9421ms
+  Test Files  1 passed (1)
+       Tests  52 passed (52)
+
+本批前：44 项；本批后：52 项（+8，全部新增，既有断言未改）。
+
+新增 8 项（文件名与断言原文见 42-F-changes.txt）：
+  1. 撤销装车入口只在已装车单据与写权限角色下出现
+  2. 撤销装车弹窗显示装车人、时间、备注与静态提示
+  3. 撤销装车原因为空时不发请求并在弹窗内提示
+  4. 提交撤销装车只发 reason，成功后关弹窗、刷新详情与列表并提示
+  5. 撤销装车两类 409 各自本地化，不透传后端原文
+  6. 撤销装车无权限与单据不存在各自显示本地中文
+  7. 切换仓库会关闭撤销装车弹窗并清空已填原因
+  8. 换开另一张单据会关闭撤销装车弹窗且不复用旧原因
+
+二、i18n 与术语相关套件
+--------------------------------------------
+$ npx vitest run src/test/shipyard-outbound.test.jsx src/test/i18n-keys.test.js src/test/shipyard-terminology.test.jsx
+  Test Files  3 passed (3)（配对运行，见 42-F-i18n.txt 的叶子对拍）
+
+三、全量门禁
+--------------------------------------------
+$ npm test
+  Test Files  41 passed (41)
+       Tests  401 passed (401)
+  Duration  26.95s (transform 48.55s, setup 21.86s, import 64.74s, tests 123.89s, environment 123.19s)
+
+基线（B41 验收后）：41 文件 / 393 项 → 本批：41 文件 / 401 项（+8，无 skip、无删除）。
+
+四、lint
+--------------------------------------------
+$ npx eslint src/pages/ShipyardOutbound.jsx src/test/shipyard-outbound.test.jsx
+  rc=0（无 error / 无 warning）

@@ -1,0 +1,51 @@
+# B26 migration 093 schema checks (2026-12-10T13:42:04)
+
+## 1) sentry_test: migration 093 applied twice
+run 1 exit=0
+NOTICE:  relation "shipyard_outbound_reversals" already exists, skipping
+NOTICE:  relation "ix_shipyard_outbound_reversal_ticket" already exists, skipping
+NOTICE:  relation "ix_shipyard_outbound_reversal_warehouse" already exists, skipping
+run 2 exit=0
+NOTICE:  relation "shipyard_outbound_reversals" already exists, skipping
+NOTICE:  relation "ix_shipyard_outbound_reversal_ticket" already exists, skipping
+NOTICE:  relation "ix_shipyard_outbound_reversal_warehouse" already exists, skipping
+
+## 2) sentry (dev): migration 093 applied
+exit=0
+
+## 3) constraint definitions on sentry_test
+                conname                |                                                                               pg_get_constraintdef                                                                                
+---------------------------------------+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ shipyard_outbound_reversal_resolution | CHECK ((((status)::text = 'ACTIVE'::text) = (resolved_at IS NULL)))
+ shipyard_outbound_reversal_status     | CHECK (((status)::text = ANY ((ARRAY['ACTIVE'::character varying, 'RESTOCKED'::character varying, 'RETURNED'::character varying])::text[])))
+ shipyard_outbound_task_status         | CHECK (((status)::text = ANY ((ARRAY['PENDING'::character varying, 'OUTBOUND'::character varying, 'EXCEPTION'::character varying, 'REVERSED'::character varying])::text[])))
+ shipyard_stock_ledger_source_type     | CHECK (((source_type)::text = ANY ((ARRAY['RECEIPT'::character varying, 'OUTBOUND'::character varying, 'ADJUSTMENT'::character varying, 'RESTOCK'::character varying])::text[])))
+ uq_shipyard_outbound_reversal_task    | UNIQUE (task_id)
+(5 rows)
+
+
+## 4) fresh schema.sql build in scratch DB b26_schema_check
+NOTICE:  database "b26_schema_check" does not exist, skipping
+create exit=0
+NOTICE:  extension "pgcrypto" already exists, skipping
+NOTICE:  constraint "shipyard_project_binding_no_overlap" of relation "shipyard_project_bindings" does not exist, skipping
+NOTICE:  constraint "shipyard_zone_ship_primary_no_overlap" of relation "shipyard_zone_ship_mappings" does not exist, skipping
+NOTICE:  constraint "shipyard_zone_ship_bin_no_overlap" of relation "shipyard_zone_ship_mappings" does not exist, skipping
+NOTICE:  column "material_code" of relation "shipyard_inbound_lines" already exists, skipping
+schema.sql exit=0
+       reversal_table        
+-----------------------------
+ shipyard_outbound_reversals
+(1 row)
+
+                                                                               pg_get_constraintdef                                                                                
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ CHECK (((source_type)::text = ANY ((ARRAY['RECEIPT'::character varying, 'OUTBOUND'::character varying, 'ADJUSTMENT'::character varying, 'RESTOCK'::character varying])::text[])))
+(1 row)
+
+                                                                             pg_get_constraintdef                                                                             
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ CHECK (((status)::text = ANY ((ARRAY['PENDING'::character varying, 'OUTBOUND'::character varying, 'EXCEPTION'::character varying, 'REVERSED'::character varying])::text[])))
+(1 row)
+
+drop exit=0

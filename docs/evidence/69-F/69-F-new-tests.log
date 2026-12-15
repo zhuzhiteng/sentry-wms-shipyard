@@ -1,0 +1,11 @@
+
+ RUN  v4.1.12 C:/Users/wang/IdeaProjects/sentry-wms-shipyard/admin
+
+ ✓ src/test/shipyard-inventory.test.jsx (68 tests | 61 skipped) 1794ms
+     ✓ 非可拆状态不显示拆票入口  392ms
+
+ Test Files  1 passed (1)
+      Tests  7 passed | 61 skipped (68)
+   Start at  11:45:24
+   Duration  4.77s (transform 503ms, setup 485ms, import 676ms, tests 1.79s, environment 1.51s)
+

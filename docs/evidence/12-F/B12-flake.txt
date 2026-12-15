@@ -1,0 +1,86 @@
+DataTable: no rowKey given, falling back to array index. Columns: SO Number, Customer
+
+stderr | src/test/datatable-row-click.test.jsx > DataTable row click (item 4) > renders no click affordance at all without onRowClick
+DataTable: no rowKey given, falling back to array index. Columns: SO Number, Customer
+
+ ✓ src/test/datatable-row-click.test.jsx (10 tests) 375ms
+ ❯ src/test/tokens-scope-checkboxes.test.jsx (12 tests | 1 failed) 10747ms
+     ✓ opens modal and fires the two catalog fetches  863ms
+     ✓ renders a checkbox for every warehouse, every event_type, every endpoint  1615ms
+     × All button selects every option for its list 961ms
+     ✓ submits the correct array payload  2057ms
+     ✓ short-circuits with an error when no direction is set  1505ms
+     ✓ advanced toggle reveals free-text inputs and submits from them  666ms
+     ✓ toggling advanced on then off hydrates checkboxes from the pasted text  683ms
+     ✓ renders the source_system dropdown populated from /admin/scope-catalog 185ms
+     ✓ renders inbound_resources checkboxes for each resource key  489ms
+     ✓ submits an inbound-only token with source_system + inbound_resources  543ms
+     ✓ refuses a half-configured inbound (source_system without inbound_resources)  555ms
+     ✓ mapping_override flag carried in the submit payload  618ms
+stderr | src/test/DataTable.csv-export.test.jsx > DataTable CSV export > exports the raw status string when render returns JSX
+DataTable: no rowKey given, falling back to array index. Columns: PO Number, Status
+
+ ✓ src/test/ErrorBoundary.test.jsx (4 tests) 533ms
+stderr | src/test/DataTable.csv-export.test.jsx > DataTable CSV export > preserves primitive render output (derived values)
+DataTable: no rowKey given, falling back to array index. Columns: SKU, Available
+
+stderr | src/test/DataTable.csv-export.test.jsx > DataTable CSV export > prefers csvValue when provided, ignoring render JSX
+DataTable: no rowKey given, falling back to array index. Columns: SKU, Status
+
+stderr | src/test/DataTable.csv-export.test.jsx > DataTable CSV export > falls back to raw field when render returns null
+DataTable: no rowKey given, falling back to array index. Columns: SKU, Status
+
+stderr | src/test/DataTable.csv-export.test.jsx > DataTable CSV export > hides the export button when exportable is false
+DataTable: no rowKey given, falling back to array index. Columns: SKU
+
+stderr | src/test/DataTable.csv-export.test.jsx > DataTable CSV export > keeps the export button when exportable is not set
+DataTable: no rowKey given, falling back to array index. Columns: SKU
+
+ ✓ src/test/pos-activity.test.jsx (2 tests) 1125ms
+     ✓ renders KPIs, pace curve, weekly trend, splits, and orders  918ms
+ ✓ src/test/DataTable.csv-export.test.jsx (6 tests) 445ms
+Not implemented: navigation to another Document
+Not implemented: navigation to another Document
+Not implemented: navigation to another Document
+Not implemented: navigation to another Document
+ ✓ src/test/settings-router-mount.test.jsx (1 test) 315ms
+ ✓ src/test/bins-zone-dropdown.test.jsx (1 test) 1308ms
+     ✓ submits the selected zone_id as a number, not null or zero  1301ms
+ ✓ src/test/inbound-activity.test.jsx (3 tests) 1983ms
+     ✓ loads activity on mount  570ms
+     ✓ Apply button refetches with filter query params  1122ms
+ ✓ src/test/status-tag-refunded.test.jsx (2 tests) 259ms
+ ✓ src/test/useDirtyFormGuard.test.jsx (4 tests) 101ms
+ ✓ src/test/api-formdata.test.js (2 tests) 51ms
+ ✓ src/test/friendlyError.test.jsx (7 tests) 51ms
+ ✓ src/test/picking-multi-orders.test.js (15 tests) 45ms
+ ✓ src/test/safeLogging.test.jsx (8 tests) 23ms
+ ✓ src/test/shipMethod.test.js (10 tests) 30ms
+ ✓ src/test/viteConfig.test.jsx (3 tests) 14ms
+ ✓ src/test/imports.test.jsx (6 tests) 25ms
+ ✓ src/test/shipyard-settings.test.jsx (1 test) 9ms
+ ✓ src/test/formatDateOnly.test.js (4 tests) 10ms
+ ✓ src/test/auth-flow.test.jsx (11 tests) 272ms
+ ✓ src/test/forced-change-flow.test.jsx (11 tests) 1351ms
+     ✓ redirects from / to /change-password  479ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/test/tokens-scope-checkboxes.test.jsx > Tokens create-modal checkbox scope pickers (#159) > All button selects every option for its list
+TestingLibraryElementError: Unable to find an element with the text: 已选 2 / 2. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher more flexible.
+
+Ignored nodes: comments, script, style
+<div>
+  <div>
+    <div
+      class="page-header"
+    >
+      <h1>
+        API 令牌
+      </h1>
+      <div
+        class="page-header-actions"
+      >
+        <button
+          class="btn btn-primary"
+        >

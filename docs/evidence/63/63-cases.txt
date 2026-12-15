@@ -1,0 +1,27 @@
+============================= test session starts ==============================
+platform linux -- Python 3.11.18, pytest-9.0.3, pluggy-1.7.0 -- /usr/local/bin/python
+cachedir: .pytest_cache
+rootdir: /app
+plugins: cov-7.1.0
+collecting ... collected 18 items
+
+tests/shipyard/test_outbound_handovers.py::test_migration_105_is_idempotent_and_adds_the_handover_table PASSED [  5%]
+tests/shipyard/test_outbound_handovers.py::test_schema_sql_carries_the_handover_block PASSED [ 11%]
+tests/shipyard/test_outbound_handovers.py::test_handover_with_a_photo_stores_order_level_watermarked_evidence PASSED [ 16%]
+tests/shipyard/test_outbound_handovers.py::test_handover_without_a_photo_records_only_the_signature PASSED [ 22%]
+tests/shipyard/test_outbound_handovers.py::test_a_second_handover_back_fills_and_the_newest_is_the_current_one PASSED [ 27%]
+tests/shipyard/test_outbound_handovers.py::test_handover_requires_a_loaded_order PASSED [ 33%]
+tests/shipyard/test_outbound_handovers.py::test_handover_is_scoped_to_the_order_warehouse_and_role PASSED [ 38%]
+tests/shipyard/test_outbound_handovers.py::test_a_broken_image_is_rejected_and_writes_nothing PASSED [ 44%]
+tests/shipyard/test_outbound_handovers.py::test_handover_validates_its_form_fields[received_by--received_by_required] PASSED [ 50%]
+tests/shipyard/test_outbound_handovers.py::test_handover_validates_its_form_fields[received_by-   -received_by_required] PASSED [ 55%]
+tests/shipyard/test_outbound_handovers.py::test_handover_validates_its_form_fields[received_by-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx-received_by_too_long] PASSED [ 61%]
+tests/shipyard/test_outbound_handovers.py::test_handover_validates_its_form_fields[note-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx-note_too_long] PASSED [ 66%]
+tests/shipyard/test_outbound_handovers.py::test_handover_validates_its_form_fields[received_at-\u6628\u5929\u4e0b\u5348-invalid_received_at] PASSED [ 72%]
+tests/shipyard/test_outbound_handovers.py::test_handover_requires_multipart PASSED [ 77%]
+tests/shipyard/test_outbound_handovers.py::test_a_photo_must_hang_off_a_ticket_or_an_order PASSED [ 83%]
+tests/shipyard/test_outbound_handovers.py::test_the_order_detail_lists_handovers_and_keeps_its_keys PASSED [ 88%]
+tests/shipyard/test_outbound_handovers.py::test_handover_does_not_touch_the_order_loading_tasks_ticket_or_pallets PASSED [ 94%]
+tests/shipyard/test_outbound_handovers.py::test_handover_writes_one_audit_row PASSED [100%]
+
+============================= 18 passed in 13.04s ==============================

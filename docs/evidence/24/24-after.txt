@@ -1,0 +1,54 @@
+# B24 改动后：表、数据与端点后置状态（dev 库 sentry，2026-12-10 11:00 +08:00）
+
+## 1) 迁移 092 建表结果
+$ docker exec sentry-db psql -U sentry -d sentry -c "\d shipyard_ticket_moves"
+                           Table "public.shipyard_ticket_moves"
+       Column       |           Type           | Collation | Nullable |      Default      
+--------------------+--------------------------+-----------+----------+-------------------
+ move_id            | uuid                     |           | not null | gen_random_uuid()
+ warehouse_id       | integer                  |           | not null | 
+ ticket_id          | uuid                     |           | not null | 
+ from_bin_id        | integer                  |           |          | 
+ to_bin_id          | integer                  |           | not null | 
+ from_location_path | character varying(255)   |           |          | 
+ to_location_path   | character varying(255)   |           | not null | 
+ reason             | character varying(500)   |           | not null | 
+ moved_by           | character varying(100)   |           | not null | 
+ moved_at           | timestamp with time zone |           | not null | now()
+Indexes:
+    "shipyard_ticket_moves_pkey" PRIMARY KEY, btree (move_id)
+    "ix_shipyard_ticket_move_ticket" btree (ticket_id, moved_at)
+    "ix_shipyard_ticket_move_warehouse" btree (warehouse_id, moved_at)
+Check constraints:
+    "shipyard_ticket_move_distinct_bins" CHECK (from_bin_id IS NULL OR from_bin_id <> to_bin_id)
+    "shipyard_ticket_move_reason" CHECK (length(btrim(reason::text)) > 0)
+Foreign-key constraints:
+    "shipyard_ticket_moves_ticket_id_fkey" FOREIGN KEY (ticket_id) REFERENCES shipyard_cargo_tickets(ticket_id) ON DELETE RESTRICT
+    "shipyard_ticket_moves_to_bin_id_fkey" FOREIGN KEY (to_bin_id) REFERENCES bins(bin_id)
+    "shipyard_ticket_moves_warehouse_id_fkey" FOREIGN KEY (warehouse_id) REFERENCES warehouses(warehouse_id)
+
+## 2) 迁移已在两个库落地（sentry_test / sentry）
+sentry|shipyard_ticket_moves
+sentry_test|shipyard_ticket_moves
+
+## 3) live 检查写下的 move 行（倒序）
+               move_id                |        ticket_no         | from_location_path | to_location_path |    reason    |       moved_by        |           moved_at            
+--------------------------------------+--------------------------+--------------------+------------------+--------------+-----------------------+-------------------------------
+ 58f3ce23-8ab5-494f-a072-4c852f926e46 | SY-20261209-4E33A37AA897 | BULK / BULK-01     | RCV / RECV-01    | 复核后还原   | demo_shipyard_manager | 2026-12-10 03:00:52.289707+00
+ 620ac8c2-55f6-4c8c-baeb-2a2e0e0afa02 | SY-20261209-4E33A37AA897 | RCV / RECV-01      | BULK / BULK-01   | 现场通道整理 | demo_shipyard_manager | 2026-12-10 03:00:52.050241+00
+(2 rows)
+
+## 4) 票货数量/状态未被改派改动（与 live 检查前一致：declared 12.000 / on_hand 5.000 / PARTIAL）
+        ticket_no         | assigned_bin_id | location_path_snapshot | status  | declared_quantity | received_quantity | on_hand_quantity 
+--------------------------+-----------------+------------------------+---------+-------------------+-------------------+------------------
+ SY-20261209-4E33A37AA897 |               1 | RCV / RECV-01          | PARTIAL |            12.000 |             5.000 |            5.000
+(1 row)
+
+## 5) 审计：一次改派一行 SHIPYARD_TICKET_MOVED
+      action_type      |      entity_type      | warehouse_id |   from_path    |    to_path     |    reason    | ticket_status 
+-----------------------+-----------------------+--------------+----------------+----------------+--------------+---------------
+ SHIPYARD_TICKET_MOVED | shipyard_cargo_ticket |            1 | RCV / RECV-01  | BULK / BULK-01 | 现场通道整理 | PARTIAL
+ SHIPYARD_TICKET_MOVED | shipyard_cargo_ticket |            1 | BULK / BULK-01 | RCV / RECV-01  | 复核后还原   | PARTIAL
+(2 rows)
+
+## 6) 端点原文见 24-live.txt（bins 200 / move 200 / 同库位 409 / 未知库位 404 / EXPECTED 409 / moves 200 / 还原 200）

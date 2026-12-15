@@ -1,0 +1,26 @@
+B31 验收复核（计划会话独立复跑，2026-12-10）
+============================================
+
+一、范围
+git diff c6c1657..HEAD 只有 admin/（2 语言包 + 2 页面 + 5 个既有测试同步 + 1 个新测试）与
+docs/evidence/31-F/；无 api/、无 db/、无 miniprogram/。
+
+二、管理端门禁
+- 首轮：40 文件 / 357 项，1 failed。
+- 失败项 = `src/test/tokens-scope-checkboxes.test.jsx > Tokens create-modal checkbox scope pickers (#159)
+  > renders the source_system dropdown populated from /admin/scope-catalog`。
+- 复跑 3 次：2 次全绿（40/357），1 次同一用例再现失败。该文件本批未改动，
+  属 03-F/10-F/27-F 记录过的既有 flake（tokens 套件时序），非本批回归。
+- 结论：以复跑全绿为准，40 文件 / 357 项通过（基线 39/351，+1 文件 +6 项）。
+
+三、构建
+index-D8wqip2w.js = 1,055,446 B（基线 1,050,372 B，+5,074 B / +0.48%，纯字符串变长）；
+index-C-_3DjPE.css = 29,654 B（同 hash）；build exit 0。
+
+四、术语与提示
+- `git grep 库区|仓位|存放位置|货位` 在 5 个船厂页面：0；
+- 语言包中 `shipyard*` 与 `nav.shipyard*` 键内禁用词：0；
+- 中英各 2,361 叶子，集合差 0，改值 142 个、未增删 key（与报告一致）。
+
+五、结论
+数字与报告逐项一致；唯一失败为既有 flake，已复跑确认，无返工项。

@@ -1,0 +1,51 @@
+B42 · 语言包与术语
+========================
+
+语言包：admin/src/i18n/zh-CN.json、en.json（round-trip：json.load → 插入 → dumps(indent=2, ensure_ascii=False) + "\n"，无 CRLF）
+
+一、叶子数
+--------------------------------------------
+全局叶子：zh 2,681 / en 2,681，集合差 0（基线 2,662 → 本批 +19）
+shipyardOutbound 段叶子：211
+新增段：shipyardOutbound.unload（19 个叶子）
+
+二、新增 key（中英成对，19 个）
+--------------------------------------------
+shipyardOutbound.unload.action
+shipyardOutbound.unload.title
+shipyardOutbound.unload.orderNo
+shipyardOutbound.unload.loadedBy
+shipyardOutbound.unload.loadedAt
+shipyardOutbound.unload.notes
+shipyardOutbound.unload.note
+shipyardOutbound.unload.reason
+shipyardOutbound.unload.reasonPlaceholder
+shipyardOutbound.unload.reasonRequired
+shipyardOutbound.unload.reasonTooLong
+shipyardOutbound.unload.submit
+shipyardOutbound.unload.submitting
+shipyardOutbound.unload.success
+shipyardOutbound.unload.errors.notLoaded
+shipyardOutbound.unload.errors.alreadyUnloaded
+shipyardOutbound.unload.errors.notFound
+shipyardOutbound.unload.errors.forbidden
+shipyardOutbound.unload.errors.generic
+
+三、禁用词 / 旧叫法 grep
+--------------------------------------------
+范围：shipyardOutbound 段（zh + en）、admin/src/pages/ShipyardOutbound.jsx
+禁用词：库区 / 仓位 / 存放位置 / 存放库位 / 货位 / 波次 —— 命中 0
+旧叫法：到货清单 / 盘点任务 / 反冲 / 回滚 —— 命中 0
+
+四、配对套件
+--------------------------------------------
+$ npx vitest run src/test/shipyard-outbound.test.jsx src/test/i18n-keys.test.js src/test/shipyard-terminology.test.jsx
+  Test Files  3 passed (3)
+       Tests  62 passed (62)
+
+五、文案口径
+--------------------------------------------
+- 全部错误文案按「发生了什么 → 下一步」；
+- 静态提示（不是勾选、不是输入）："撤回只改变单据状态，货物是否需要搬回请现场自行判断。"
+- 状态用词沿用既有语言包：LOADED=已装车、OUTBOUND=已出库；
+- 成功文案："装车已撤销，单据回到已出库。"

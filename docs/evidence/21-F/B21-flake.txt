@@ -1,0 +1,28 @@
+# B21 测试中一次既有 flake（非本批引入）
+
+采集时间：2026-12-09 18:56（Asia/Shanghai）
+
+首跑全量测试出现 1 项失败，复跑即绿，失败项与本批改动无关（`admin/src/pages/ShipyardAcceptance.jsx`
+及验收单套件当时全部通过）：
+
+```
+ ❯ src/test/tokens-scope-checkboxes.test.jsx (12 tests | 1 failed) 10368ms
+     × All button selects every option for its list 793ms
+
+ FAIL  src/test/tokens-scope-checkboxes.test.jsx > Tokens create-modal checkbox scope pickers (#159) > All button selects every option for its list
+
+ Test Files  1 failed | 38 passed (39)
+      Tests  1 failed | 295 passed (296)
+```
+
+首跑退出码 1；未改任何代码，立即复跑：
+
+```
+ Test Files  39 passed (39)
+      Tests  296 passed (296)
+```
+
+这条 flake 在 B10 / B12 / B14 / B17 均有记录（同一文件，异步 scope-catalog 竞态）。本批未触碰
+`tokens-*`、`Settings*`、`scope-catalog` 相关代码，也未新增依赖或全局 setup。
+
+正式证据以复跑通过的那次为准：[B21-test.log](B21-test.log)。

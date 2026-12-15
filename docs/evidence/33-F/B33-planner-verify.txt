@@ -1,0 +1,27 @@
+B33 验收复核（计划会话独立复跑，2026-12-10）
+============================================
+
+一、范围
+git diff 22121f8..373d23f 中属于本批的只有 admin/src/pages/ShipyardAcceptance.jsx、
+两个语言包、admin/src/test/shipyard-acceptance.test.jsx 与 docs/evidence/33-F/；
+无 api/、无 db/、无共享组件、无 App.css。
+
+二、管理端门禁
+Test Files 40 passed (40) / Tests 369 passed (369)，exit 0（基线 40/357，+12，与报告一致）。
+
+三、构建
+index-WSOBQQ1l.js = 1,074,597 B（基线 1,055,446 B，+19,151 B / +1.81%）；
+index-C-_3DjPE.css = 29,654 B（同 hash）；build exit 0。
+
+四、契约对拍（对 30 已落地后端）
+- 路径：`GET /inbound/receipt-exceptions`、`GET .../<id>`、`POST .../<id>/close`、
+  `POST .../backfill`，与 routes 定义一致；
+- 关闭 body `{resolution, note?}`，四态 resolution 与后端 CHECK 一致；
+- 负数 `short_delivery` 按"超交"展示，不做欠交染色；
+- 409 `receipt_exception_state_conflict` 本地化。
+
+五、术语
+新增 `shipyardAcceptance.exception.*` 55 key，中英各 55、集合差 0；本批代码内禁用词 0。
+
+六、结论
+与报告数字逐项一致，无返工项。

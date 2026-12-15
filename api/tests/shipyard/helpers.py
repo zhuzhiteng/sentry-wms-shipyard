@@ -1,16 +1,58 @@
 """Shared fixtures for shipyard API workflow tests."""
 
+import os
 from io import BytesIO
+from pathlib import Path
 
+import psycopg2
 from db_test_context import get_raw_connection
 from openpyxl import Workbook
 
+# B62: the shared upload fixture is a *real* 1x1 RGBA PNG (IHDR + IDAT + IEND),
+# so Pillow can decode it. Both the upload validation and the D-35 watermark now
+# require decodable bytes, which means the fixture must survive `Image.load()`.
 PNG_BYTES = (
+    b"\x89PNG\r\n\x1a\n"
+    b"\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01"
+    b"\x08\x06\x00\x00\x00\x1f\x15\xc4\x89"
+    b"\x00\x00\x00\rIDATx\x9cc8!'\xf7\x1f\x00\x04\xba\x02\x04>W\x1f\xc7"
+    b"\x00\x00\x00\x00IEND\xaeB`\x82"
+)
+
+# The historical stub: PNG magic + IHDR only, no IDAT/IEND. It passes the
+# magic-byte sniff but Pillow cannot decode it -- kept as the anti-proof fixture
+# for "must be decodable" (and for the watermark's defensive fallback).
+BROKEN_PNG_BYTES = (
     b"\x89PNG\r\n\x1a\n"
     b"\x00\x00\x00\rIHDR"
     b"\x00\x00\x00\x01\x00\x00\x00\x01"
     b"\x08\x06\x00\x00\x00\x1f\x15\xc4\x89"
 )
+
+
+def ensure_outbound_schema():
+    """Make the shared test database carry the current shipped-outbound schema.
+
+    Historic migration tests re-apply older migrations to the same database
+    (093 rebuilds the outbound task status CHECK without ``RETURNED``), so the
+    modules that exercise returns and re-outbound assert the schema they need at
+    import time instead of depending on another file's test order. Re-running
+    every statement is safe: the migrations are idempotent.
+    """
+    migrations = Path(__file__).resolve().parents[3] / "db" / "migrations"
+    connection = psycopg2.connect(os.environ["DATABASE_URL"])
+    connection.autocommit = True
+    try:
+        cursor = connection.cursor()
+        for name in (
+            "102_shipyard_outbound_returns.sql",
+            "103_shipyard_ticket_active_task.sql",
+            "104_shipyard_photo_governance.sql",
+            "105_shipyard_outbound_handovers.sql",
+        ):
+            cursor.execute((migrations / name).read_text(encoding="utf-8"))
+    finally:
+        connection.close()
 
 
 def workbook_bytes(rows, title="外高桥"):
@@ -188,6 +230,32 @@ def first_bin():
     return row
 
 
+def mark_pallet_status(ticket_id, status, *, limit=1):
+    """Force the first ``limit`` pallets of a ticket into ``status``.
+
+    The dock flags individual pallets (wrong part / damaged) as ``EXCEPTION``;
+    that flag has to survive a return-to-stock or a reversal restock, so tests
+    need a way to plant it before the state change.
+    """
+    conn = get_raw_connection()
+    cur = conn.cursor()
+    cur.execute(
+        """
+        UPDATE shipyard_pallet_units
+           SET status = %s
+         WHERE pallet_id IN (
+               SELECT pallet_id
+                 FROM shipyard_pallet_units
+                WHERE ticket_id = %s
+                ORDER BY tag_suffix
+                LIMIT %s
+         )
+        """,
+        (status, ticket_id, limit),
+    )
+    cur.close()
+
+
 def create_binding(client, headers, ship_no, drawing="D-001"):
     response = client.post(
         "/api/shipyard/bindings",
@@ -224,14 +292,18 @@ def upload_manifest(
     headers,
     content,
     manifest_no="IN-H9001-001",
+    expected_arrival_date=None,
 ):
+    data = {
+        "warehouse_id": "1",
+        "manifest_no": manifest_no,
+        "file": (BytesIO(content), "外高桥发货清单.xlsx"),
+    }
+    if expected_arrival_date is not None:
+        data["expected_arrival_date"] = expected_arrival_date
     return client.post(
         "/api/shipyard/inbound/manifests/preview",
-        data={
-            "warehouse_id": "1",
-            "manifest_no": manifest_no,
-            "file": (BytesIO(content), "外高桥发货清单.xlsx"),
-        },
+        data=data,
         content_type="multipart/form-data",
         headers=headers,
     )

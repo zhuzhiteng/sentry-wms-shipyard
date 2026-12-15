@@ -1,0 +1,66 @@
+=== HEAD (before): JSX-text grep
+HEAD:admin/src/components/CreateRmaModal.jsx:2
+HEAD:admin/src/components/SalesOrderModal.jsx:45
+HEAD:admin/src/pages/ChangePassword.jsx:4
+HEAD:admin/src/pages/CycleCountApproval.jsx:10
+HEAD:admin/src/pages/Fraud.jsx:1
+HEAD:admin/src/pages/Imports.jsx:2
+HEAD:admin/src/pages/PickingTicketPrintAll.jsx:2
+HEAD:admin/src/pages/PutAway.jsx:2
+HEAD:admin/src/pages/Refunds.jsx:5
+HEAD:admin/src/pages/Warehouses.jsx:2
+HEAD:admin/src/pages/Zones.jsx:4
+
+=== HEAD (before): attribute grep
+HEAD:admin/src/components/CreateRmaModal.jsx:148:            placeholder="Operator note on this RMA"
+HEAD:admin/src/components/SalesOrderModal.jsx:1346:                    title="Mark this order picked via admin (no handheld)"
+HEAD:admin/src/components/SalesOrderModal.jsx:1364:                    title="Stamp shipped quantity via admin (fixes a stranded SHIPPED order)"
+HEAD:admin/src/components/SalesOrderModal.jsx:1376:                    title="Release picked inventory back to source bins without changing status"
+HEAD:admin/src/components/SalesOrderModal.jsx:1468:                placeholder="e.g. amazon, shopify-store-1, phone-order"
+HEAD:admin/src/components/SalesOrderModal.jsx:1487:                  placeholder="Auto-fills from Dockd on ship"
+HEAD:admin/src/components/SalesOrderModal.jsx:1609:                                title="Release one reserved unit"
+HEAD:admin/src/components/SalesOrderModal.jsx:1610:                                aria-label="Decrease allocated"
+HEAD:admin/src/components/SalesOrderModal.jsx:1619:                                title="Reserve one more unit"
+HEAD:admin/src/components/SalesOrderModal.jsx:1620:                                aria-label="Increase allocated"
+HEAD:admin/src/components/SalesOrderModal.jsx:1636:                              aria-label="Remove line"
+HEAD:admin/src/components/SalesOrderModal.jsx:1659:                        placeholder="Type SKU to search"
+HEAD:admin/src/components/SalesOrderModal.jsx:1717:          title="Release pick-batch allocation?"
+HEAD:admin/src/components/SalesOrderModal.jsx:1850:              placeholder="e.g. physical count came up short"
+HEAD:admin/src/components/SalesOrderModal.jsx:1968:                            title="Pick remainder from a second bin"
+HEAD:admin/src/components/SalesOrderModal.jsx:1975:                              title="Drop this bin entry"
+HEAD:admin/src/components/SalesOrderModal.jsx:1976:                              aria-label="Remove entry"
+HEAD:admin/src/components/SalesOrderModal.jsx:2178:                          title="Check to keep this pick (unchecked releases back to bin)"
+HEAD:admin/src/pages/Channels.jsx:97:                 onChange={set('channel_id')} placeholder="amazon-fba" />
+HEAD:admin/src/pages/Channels.jsx:103:               onChange={set('display_name')} placeholder="Amazon FBA" />
+HEAD:admin/src/pages/Channels.jsx:108:               onChange={set('delivery_url')} placeholder="https://sink.example.com/availability" />
+HEAD:admin/src/pages/Channels.jsx:113:               placeholder="TST-001, TST-002" />
+HEAD:admin/src/pages/Channels.jsx:118:               onChange={set('categories')} placeholder="reels, waders" />
+HEAD:admin/src/pages/CycleCountApproval.jsx:86:      <PageHeader title="Count Approvals" />
+HEAD:admin/src/pages/Fraud.jsx:70:        placeholder="CSR notes…"
+HEAD:admin/src/pages/Fraud.jsx:173:      <PageHeader title="Fraud Review" />
+HEAD:admin/src/pages/Imports.jsx:103:      <PageHeader title="Import" />
+HEAD:admin/src/pages/Notifications.jsx:482:              placeholder="https://outlook.office.com/webhook/..."
+HEAD:admin/src/pages/Notifications.jsx:537:              placeholder="https://outlook.office.com/webhook/..."
+HEAD:admin/src/pages/PutAway.jsx:83:      <PageHeader title="Put-Away">
+HEAD:admin/src/pages/PutAway.jsx:88:          title="Export every staging bin and its items to CSV"
+HEAD:admin/src/pages/Refunds.jsx:66:      <PageHeader title="Refunds" />
+HEAD:admin/src/pages/Refunds.jsx:81:          placeholder="Search by refund number"
+HEAD:admin/src/pages/SalesOrders.jsx:93:      <button className="btn btn-sm" onClick={(e) => { e.stopPropagation(); openEdit(r); }} aria-label="Edit" title="Edit">&#9998;</button>
+HEAD:admin/src/pages/SalesOrders.jsx:99:      <PageHeader title="Sales Orders" />
+HEAD:admin/src/pages/SalesOrders.jsx:125:          placeholder="Search by SO number or customer"
+HEAD:admin/src/pages/Tokens.jsx:418:              placeholder="fabric-prod"
+HEAD:admin/src/pages/Tokens.jsx:558:                  placeholder="receipt.completed, ship.confirmed"
+HEAD:admin/src/pages/Tokens.jsx:567:                  placeholder="events.poll, snapshot.inventory"
+HEAD:admin/src/pages/Warehouses.jsx:75:        <button className="btn btn-sm" onClick={(e) => { e.stopPropagation(); openEdit(r); }} aria-label="Edit" title="Edit">&#9998;</button>
+HEAD:admin/src/pages/Warehouses.jsx:76:        <button className="btn btn-sm btn-danger" onClick={(e) => { e.stopPropagation(); setConfirmDelete(r); }} aria-label="Delete" title="Delete">&#128465;</button>
+HEAD:admin/src/pages/Warehouses.jsx:83:      <PageHeader title="Warehouses">
+HEAD:admin/src/pages/Warehouses.jsx:132:          title="Confirm Delete"
+HEAD:admin/src/pages/Webhooks.jsx:388:              placeholder="ship.confirmed"
+HEAD:admin/src/pages/Webhooks.jsx:1264:              placeholder="fabric-prod"
+HEAD:admin/src/pages/Webhooks.jsx:1293:              placeholder="https://example.com/webhooks/sentry"
+HEAD:admin/src/pages/Zones.jsx:80:        <button className="btn btn-sm" onClick={(e) => { e.stopPropagation(); openEdit(r); }} aria-label="Edit" title="Edit">&#9998;</button>
+HEAD:admin/src/pages/Zones.jsx:81:        <button className="btn btn-sm btn-danger" onClick={(e) => { e.stopPropagation(); setDeleteTarget(r); }} aria-label="Delete" title="Delete">&#128465;</button>
+HEAD:admin/src/pages/Zones.jsx:88:      <PageHeader title="Zones">
+
+=== HEAD (before): tests / bundle / keys
+36 files / 221 tests; JS 876763 B; keys 1466

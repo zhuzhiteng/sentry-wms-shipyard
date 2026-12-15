@@ -1,0 +1,7 @@
+node v20.19.0
+@playwright/test 1.66.0
+Playwright CLI Version 1.66.0
+chromium revision expected by Playwright 1.66.0: 1259 (host browser unchanged)
+admin container image: sha256:029c02f95b0108fe75a58f15027b5826e2b45bf6360dd210443e4f2e539cdd7c
+admin image created: 2026-12-15T08:37:55.672876605Z
+sentry-admin container created: 2026-12-15T08:38:03.62122156Z

@@ -1,0 +1,341 @@
+--- exception-photo PALLET -> 201
+{
+  "photo": {
+    "photo_id": "dbd0e342-fd81-4eed-9b9c-45261b03bfe5",
+    "photo_kind": "PALLET",
+    "tag_suffix": "1-2"
+  }
+}
+--- exception-photo AREA -> 201
+{
+  "photo": {
+    "photo_id": "a8858f68-bd87-40af-b6dd-de6c4acbc989",
+    "photo_kind": "AREA",
+    "tag_suffix": "1-2"
+  }
+}
+--- exception-photo EXCEPTION -> 201
+{
+  "photo": {
+    "photo_id": "efa041be-b352-4fef-a40f-5aaffe9bf179",
+    "photo_kind": "EXCEPTION",
+    "tag_suffix": "1-2"
+  }
+}
+--- exception-photo bad kind -> 400
+{
+  "allowed_photo_kinds": [
+    "PALLET",
+    "AREA",
+    "EXCEPTION"
+  ],
+  "error": "invalid_photo_kind",
+  "message": "照片类型必须是 PALLET、AREA 或 EXCEPTION"
+}
+--- mixed confirm -> 200
+{
+  "confirmation": {
+    "balance_after": "0.000",
+    "bin_id": 1,
+    "client_device_id": "EV-B49",
+    "confirmation_id": "60a1a577-5ead-4147-a966-0feed046b250",
+    "idempotency_key": "b49-evidence-ae44580c-c6a4-4c1a-ae62-dba7d42caa37",
+    "location_path_snapshot": "RCV / RECV-01",
+    "outbound_at": "2026-12-11T14:21:07.877724+00:00",
+    "outbound_by": "admin",
+    "outbound_order_id": "332e06c5-0499-45c8-98c1-030673723498",
+    "previous_on_hand": "4.000",
+    "quantity": "4.000",
+    "task_id": "f07e9c51-b676-4c8c-81ac-2bad04b3d6b1",
+    "ticket_id": "dd30e9f7-9d26-4da6-a3be-a8193a2510c3"
+  },
+  "exception_count": 1,
+  "exceptions": [
+    {
+      "created_at": "2026-12-11T14:21:07.877724+00:00",
+      "created_by": "admin",
+      "photo_ids": {
+        "area": "f100ee4c-b133-4b98-8a64-94955133853f",
+        "note": "69c323b3-4eef-466c-8ee9-005e4561d272",
+        "physical": "9a164480-ddad-4f85-925b-6b5feaaa2a67"
+      },
+      "reason": "吊牌破损无法扫码",
+      "tag_suffix": "1-2"
+    }
+  ],
+  "order": {
+    "confirmed_at": "2026-12-11T14:21:07.877724+00:00",
+    "confirmed_by": "admin",
+    "created_at": "2026-12-11T14:21:07.877724+00:00",
+    "factory_shipment_no": "CX-20261027-001",
+    "loading": null,
+    "manifest_id": "43753135-32fe-45de-93ef-209c99a2196f",
+    "manifest_no": "OB-20261211142108-65b268",
+    "outbound_order_id": "332e06c5-0499-45c8-98c1-030673723498",
+    "outbound_order_no": "OUT-20261211-142108-E89535",
+    "source_file_name": "exc-outbound.xlsx",
+    "status": "OUTBOUND",
+    "updated_at": "2026-12-11T14:21:07.877724+00:00",
+    "warehouse_id": 1
+  },
+  "pallets": [
+    {
+      "evidence": "LABEL",
+      "label_recognition": {
+        "fields": {
+          "batch_no": "H4B90916F-BATCH-1",
+          "item_name": "船用支架",
+          "item_spec": "S-EXC",
+          "label_quantity": "4",
+          "material_code": "MAT-EXC",
+          "tag_suffix": "1-1"
+        },
+        "recognition_id": "d5cd05a4-49e7-4406-940b-4f9172be7ae5",
+        "status": "MATCHED"
+      },
+      "pallet_id": "d6b66cb9-cd86-4818-8909-545f75aa9bd7",
+      "photo": {
+        "content_type": "image/png",
+        "file_name": "pallet-label.png",
+        "file_sha256": "4ffd8bb30991e3a6f28d1d03f1aedcd02ccf8e0cc16bb9e969e7bc2bda1ddf03",
+        "file_size": 33,
+        "photo_id": "80363275-d9af-47fe-84ad-82a57a749a3e"
+      },
+      "tag_suffix": "1-1"
+    },
+    {
+      "evidence": "EXCEPTION",
+      "label_recognition": null,
+      "pallet_id": "2042db71-647b-4f40-b6b3-0c6bd866cfed",
+      "photo": {
+        "content_type": "image/png",
+        "file_name": "pallet.png",
+        "file_sha256": "4ffd8bb30991e3a6f28d1d03f1aedcd02ccf8e0cc16bb9e969e7bc2bda1ddf03",
+        "file_size": 33,
+        "photo_id": "9a164480-ddad-4f85-925b-6b5feaaa2a67"
+      },
+      "tag_suffix": "1-2"
+    }
+  ],
+  "summary": {
+    "line_count": 1,
+    "outbound_task_count": 1,
+    "pending_task_count": 0,
+    "shortage_line_count": 0,
+    "task_count": 1,
+    "total_allocated_quantity": "4.000",
+    "total_fulfilled_quantity": "4.000",
+    "total_required_quantity": "4.000"
+  },
+  "task": {
+    "confirmation": {
+      "confirmation_id": "60a1a577-5ead-4147-a966-0feed046b250",
+      "location_path_snapshot": "RCV / RECV-01",
+      "outbound_at": "2026-12-11T14:21:07.877724+00:00",
+      "outbound_by": "admin"
+    },
+    "engineering_no": "H4B90916F",
+    "expected_pallet_count": 2,
+    "expected_tag_suffixes": [
+      "1-1",
+      "1-2"
+    ],
+    "item_name": "船用支架",
+    "item_spec": "S-EXC",
+    "location_path_snapshot": "RCV / RECV-01",
+    "manufacturer_name": "测试船舶配件有限公司",
+    "material_code": "MAT-EXC",
+    "order_line_id": "bdda85b0-eae6-4ea8-8280-8992cc966f20",
+    "pallets": [
+      {
+        "batch_no": "H4B90916F-BATCH-1",
+        "factory_pallet_no": null,
+        "installation_pallet_no": null,
+        "pallet_id": "d6b66cb9-cd86-4818-8909-545f75aa9bd7",
+        "photo_created_at": "2026-12-11T14:21:07.877724+00:00",
+        "photo_id": "80363275-d9af-47fe-84ad-82a57a749a3e",
+        "status": "OUTBOUND",
+        "tag_suffix": "1-1"
+      },
+      {
+        "batch_no": "H4B90916F-BATCH-1",
+        "factory_pallet_no": null,
+        "installation_pallet_no": null,
+        "pallet_id": "2042db71-647b-4f40-b6b3-0c6bd866cfed",
+        "photo_created_at": "2026-12-11T14:21:07.877724+00:00",
+        "photo_id": "9a164480-ddad-4f85-925b-6b5feaaa2a67",
+        "status": "OUTBOUND",
+        "tag_suffix": "1-2"
+      }
+    ],
+    "planned_quantity": "4.000",
+    "production_drawing_no": "D-001",
+    "ship_no": "H4B90916F",
+    "source_row_no": "1",
+    "status": "OUTBOUND",
+    "task_id": "f07e9c51-b676-4c8c-81ac-2bad04b3d6b1",
+    "task_no": "OUT-20261211-142108-E89535-1-SY-20261211-211E6BCA4076",
+    "ticket_id": "dd30e9f7-9d26-4da6-a3be-a8193a2510c3",
+    "ticket_no": "T930101"
+  }
+}
+--- idempotent replay -> 200
+{
+  "confirmation": {
+    "balance_after": "0.000",
+    "bin_id": 1,
+    "client_device_id": "EV-B49",
+    "confirmation_id": "60a1a577-5ead-4147-a966-0feed046b250",
+    "idempotency_key": "b49-evidence-ae44580c-c6a4-4c1a-ae62-dba7d42caa37",
+    "location_path_snapshot": "RCV / RECV-01",
+    "outbound_at": "2026-12-11T14:21:07.877724+00:00",
+    "outbound_by": "admin",
+    "outbound_order_id": "332e06c5-0499-45c8-98c1-030673723498",
+    "previous_on_hand": "4.000",
+    "quantity": "4.000",
+    "task_id": "f07e9c51-b676-4c8c-81ac-2bad04b3d6b1",
+    "ticket_id": "dd30e9f7-9d26-4da6-a3be-a8193a2510c3"
+  },
+  "exception_count": 1,
+  "exceptions": [
+    {
+      "created_at": "2026-12-11T14:21:07.877724+00:00",
+      "created_by": "admin",
+      "photo_ids": {
+        "area": "f100ee4c-b133-4b98-8a64-94955133853f",
+        "note": "69c323b3-4eef-466c-8ee9-005e4561d272",
+        "physical": "9a164480-ddad-4f85-925b-6b5feaaa2a67"
+      },
+      "reason": "吊牌破损无法扫码",
+      "tag_suffix": "1-2"
+    }
+  ],
+  "pallets": [
+    {
+      "evidence": "LABEL",
+      "label_recognition": {
+        "fields": {
+          "batch_no": "H4B90916F-BATCH-1",
+          "item_name": "船用支架",
+          "item_spec": "S-EXC",
+          "label_quantity": "4",
+          "material_code": "MAT-EXC",
+          "tag_suffix": "1-1"
+        },
+        "recognition_id": "d5cd05a4-49e7-4406-940b-4f9172be7ae5",
+        "status": "MATCHED"
+      },
+      "pallet_id": "d6b66cb9-cd86-4818-8909-545f75aa9bd7",
+      "photo": {
+        "content_type": "image/png",
+        "file_name": "pallet-label.png",
+        "file_sha256": "4ffd8bb30991e3a6f28d1d03f1aedcd02ccf8e0cc16bb9e969e7bc2bda1ddf03",
+        "file_size": 33,
+        "photo_id": "80363275-d9af-47fe-84ad-82a57a749a3e"
+      },
+      "tag_suffix": "1-1"
+    },
+    {
+      "evidence": "EXCEPTION",
+      "label_recognition": null,
+      "pallet_id": "2042db71-647b-4f40-b6b3-0c6bd866cfed",
+      "photo": {
+        "content_type": "image/png",
+        "file_name": "pallet.png",
+        "file_sha256": "4ffd8bb30991e3a6f28d1d03f1aedcd02ccf8e0cc16bb9e969e7bc2bda1ddf03",
+        "file_size": 33,
+        "photo_id": "9a164480-ddad-4f85-925b-6b5feaaa2a67"
+      },
+      "tag_suffix": "1-2"
+    }
+  ]
+}
+--- all-exception confirm -> 200
+{
+  "confirmation": {
+    "balance_after": "0.000",
+    "bin_id": 1,
+    "client_device_id": "EV-B49",
+    "confirmation_id": "f96dec95-0e4e-4dc2-bf3e-5e8e303e5ad7",
+    "idempotency_key": "b49-evidence-25319be1-9ea5-4997-8210-b7cd5540b524",
+    "location_path_snapshot": "RCV / RECV-01",
+    "outbound_at": "2026-12-11T14:21:07.877724+00:00",
+    "outbound_by": "admin",
+    "outbound_order_id": "a5738352-1a5a-4c6c-9594-c086bb5c8f84",
+    "previous_on_hand": "4.000",
+    "quantity": "4.000",
+    "task_id": "ba73b233-bfea-439f-9042-9eb8d337511a",
+    "ticket_id": "61cd5db7-7431-4954-81aa-07452fbfe531"
+  },
+  "exception_count": 2,
+  "exceptions": [
+    {
+      "created_at": "2026-12-11T14:21:07.877724+00:00",
+      "created_by": "admin",
+      "photo_ids": {
+        "area": "45146156-9fa0-479e-b0b0-b53071eb54a1",
+        "note": "311eb8a0-30a5-4cab-acf7-71ffa89560d8",
+        "physical": "d66ff851-4211-4e3a-8f42-61ecd03b5a3d"
+      },
+      "reason": "吊牌破损无法扫码",
+      "tag_suffix": "1-1"
+    },
+    {
+      "created_at": "2026-12-11T14:21:07.877724+00:00",
+      "created_by": "admin",
+      "photo_ids": {
+        "area": "14d7e26d-2720-491a-b249-e5b356385584",
+        "note": "5ba325e4-7ede-4e53-a836-ab41398218a2",
+        "physical": "976cf04c-47f5-4e5c-9e84-2c57225feb08"
+      },
+      "reason": "吊牌破损无法扫码",
+      "tag_suffix": "1-2"
+    }
+  ],
+  "pallets": [
+    {
+      "evidence": "EXCEPTION",
+      "label_recognition": null,
+      "pallet_id": "4fa2bde9-94d0-4225-b3f3-8c7ef48b3a52",
+      "photo": {
+        "content_type": "image/png",
+        "file_name": "pallet.png",
+        "file_sha256": "4ffd8bb30991e3a6f28d1d03f1aedcd02ccf8e0cc16bb9e969e7bc2bda1ddf03",
+        "file_size": 33,
+        "photo_id": "d66ff851-4211-4e3a-8f42-61ecd03b5a3d"
+      },
+      "tag_suffix": "1-1"
+    },
+    {
+      "evidence": "EXCEPTION",
+      "label_recognition": null,
+      "pallet_id": "774cfe5c-3e44-4df8-b24a-6c3ecf6e58a3",
+      "photo": {
+        "content_type": "image/png",
+        "file_name": "pallet.png",
+        "file_sha256": "4ffd8bb30991e3a6f28d1d03f1aedcd02ccf8e0cc16bb9e969e7bc2bda1ddf03",
+        "file_size": 33,
+        "photo_id": "976cf04c-47f5-4e5c-9e84-2c57225feb08"
+      },
+      "tag_suffix": "1-2"
+    }
+  ]
+}
+--- missing photo -> 400
+{
+  "error": "exception_evidence_invalid",
+  "message": "异常照片不存在",
+  "photo_id": "13f23042-55cd-459c-8851-1c153192ca6b"
+}
+--- OUTBOUND role -> 403
+{
+  "error": "exception_role_forbidden",
+  "message": "异常出库只能由主管发起",
+  "required_roles": [
+    "SHIPYARD_MANAGER",
+    "ADMIN"
+  ],
+  "role": "OUTBOUND"
+}
+.
+1 passed in 6.43s

@@ -1,0 +1,44 @@
+# B52 契约对拍（B51 的 409 outbound_order_loaded）
+
+=== 后端实际响应（docs/evidence/51/51-after.txt:5-12，B51 已验收） ===
+--- reverse while loaded -> 409
+{
+  "error": "outbound_order_loaded",
+  "message": "该出库单已装车，请先撤销装车",
+  "outbound_order_id": "ef8b01a5-097e-4ed9-abff-8917d9f0cf1b",
+  "outbound_order_no": "OUT-20261211-145739-338F2D",
+  "status": "LOADED"
+}
+
+=== 错误码来源（docs/evidence/51/51-code-diff.txt:22） ===
++    code = "outbound_order_loaded"
+
+=== 管理端映射（admin/src/components/OutboundReverseModal.jsx:12-31） ===
+  11| // raw message is deliberately never read or rendered.
+  12| function reverseErrorMessage(status, code, t) {
+  13|   if (status === 409) {
+  14|     if (code === 'outbound_reversal_exists') {
+  15|       return t('shipyardOutbound.reverse.errors.exists');
+  16|     }
+  17|     if (code === 'outbound_task_not_outbound') {
+  18|       return t('shipyardOutbound.reverse.errors.notOutbound');
+  19|     }
+  20|     // The reversal is blocked until the loading itself is undone: the order is
+  21|     // LOADED, so the ledger cannot be rolled back yet.
+  22|     if (code === 'outbound_order_loaded') {
+  23|       return t('shipyardOutbound.reverse.errors.loaded');
+  24|     }
+  25|     return t('shipyardOutbound.reverse.errors.generic');
+  26|   }
+  27|   if (status === 404) return t('shipyardOutbound.reverse.errors.notFound');
+  28|   if (status === 403) return t('shipyardOutbound.reverse.errors.forbidden');
+  29|   return t('shipyardOutbound.reverse.errors.generic');
+  30| }
+  31| 
+
+=== 字段对拍 ===
+后端 error 字段        : outbound_order_loaded          -> 前端 code === 'outbound_order_loaded'  ✓
+后端 HTTP 状态         : 409                           -> status === 409 分支内  ✓
+后端 message（中文）   : 该出库单已装车，请先撤销装车    -> 前端不读取、不渲染  ✓（断言一用英文 message 证伪）
+后端 details 三个字段  : outbound_order_id/no/status  -> 前端不拼进文案（任务书第三节要求）✓
+文案 key               : shipyardOutbound.reverse.errors.loaded  ✓ 中英各 1 条

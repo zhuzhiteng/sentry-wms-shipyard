@@ -1,0 +1,78 @@
+B39 拆票 —— 改动后（docker restart sentry-api 之后，同一请求）
+
+命令：
+  $ docker restart sentry-api
+  $ docker exec sentry-api python -c "import requests;print(requests.get('http://127.0.0.1:5000/api/health',timeout=10).status_code)"
+  200
+  $ docker exec sentry-api sh -c 'cd /app && python /tmp/b39_live.py after'
+
+拆 1 组（4 件 / 2 托，把 1-2 拆到 BULK-02）：
+
+{
+  "mode": "after",
+  "http_status": 200,
+  "request_sent_splits": [
+    {
+      "bin_id": 13,
+      "tag_suffixes": [
+        "1-2"
+      ],
+      "reason": "目标区域放不下（B39 现场证据）"
+    }
+  ],
+  "response_has_splits_key": true,
+  "response_splits": [
+    {
+      "bin_code": "BULK-02",
+      "location_path_snapshot": "BULK / BULK-02",
+      "new_ticket_id": "eeea3804-63e0-4638-9ec7-870b6b7c230b",
+      "new_ticket_no": "SY-20261211-090E82A5C0AB",
+      "pallet_count": 1,
+      "part_index": 2,
+      "quantity": "2.000",
+      "reason": "目标区域放不下（B39 现场证据）",
+      "source_balance_after": "2.000",
+      "source_ticket_id": "52e32b64-8a56-47e4-9143-f5f68fb3f210",
+      "split_at": "2026-12-11T07:37:19.363755+00:00",
+      "split_by": "demo_shipyard_manager",
+      "split_id": "4bc3b943-75d0-4000-8408-95fd9b2969db"
+    }
+  ],
+  "receipt_received_quantity": "2.000",
+  "ticket": {
+    "ticket_id": "52e32b64-8a56-47e4-9143-f5f68fb3f210",
+    "declared_quantity": "2.000",
+    "received_quantity": "2.000"
+  },
+  "error": null,
+  "message": null,
+  "tickets_of_line": [
+    {
+      "ticket_no": "SY-20261211-8D362493519E",
+      "part_index": 1,
+      "declared": "2.000",
+      "received": "2.000",
+      "on_hand": "2.000",
+      "bin": "BULK-01",
+      "is_split": false,
+      "expected_pallets": null
+    },
+    {
+      "ticket_no": "SY-20261211-090E82A5C0AB",
+      "part_index": 2,
+      "declared": "2.000",
+      "received": "2.000",
+      "on_hand": "2.000",
+      "bin": "BULK-02",
+      "is_split": true,
+      "expected_pallets": 1
+    }
+  ],
+  "split_records": 1,
+  "receipt_ledger_rows": 1,
+  "line_status": "RECEIVED",
+  "manifest_no": "IN-B39-EVID-3A02A26C"
+}
+
+要点：原票只留 2.000（收货行收到的本次实收 2.000），新票 2.000 在 BULK-02，
+拆分记录 1 条，库存流水仍只有 1 条（拆票本身不写流水），清单行 RECEIVED。

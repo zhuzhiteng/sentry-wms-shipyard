@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { api } from '../api.js';
 import PageHeader from '../components/PageHeader.jsx';
 import { useWarehouse } from '../warehouse.jsx';
@@ -38,16 +39,16 @@ function isoToLocalInput(value) {
   return local.toISOString().slice(0, 16);
 }
 
-async function loadSettingsData(warehouseId) {
+async function loadSettingsData(warehouseId, t) {
   const [bindingResponse, mappingResponse, locationResponse] = await Promise.all([
     api.get('/shipyard/bindings?active_only=false'),
     api.get(`/shipyard/zone-mappings?warehouse_id=${warehouseId}&active_only=false`),
     api.get(`/shipyard/zone-mapping-options?warehouse_id=${warehouseId}`),
   ]);
   const [bindingData, mappingData, locationData] = await Promise.all([
-    requireJson(bindingResponse, '无法读取船号绑定'),
-    requireJson(mappingResponse, '无法读取区域定置'),
-    requireJson(locationResponse, '无法读取库区选项'),
+    requireJson(bindingResponse, t('shipyardSettings.errors.loadBindings')),
+    requireJson(mappingResponse, t('shipyardSettings.errors.loadMappings')),
+    requireJson(locationResponse, t('shipyardSettings.errors.loadLocations')),
   ]);
   return {
     bindings: bindingData.bindings || [],
@@ -57,6 +58,7 @@ async function loadSettingsData(warehouseId) {
 }
 
 export default function ShipyardSettings() {
+  const { t } = useTranslation();
   const { warehouseId } = useWarehouse();
   const [bindings, setBindings] = useState([]);
   const [mappings, setMappings] = useState([]);
@@ -82,7 +84,7 @@ export default function ShipyardSettings() {
     if (!warehouseId) return;
     setBusy('load');
     try {
-      const data = await loadSettingsData(warehouseId);
+      const data = await loadSettingsData(warehouseId, t);
       setBindings(data.bindings);
       setMappings(data.mappings);
       setLocations(data.locations);
@@ -91,12 +93,12 @@ export default function ShipyardSettings() {
     } finally {
       setBusy('');
     }
-  }, [warehouseId]);
+  }, [warehouseId, t]);
 
   useEffect(() => {
     if (!warehouseId) return undefined;
     let cancelled = false;
-    loadSettingsData(warehouseId)
+    loadSettingsData(warehouseId, t)
       .then((data) => {
         if (cancelled) return;
         setBindings(data.bindings);
@@ -109,7 +111,7 @@ export default function ShipyardSettings() {
     return () => {
       cancelled = true;
     };
-  }, [warehouseId]);
+  }, [warehouseId, t]);
 
   function resetBinding() {
     setEditingBinding(null);
@@ -144,10 +146,12 @@ export default function ShipyardSettings() {
       const response = editingBinding
         ? await api.put(`/shipyard/bindings/${editingBinding.binding_id}`, body)
         : await api.post('/shipyard/bindings', body);
-      await requireJson(response, '保存船号绑定失败');
+      await requireJson(response, t('shipyardSettings.errors.saveBinding'));
       setNotice({
         type: 'success',
-        message: editingBinding ? '船号绑定已更新' : '船号绑定已创建',
+        message: editingBinding
+          ? t('shipyardSettings.messages.bindingUpdated')
+          : t('shipyardSettings.messages.bindingCreated'),
       });
       resetBinding();
       await load();
@@ -165,10 +169,12 @@ export default function ShipyardSettings() {
         status,
         ...(status === 'ACTIVE' ? { effective_to: null } : {}),
       });
-      await requireJson(response, '更新绑定状态失败');
+      await requireJson(response, t('shipyardSettings.errors.bindingStatus'));
       setNotice({
         type: 'success',
-        message: status === 'ACTIVE' ? '绑定已启用' : '绑定已停用',
+        message: status === 'ACTIVE'
+          ? t('shipyardSettings.messages.bindingEnabled')
+          : t('shipyardSettings.messages.bindingDisabled'),
       });
       await load();
     } catch (error) {
@@ -213,10 +219,12 @@ export default function ShipyardSettings() {
             ...body,
             warehouse_id: warehouseId,
           });
-      await requireJson(response, '保存区域定置失败');
+      await requireJson(response, t('shipyardSettings.errors.saveMapping'));
       setNotice({
         type: 'success',
-        message: editingMapping ? '区域定置已更新' : '区域定置已创建',
+        message: editingMapping
+          ? t('shipyardSettings.messages.mappingUpdated')
+          : t('shipyardSettings.messages.mappingCreated'),
       });
       resetMapping();
       await load();
@@ -234,10 +242,12 @@ export default function ShipyardSettings() {
         status,
         ...(status === 'ACTIVE' ? { effective_to: null } : {}),
       });
-      await requireJson(response, '更新区域状态失败');
+      await requireJson(response, t('shipyardSettings.errors.mappingStatus'));
       setNotice({
         type: 'success',
-        message: status === 'ACTIVE' ? '区域定置已启用' : '区域定置已停用',
+        message: status === 'ACTIVE'
+          ? t('shipyardSettings.messages.mappingEnabled')
+          : t('shipyardSettings.messages.mappingDisabled'),
       });
       await load();
     } catch (error) {
@@ -250,40 +260,43 @@ export default function ShipyardSettings() {
   if (!warehouseId) {
     return (
       <div>
-        <PageHeader title="船厂后台设置" />
-        <div className="settings-section">请先在顶部选择仓库。</div>
+        <PageHeader title={t('shipyardSettings.page.title')} />
+        <div className="settings-section">{t('shipyardSettings.page.warehouseRequired')}</div>
       </div>
     );
   }
 
   return (
     <div className="shipyard-page">
-      <PageHeader title="船厂后台设置">
+      <PageHeader title={t('shipyardSettings.page.title')}>
         <button className="btn" onClick={load} disabled={busy === 'load'}>
-          {busy === 'load' ? '读取中…' : '刷新'}
+          {busy === 'load'
+            ? t('shipyardSettings.page.loading')
+            : t('shipyardSettings.page.refresh')}
         </button>
       </PageHeader>
 
       {notice && (
         <div className={`shipyard-notice shipyard-notice-${notice.type}`} role="status">
           <span>{notice.message}</span>
-          <button className="btn btn-sm" onClick={() => setNotice(null)}>关闭</button>
+          <button className="btn btn-sm" onClick={() => setNotice(null)}>
+            {t('common.close')}
+          </button>
         </div>
       )}
 
       <section className="settings-section">
         <div className="shipyard-section-heading">
           <div>
-            <h3>全局船号 / 工程号 / 制作图绑定</h3>
+            <h3>{t('shipyardSettings.bindings.title')}</h3>
             <p className="settings-note">
-              所有仓库共享这组船号主数据。修改需要船厂主管角色和设置页权限，并会写入审计；
-              仓库隔离适用于清单、票货、托盘、照片和区域定置。
+              {t('shipyardSettings.bindings.note')}
             </p>
           </div>
         </div>
         <form className="shipyard-settings-form" onSubmit={saveBinding}>
           <label>
-            <span>船号</span>
+            <span>{t('shipyardSettings.fields.shipNo')}</span>
             <input
               className="input"
               required
@@ -295,7 +308,7 @@ export default function ShipyardSettings() {
             />
           </label>
           <label>
-            <span>工程号</span>
+            <span>{t('shipyardSettings.fields.engineeringNo')}</span>
             <input
               className="input"
               value={bindingForm.engineering_no}
@@ -306,7 +319,7 @@ export default function ShipyardSettings() {
             />
           </label>
           <label>
-            <span>制作图编号</span>
+            <span>{t('shipyardSettings.fields.productionDrawingNo')}</span>
             <input
               className="input"
               value={bindingForm.production_drawing_no}
@@ -317,7 +330,7 @@ export default function ShipyardSettings() {
             />
           </label>
           <label>
-            <span>厂家</span>
+            <span>{t('shipyardSettings.fields.manufacturer')}</span>
             <input
               className="input"
               value={bindingForm.manufacturer_name}
@@ -328,7 +341,7 @@ export default function ShipyardSettings() {
             />
           </label>
           <label>
-            <span>生效时间</span>
+            <span>{t('shipyardSettings.fields.effectiveFrom')}</span>
             <input
               className="input"
               type="datetime-local"
@@ -341,11 +354,13 @@ export default function ShipyardSettings() {
           </label>
           <div className="shipyard-actions">
             <button className="btn btn-primary" disabled={busy === 'binding'}>
-              {editingBinding ? '保存修改' : '新增绑定'}
+              {editingBinding
+                ? t('shipyardSettings.actions.saveChanges')
+                : t('shipyardSettings.actions.createBinding')}
             </button>
             {editingBinding && (
               <button type="button" className="btn" onClick={resetBinding}>
-                取消编辑
+                {t('shipyardSettings.actions.cancelEdit')}
               </button>
             )}
           </div>
@@ -355,12 +370,12 @@ export default function ShipyardSettings() {
           <table>
             <thead>
               <tr>
-                <th>船号</th>
-                <th>工程号</th>
-                <th>制作图</th>
-                <th>厂家</th>
-                <th>生效时间</th>
-                <th>状态</th>
+                <th>{t('shipyardSettings.bindings.columns.shipNo')}</th>
+                <th>{t('shipyardSettings.bindings.columns.engineeringNo')}</th>
+                <th>{t('shipyardSettings.bindings.columns.drawing')}</th>
+                <th>{t('shipyardSettings.bindings.columns.manufacturer')}</th>
+                <th>{t('shipyardSettings.bindings.columns.effectiveFrom')}</th>
+                <th>{t('shipyardSettings.bindings.columns.status')}</th>
                 <th />
               </tr>
             </thead>
@@ -374,12 +389,14 @@ export default function ShipyardSettings() {
                   <td>{binding.effective_from?.slice(0, 16).replace('T', ' ')}</td>
                   <td>
                     <span className={`shipyard-status shipyard-status-${binding.status.toLowerCase()}`}>
-                      {binding.status === 'ACTIVE' ? '生效' : '停用'}
+                      {binding.status === 'ACTIVE'
+                        ? t('shipyardSettings.status.active')
+                        : t('shipyardSettings.status.inactive')}
                     </span>
                   </td>
                   <td className="shipyard-actions">
                     <button className="btn btn-sm" onClick={() => editBinding(binding)}>
-                      编辑
+                      {t('common.edit')}
                     </button>
                     <button
                       className="btn btn-sm"
@@ -389,13 +406,19 @@ export default function ShipyardSettings() {
                       )}
                       disabled={busy === `binding-${binding.binding_id}`}
                     >
-                      {binding.status === 'ACTIVE' ? '停用' : '启用'}
+                      {binding.status === 'ACTIVE'
+                        ? t('shipyardSettings.actions.deactivate')
+                        : t('shipyardSettings.actions.activate')}
                     </button>
                   </td>
                 </tr>
               ))}
               {!bindings.length && (
-                <tr><td colSpan="7" className="empty-state">还没有船号绑定</td></tr>
+                <tr>
+                  <td colSpan="7" className="empty-state">
+                    {t('shipyardSettings.bindings.empty')}
+                  </td>
+                </tr>
               )}
             </tbody>
           </table>
@@ -405,15 +428,15 @@ export default function ShipyardSettings() {
       <section className="settings-section">
         <div className="shipyard-section-heading">
           <div>
-            <h3>区域 / 船号定置</h3>
+            <h3>{t('shipyardSettings.mappings.title')}</h3>
             <p className="settings-note">
-              当前仓库：每条船号同一时间只能配置一个主入库区域。
+              {t('shipyardSettings.mappings.note')}
             </p>
           </div>
         </div>
         <form className="shipyard-settings-form" onSubmit={saveMapping}>
           <label>
-            <span>二级区域</span>
+            <span>{t('shipyardSettings.fields.bin')}</span>
             <select
               className="input"
               required
@@ -423,7 +446,7 @@ export default function ShipyardSettings() {
                 bin_id: event.target.value,
               })}
             >
-              <option value="">选择区域</option>
+              <option value="">{t('shipyardSettings.fields.binPlaceholder')}</option>
               {locationsByZone.map(([zoneLabel, zoneLocations]) => (
                 <optgroup key={zoneLabel} label={zoneLabel}>
                   {zoneLocations.map((location) => (
@@ -436,7 +459,7 @@ export default function ShipyardSettings() {
             </select>
           </label>
           <label>
-            <span>船号</span>
+            <span>{t('shipyardSettings.fields.shipNo')}</span>
             <input
               className="input"
               required
@@ -462,10 +485,10 @@ export default function ShipyardSettings() {
                 is_primary: event.target.checked,
               })}
             />
-            <span>作为主入库区域</span>
+            <span>{t('shipyardSettings.fields.isPrimary')}</span>
           </label>
           <label>
-            <span>生效时间</span>
+            <span>{t('shipyardSettings.fields.effectiveFrom')}</span>
             <input
               className="input"
               type="datetime-local"
@@ -478,11 +501,13 @@ export default function ShipyardSettings() {
           </label>
           <div className="shipyard-actions">
             <button className="btn btn-primary" disabled={busy === 'mapping'}>
-              {editingMapping ? '保存修改' : '新增定置'}
+              {editingMapping
+                ? t('shipyardSettings.actions.saveChanges')
+                : t('shipyardSettings.actions.createMapping')}
             </button>
             {editingMapping && (
               <button type="button" className="btn" onClick={resetMapping}>
-                取消编辑
+                {t('shipyardSettings.actions.cancelEdit')}
               </button>
             )}
           </div>
@@ -492,11 +517,11 @@ export default function ShipyardSettings() {
           <table>
             <thead>
               <tr>
-                <th>船号</th>
-                <th>完整区域</th>
-                <th>主区域</th>
-                <th>生效时间</th>
-                <th>状态</th>
+                <th>{t('shipyardSettings.mappings.columns.shipNo')}</th>
+                <th>{t('shipyardSettings.mappings.columns.zoneBin')}</th>
+                <th>{t('shipyardSettings.mappings.columns.primary')}</th>
+                <th>{t('shipyardSettings.mappings.columns.effectiveFrom')}</th>
+                <th>{t('shipyardSettings.mappings.columns.status')}</th>
                 <th />
               </tr>
             </thead>
@@ -505,16 +530,22 @@ export default function ShipyardSettings() {
                 <tr key={mapping.mapping_id}>
                   <td>{mapping.ship_no}</td>
                   <td>{mapping.location_path}</td>
-                  <td>{mapping.is_primary ? '是' : '否'}</td>
+                  <td>
+                    {mapping.is_primary
+                      ? t('shipyardSettings.mappings.yes')
+                      : t('shipyardSettings.mappings.no')}
+                  </td>
                   <td>{mapping.effective_from?.slice(0, 16).replace('T', ' ')}</td>
                   <td>
                     <span className={`shipyard-status shipyard-status-${mapping.status.toLowerCase()}`}>
-                      {mapping.status === 'ACTIVE' ? '生效' : '停用'}
+                      {mapping.status === 'ACTIVE'
+                        ? t('shipyardSettings.status.active')
+                        : t('shipyardSettings.status.inactive')}
                     </span>
                   </td>
                   <td className="shipyard-actions">
                     <button className="btn btn-sm" onClick={() => editMapping(mapping)}>
-                      编辑
+                      {t('common.edit')}
                     </button>
                     <button
                       className="btn btn-sm"
@@ -524,13 +555,19 @@ export default function ShipyardSettings() {
                       )}
                       disabled={busy === `mapping-${mapping.mapping_id}`}
                     >
-                      {mapping.status === 'ACTIVE' ? '停用' : '启用'}
+                      {mapping.status === 'ACTIVE'
+                        ? t('shipyardSettings.actions.deactivate')
+                        : t('shipyardSettings.actions.activate')}
                     </button>
                   </td>
                 </tr>
               ))}
               {!mappings.length && (
-                <tr><td colSpan="6" className="empty-state">还没有区域定置</td></tr>
+                <tr>
+                  <td colSpan="6" className="empty-state">
+                    {t('shipyardSettings.mappings.empty')}
+                  </td>
+                </tr>
               )}
             </tbody>
           </table>

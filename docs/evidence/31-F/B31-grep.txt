@@ -1,0 +1,16 @@
+B31 禁用词复检（工作区）
+命令：git grep -n "库区\|仓位\|存放位置\|存放库位\|货位\|波次" -- <船厂页面/组件>
+  admin/src/pages/ShipyardInbound.jsx: 0 处
+  admin/src/pages/ShipyardOutbound.jsx: 0 处
+  admin/src/pages/ShipyardAcceptance.jsx: 0 处
+  admin/src/pages/ShipyardInventory.jsx: 0 处
+  admin/src/pages/ShipyardSettings.jsx: 0 处
+  admin/src/components/ShipyardCountCreateModal.jsx: 0 处
+  admin/src/components/ShipyardCountDetailModal.jsx: 0 处
+  合计：0 处
+
+语言包范围（四个船厂 section）：
+  命中：0 处 []
+
+范围外（按任务书第 3 条不动）：zones 通用页面仍使用「库区」11 处；shortage 报告不在本批范围。
+旧叫法复检：到货清单 / 盘点任务 / 反冲 / 回滚 在四个 section 内命中数为 0

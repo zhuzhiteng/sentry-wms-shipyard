@@ -1,0 +1,23 @@
+=== B64 改动路径（vs 9f40278） ===
+M miniprogram/pages/outbound/index.js
+M miniprogram/pages/outbound/index.wxml
+M miniprogram/pages/outbound/index.wxss（首次提交 1bbebd7 内）
+M miniprogram/tests/outbound-handover.test.js
+A miniprogram/utils/time.js（新增）
+A miniprogram/tests/time.test.js（新增）
+
+=== 本批之外的路径：无（未提交、未回退） ===
+工作树里 docs/shipyard/decision-log.md 的在途改动属计划会话（D-36 补「业务时间统一北京时间」），不在本批提交范围。
+
+=== diffstat（仅本批路径） ===
+ miniprogram/pages/outbound/index.js         | 317 +++++++++++++++++++++--
+ miniprogram/pages/outbound/index.wxml       |  87 ++++++-
+ miniprogram/pages/outbound/index.wxss       |  79 ++++++
+ miniprogram/tests/outbound-handover.test.js | 388 ++++++++++++++++++++++++++++
+ 4 files changed, 846 insertions(+), 25 deletions(-)
+
+=== 时间显示核对（miniprogram 全量搜索 getFullYear/getMonth/getHours/toLocaleString） ===
+出库页：装车时间 loaded_at_text、任务确认时间 outbound_at_text、签收时间 time_text —— 全部走 utils/time.formatBeijing。
+出库列表：无时间字段。
+收货页 pages/receive/index.wxml:66：created_at 直接显示后端 ISO 字符串（含偏移，不存在时区错位；只是未格式化）—— 本批不改，已在报告列出。
+其它页面：未发现本地时区格式化代码（无 getFullYear/getMonth/getDate/getHours/toLocaleString 调用）。

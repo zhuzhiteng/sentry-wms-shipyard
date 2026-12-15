@@ -1,0 +1,8 @@
+批次 04-F 基线（继承自 B03 验收后的主干 cbda4b2）
+继承来源：docs/evidence/03-F/B03-after.txt（同一 commit 的实测输出）
+
+Test Files  35 passed (35)
+     Tests  210 passed (210)
+
+dist/assets/index-*.js  759,181 B   (B03 构建实测)
+语言包：en / zh-CN 各 226 key，无 dashboard.* 命名空间

@@ -1,0 +1,109 @@
+# B41 / migration 098 - applied twice to sentry_test and sentry (2026-12-11)
+# FIRST application (16:33 local) printed, per database, exit=0:
+#   run=1 db=sentry_test exit=0  -> ALTER TABLE / CREATE INDEX / CREATE INDEX / COMMIT
+#   run=1 db=sentry     exit=0  -> ALTER TABLE / CREATE INDEX / CREATE INDEX / COMMIT
+# The transcript below is a later re-run, which is why it reports "already exists".
+# command: Get-Content db/migrations/098_shipyard_outbound_unload.sql -Raw | docker exec -i sentry-db psql -U sentry -d <db> -v ON_ERROR_STOP=1
+
+## run 1 on sentry_test : exit=0
+SET
+SET
+BEGIN
+ALTER TABLE
+ALTER TABLE
+NOTICE:  column "voided_at" of relation "shipyard_outbound_loading_confirmations" already exists, skipping
+NOTICE:  column "voided_by" of relation "shipyard_outbound_loading_confirmations" already exists, skipping
+NOTICE:  column "void_reason" of relation "shipyard_outbound_loading_confirmations" already exists, skipping
+NOTICE:  constraint "uq_shipyard_outbound_loading_order" of relation "shipyard_outbound_loading_confirmations" does not exist, skipping
+NOTICE:  constraint "uq_shipyard_outbound_loading_idempotency" of relation "shipyard_outbound_loading_confirmations" does not exist, skipping
+ALTER TABLE
+CREATE INDEX
+NOTICE:  relation "uq_shipyard_outbound_loading_order" already exists, skipping
+NOTICE:  relation "uq_shipyard_outbound_loading_idempotency" already exists, skipping
+CREATE INDEX
+COMMIT
+
+## run 1 on sentry : exit=0
+SET
+SET
+BEGIN
+ALTER TABLE
+NOTICE:  column "voided_at" of relation "shipyard_outbound_loading_confirmations" already exists, skipping
+NOTICE:  column "voided_by" of relation "shipyard_outbound_loading_confirmations" already exists, skipping
+NOTICE:  column "void_reason" of relation "shipyard_outbound_loading_confirmations" already exists, skipping
+ALTER TABLE
+NOTICE:  constraint "uq_shipyard_outbound_loading_order" of relation "shipyard_outbound_loading_confirmations" does not exist, skipping
+NOTICE:  constraint "uq_shipyard_outbound_loading_idempotency" of relation "shipyard_outbound_loading_confirmations" does not exist, skipping
+ALTER TABLE
+NOTICE:  relation "uq_shipyard_outbound_loading_order" already exists, skipping
+CREATE INDEX
+NOTICE:  relation "uq_shipyard_outbound_loading_idempotency" already exists, skipping
+CREATE INDEX
+COMMIT
+
+## run 2 on sentry_test : exit=0
+SET
+SET
+BEGIN
+NOTICE:  column "voided_at" of relation "shipyard_outbound_loading_confirmations" already exists, skipping
+NOTICE:  column "voided_by" of relation "shipyard_outbound_loading_confirmations" already exists, skipping
+NOTICE:  column "void_reason" of relation "shipyard_outbound_loading_confirmations" already exists, skipping
+NOTICE:  constraint "uq_shipyard_outbound_loading_order" of relation "shipyard_outbound_loading_confirmations" does not exist, skipping
+NOTICE:  constraint "uq_shipyard_outbound_loading_idempotency" of relation "shipyard_outbound_loading_confirmations" does not exist, skipping
+ALTER TABLE
+ALTER TABLE
+ALTER TABLE
+CREATE INDEX
+NOTICE:  relation "uq_shipyard_outbound_loading_order" already exists, skipping
+CREATE INDEX
+NOTICE:  relation "uq_shipyard_outbound_loading_idempotency" already exists, skipping
+COMMIT
+
+## run 2 on sentry : exit=0
+SET
+SET
+BEGIN
+ALTER TABLE
+NOTICE:  column "voided_at" of relation "shipyard_outbound_loading_confirmations" already exists, skipping
+NOTICE:  column "voided_by" of relation "shipyard_outbound_loading_confirmations" already exists, skipping
+NOTICE:  column "void_reason" of relation "shipyard_outbound_loading_confirmations" already exists, skipping
+NOTICE:  constraint "uq_shipyard_outbound_loading_order" of relation "shipyard_outbound_loading_confirmations" does not exist, skipping
+ALTER TABLE
+NOTICE:  constraint "uq_shipyard_outbound_loading_idempotency" of relation "shipyard_outbound_loading_confirmations" does not exist, skipping
+ALTER TABLE
+NOTICE:  relation "uq_shipyard_outbound_loading_order" already exists, skipping
+CREATE INDEX
+NOTICE:  relation "uq_shipyard_outbound_loading_idempotency" already exists, skipping
+CREATE INDEX
+COMMIT
+
+## schema after 098 (sentry)
+       column_name       |        data_type         | is_nullable 
+-------------------------+--------------------------+-------------
+ loading_confirmation_id | uuid                     | NO
+ outbound_order_id       | uuid                     | NO
+ idempotency_key         | character varying        | NO
+ notes                   | character varying        | YES
+ client_device_id        | character varying        | YES
+ loaded_by               | character varying        | NO
+ loaded_at               | timestamp with time zone | NO
+ created_at              | timestamp with time zone | NO
+ voided_at               | timestamp with time zone | YES
+ voided_by               | character varying        | YES
+ void_reason             | character varying        | YES
+(11 rows)
+
+                  indexname                   |                                                                                         indexdef                                                                                          
+----------------------------------------------+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ shipyard_outbound_loading_confirmations_pkey | CREATE UNIQUE INDEX shipyard_outbound_loading_confirmations_pkey ON public.shipyard_outbound_loading_confirmations USING btree (loading_confirmation_id)
+ uq_shipyard_outbound_loading_idempotency     | CREATE UNIQUE INDEX uq_shipyard_outbound_loading_idempotency ON public.shipyard_outbound_loading_confirmations USING btree (outbound_order_id, idempotency_key) WHERE (voided_at IS NULL)
+ uq_shipyard_outbound_loading_order           | CREATE UNIQUE INDEX uq_shipyard_outbound_loading_order ON public.shipyard_outbound_loading_confirmations USING btree (outbound_order_id) WHERE (voided_at IS NULL)
+(3 rows)
+
+                            conname                             |                                           pg_get_constraintdef                                            
+----------------------------------------------------------------+-----------------------------------------------------------------------------------------------------------
+ shipyard_outbound_loading_confirmations_outbound_order_id_fkey | FOREIGN KEY (outbound_order_id) REFERENCES shipyard_outbound_orders(outbound_order_id) ON DELETE RESTRICT
+ shipyard_outbound_loading_confirmations_pkey                   | PRIMARY KEY (loading_confirmation_id)
+(2 rows)
+
+

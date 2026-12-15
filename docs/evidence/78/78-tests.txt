@@ -1,0 +1,27 @@
+B78 test inventory
+
+New unit file admin/src/test/login-hydration.test.jsx (2 tests):
+  1. 登录响应缺少 allowed_pages 时调用 /auth/me 补全，并渲染主管侧栏入口
+  2. /auth/me 非 ok 时登录成功并回退登录响应中的 user
+
+Targeted run (admin/, Node v20.19.0):
+  npm test -- src/test/login-hydration.test.jsx src/test/login-role.test.jsx src/test/auth-flow.test.jsx
+  Result: 3 files / 14 tests passed (exit 0).
+
+Full unit suite (admin/, npm test; E2E excluded):
+  46 files / 483 tests passed, exit 0.
+  Baseline was 45 files / 481 tests; B78 adds one file and 2 tests.
+  No existing test file or assertion was changed; no existing mock needed a stub.
+
+Existing E2E (host mode, 1 worker, E2E cache cleared before the run):
+  1. business-chains.spec.js: 装车闸门 → 退回入库 → 撤销装车
+  2. business-chains.spec.js: 拆票：只拆 1 托，原票少 1 托、新票存在
+  3. business-chains.spec.js: 隔离合格回库：隔离 1 件后从库存页合格回库
+  4. smoke.spec.js: 打开一张已装车出库单的退回入库弹窗并取消，不提交
+  Result: 4 passed (11.9s), Playwright exit=0, restore exit=0.
+
+Lint note: `npx eslint src/auth.jsx src/test/login-hydration.test.jsx`
+reports only the pre-existing react-refresh/only-export-components error
+for useAuth in auth.jsx (line 90). The new test file adds no lint error.
+The repository-wide `npm run lint` baseline is not green (pre-existing
+75 errors / 20 warnings outside this batch) and is not used as a B78 gate.

@@ -1,0 +1,15 @@
+### health
+200
+--- before: exception-photos -> 404
+<!doctype html>
+<html lang=en>
+<title>404 Not Found</title>
+<h1>Not Found</h1>
+<p>The requested URL was not found on the server. If you entered the URL manually please check your spelling and try again.</p>
+
+--- before: confirm with exceptions -> 400
+{"details":[{"loc":["exceptions"],"msg":"Unknown field: exceptions","type":"extra_forbidden"}],"error":"validation_error"}
+
+--- before: confirm with pallets (regression shape) -> 404
+{"error":"outbound_task_not_found","message":"\u51fa\u5e93\u4efb\u52a1\u4e0d\u5b58\u5728"}
+

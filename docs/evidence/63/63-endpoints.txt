@@ -1,0 +1,118 @@
+### order=25a39fac-d489-4e03-a3cc-67481c1d3e27（出库确认后、装车前：status=OUTBOUND）
+### POST /handovers 未装车: HTTP 409
+{
+  "error": "outbound_order_state_conflict",
+  "expected": "LOADED",
+  "message": "只有已完成装车的出库单可以签收",
+  "outbound_order_id": "25a39fac-d489-4e03-a3cc-67481c1d3e27",
+  "outbound_order_no": "OUT-20261214-081545-420D2F",
+  "status": "OUTBOUND"
+}
+### 该单签收行数: 0
+### POST /handovers 装车后带照片: HTTP 201
+{
+  "handover": {
+    "created_at": "2026-12-14T08:15:44.691533+00:00",
+    "created_by": "admin",
+    "handover_id": "49b22404-ff41-4ed8-b71a-d5cd096bd160",
+    "note": "轮胎已加固",
+    "photo": {
+      "content_type": "image/png",
+      "created_at": "2026-12-14T08:15:44.691533+00:00",
+      "file_name": "handover.png",
+      "file_sha256": "06e80b36b156a51d2eb03058d0ab4af8f4e0583523e77878680e08e1bd7008fe",
+      "file_size": 70,
+      "photo_id": "f1b27816-b08f-4f70-a3dd-e9e473eed5bf",
+      "photo_kind": "HANDOVER",
+      "purged_at": null,
+      "sha256": "06e80b36b156a51d2eb03058d0ab4af8f4e0583523e77878680e08e1bd7008fe",
+      "tag_suffix": null,
+      "uploaded_by": "admin",
+      "void_reason": null,
+      "voided_at": null
+    },
+    "received_at": "2026-12-14T07:00:00+00:00",
+    "received_by": "王师傅"
+  },
+  "photo": {
+    "content_type": "image/png",
+    "created_at": "2026-12-14T08:15:44.691533+00:00",
+    "file_name": "handover.png",
+    "file_sha256": "06e80b36b156a51d2eb03058d0ab4af8f4e0583523e77878680e08e1bd7008fe",
+    "file_size": 70,
+    "photo_id": "f1b27816-b08f-4f70-a3dd-e9e473eed5bf",
+    "photo_kind": "HANDOVER",
+    "purged_at": null,
+    "sha256": "06e80b36b156a51d2eb03058d0ab4af8f4e0583523e77878680e08e1bd7008fe",
+    "tag_suffix": null,
+    "uploaded_by": "admin",
+    "void_reason": null,
+    "voided_at": null
+  }
+}
+### POST /handovers 不带照片: HTTP 201
+{
+  "handover": {
+    "created_at": "2026-12-14T08:15:44.691533+00:00",
+    "created_by": "admin",
+    "handover_id": "f3ad5b41-b852-4159-8fec-820825a8357b",
+    "note": null,
+    "photo": null,
+    "received_at": "2026-12-14T08:15:44.691533+00:00",
+    "received_by": "李工"
+  },
+  "photo": null
+}
+### POST /handovers 坏图: HTTP 415
+{
+  "error": "unsupported_file_type",
+  "message": "照片无法解析，请重新拍摄或换一张"
+}
+### shipyard_outbound_handovers 行
+(UUID('f3ad5b41-b852-4159-8fec-820825a8357b'), '李工', datetime.datetime(2026, 12, 14, 8, 15, 44, 691533, tzinfo=datetime.timezone.utc), None, None, 'admin')
+(UUID('49b22404-ff41-4ed8-b71a-d5cd096bd160'), '王师傅', datetime.datetime(2026, 12, 14, 7, 0, tzinfo=datetime.timezone.utc), '轮胎已加固', UUID('f1b27816-b08f-4f70-a3dd-e9e473eed5bf'), 'admin')
+### shipyard_photos 行（签收照片）
+photo_kind= HANDOVER ticket_id= None outbound_order_id= 25a39fac-d489-4e03-a3cc-67481c1d3e27
+file_size= 70 stored_bytes= 70 decodable_size= (1, 1)
+sha256_matches_stored= True bytes_differ_from_upload= True
+uploaded_by= admin
+### 审计行
+[('SHIPYARD_OUTBOUND_HANDOVER', {'note': None, 'photo_id': None, 'has_photo': False, 'handover_id': 'f3ad5b41-b852-4159-8fec-820825a8357b', 'received_at': '2026-12-14T08:15:44.691533+00:00', 'received_by': '李工', 'outbound_order_id': '25a39fac-d489-4e03-a3cc-67481c1d3e27', 'outbound_order_no': 'OUT-20261214-081545-420D2F'}), ('SHIPYARD_OUTBOUND_HANDOVER', {'note': '轮胎已加固', 'photo_id': 'f1b27816-b08f-4f70-a3dd-e9e473eed5bf', 'has_photo': True, 'handover_id': '49b22404-ff41-4ed8-b71a-d5cd096bd160', 'received_at': '2026-12-14T07:00:00+00:00', 'received_by': '王师傅', 'outbound_order_id': '25a39fac-d489-4e03-a3cc-67481c1d3e27', 'outbound_order_no': 'OUT-20261214-081545-420D2F'})]
+### GET order detail: HTTP 200 keys=['handovers', 'lines', 'order', 'returns', 'summary', 'tasks']
+[
+  {
+    "created_at": "2026-12-14T08:15:44.691533+00:00",
+    "created_by": "admin",
+    "handover_id": "f3ad5b41-b852-4159-8fec-820825a8357b",
+    "note": null,
+    "photo": null,
+    "received_at": "2026-12-14T08:15:44.691533+00:00",
+    "received_by": "李工"
+  },
+  {
+    "created_at": "2026-12-14T08:15:44.691533+00:00",
+    "created_by": "admin",
+    "handover_id": "49b22404-ff41-4ed8-b71a-d5cd096bd160",
+    "note": "轮胎已加固",
+    "photo": {
+      "content_type": "image/png",
+      "created_at": "2026-12-14T08:15:44.691533+00:00",
+      "file_name": "handover.png",
+      "file_sha256": "06e80b36b156a51d2eb03058d0ab4af8f4e0583523e77878680e08e1bd7008fe",
+      "file_size": 70,
+      "photo_id": "f1b27816-b08f-4f70-a3dd-e9e473eed5bf",
+      "photo_kind": "HANDOVER",
+      "purged_at": null,
+      "sha256": "06e80b36b156a51d2eb03058d0ab4af8f4e0583523e77878680e08e1bd7008fe",
+      "tag_suffix": null,
+      "uploaded_by": "admin",
+      "void_reason": null,
+      "voided_at": null
+    },
+    "received_at": "2026-12-14T07:00:00+00:00",
+    "received_by": "王师傅"
+  }
+]
+### order key count: 13 status: LOADED
+.
+1 passed in 7.76s

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import date
 from io import BytesIO
 
 from flask import g, jsonify, request, send_file
@@ -22,9 +23,11 @@ from services.shipyard.manifest_service import (
     create_manifest_preview,
     get_manifest_file,
     get_manifest_payload,
+    inbound_arrival_summary,
     list_manifests,
     void_manifest,
 )
+from services.shipyard.ticket_move_service import list_receiving_bins
 from utils.uploads import (
     UploadTooLargeError,
     read_upload_bytes,
@@ -35,6 +38,8 @@ from utils.validation import validate_body
 from . import require_shipyard_roles, shipyard_bp
 
 MANIFEST_EDIT_ROLES = ("SHIPYARD_MANAGER",)
+
+RECEIVING_BINS_ROLES = ("RECEIVER", "SHIPYARD_MANAGER")
 
 XLSX_CONTENT_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 
@@ -53,6 +58,44 @@ def get_inbound_manifests():
     if not ok:
         return denied
     return jsonify(list_manifests(g.db, warehouse_id=warehouse_id, limit=limit))
+
+
+@shipyard_bp.get("/inbound/summary")
+@require_auth
+@require_admin_or_page_permission("inbound")
+@with_db
+def get_inbound_summary():
+    try:
+        warehouse_id = int(request.args.get("warehouse_id", ""))
+    except (TypeError, ValueError):
+        return jsonify({"error": "warehouse_id must be an integer"}), 400
+    ok, denied = check_warehouse_access(warehouse_id)
+    if not ok:
+        return denied
+    return jsonify(inbound_arrival_summary(g.db, warehouse_id=warehouse_id))
+
+
+@shipyard_bp.get("/inbound/receiving-bins")
+@require_auth
+@require_shipyard_roles(*RECEIVING_BINS_ROLES)
+@require_admin_or_page_permission("inbound")
+@with_db
+def get_inbound_receiving_bins():
+    """Active bins a receiver can put cargo into (B43).
+
+    The receiver has the ``inbound`` page key but not ``inventory``, so
+    the inventory bin list stays closed to them; this endpoint offers
+    the same active-bin data under the inbound permission instead.
+    """
+
+    try:
+        warehouse_id = int(request.args.get("warehouse_id", ""))
+    except (TypeError, ValueError):
+        return jsonify({"error": "invalid_warehouse_id"}), 400
+    ok, denied = check_warehouse_access(warehouse_id)
+    if not ok:
+        return denied
+    return jsonify(list_receiving_bins(g.db, warehouse_id=warehouse_id))
 
 
 @shipyard_bp.post("/inbound/manifests/preview")
@@ -92,6 +135,19 @@ def preview_inbound_manifest():
     if not ok:
         return denied
 
+    raw_expected_arrival = (request.form.get("expected_arrival_date") or "").strip()
+    expected_arrival_date = None
+    if raw_expected_arrival:
+        try:
+            expected_arrival_date = date.fromisoformat(raw_expected_arrival)
+        except ValueError:
+            return jsonify(
+                {
+                    "error": "invalid_expected_arrival_date",
+                    "message": "预计到货日期格式必须为 YYYY-MM-DD",
+                }
+            ), 400
+
     try:
         content = read_upload_bytes(uploaded)
     except UploadTooLargeError as exc:
@@ -108,6 +164,7 @@ def preview_inbound_manifest():
             content=content,
             manufacturer_name=request.form.get("manufacturer_name"),
             created_by=g.current_user["username"],
+            expected_arrival_date=expected_arrival_date,
         )
     except ManifestParseError as exc:
         return jsonify(

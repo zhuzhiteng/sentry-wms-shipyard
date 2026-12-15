@@ -1,0 +1,7 @@
+# B55 管理端全量测试（41 文件 / 436 项）
+# 命令：cd admin; $env:CI='1'; & <node20.19.0> node_modules/vitest/vitest.mjs run
+# 环境注：本机默认 node 为 v26.7.0，其内置 localStorage 全局 getter 会遮蔽 jsdom 的 localStorage（7 个既有文件 69 项报错，见 52 报告）；本批用 Node 20.19.0 复跑。
+
+ ✓ src/test/shipyard-outbound.test.jsx (76 tests) 22847ms
+
+ Test Files  41 passed (41)       Tests  436 passed (436)    Start at  19:06:25    Duration  29.35s (transform 16.66s, setup 21.59s, import 39.52s, tests 102.06s, environment 141.87s) 

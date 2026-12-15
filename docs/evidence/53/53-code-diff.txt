@@ -1,0 +1,1586 @@
+diff --git a/api/constants.py b/api/constants.py
+index 3191429..4c09d00 100644
+--- a/api/constants.py
++++ b/api/constants.py
+@@ -382,6 +382,8 @@ SHIPYARD_LEDGER_OUTBOUND = "OUTBOUND"
+ SHIPYARD_LEDGER_ADJUSTMENT = "ADJUSTMENT"
+ # Reversal restock: the stock of a reversed ticket goes back on the floor.
+ SHIPYARD_LEDGER_RESTOCK = "RESTOCK"
++# Return to stock (B53 / D-27): a loaded ticket goes back to IN_STOCK.
++SHIPYARD_LEDGER_RETURN = "RETURN"
+ 
+ SHIPYARD_LABEL_RECOGNITION_MATCHED = "MATCHED"
+ SHIPYARD_LABEL_RECOGNITION_NEEDS_REVIEW = "NEEDS_REVIEW"
+@@ -437,6 +439,8 @@ ACTION_SHIPYARD_OUTBOUND_MANIFEST_VOIDED = "SHIPYARD_OUTBOUND_MANIFEST_VOIDED"
+ # D-29: a manual manifest derived from an existing one (change order).
+ ACTION_SHIPYARD_OUTBOUND_MANIFEST_CHANGED = "SHIPYARD_OUTBOUND_MANIFEST_CHANGED"
+ ACTION_SHIPYARD_TICKET_OUTBOUND = "SHIPYARD_TICKET_OUTBOUND"
++# D-27: a loaded ticket came back into the warehouse (退回入库).
++ACTION_SHIPYARD_TICKET_RETURNED = "SHIPYARD_TICKET_RETURNED"
+ # D-31: a manager released labelled-damaged pallets with three photos + reason.
+ ACTION_SHIPYARD_OUTBOUND_EXCEPTION = "SHIPYARD_OUTBOUND_EXCEPTION"
+ ACTION_SHIPYARD_TICKET_MOVED = "SHIPYARD_TICKET_MOVED"
+diff --git a/api/routes/shipyard/formal_outbound.py b/api/routes/shipyard/formal_outbound.py
+index ec7d5a7..624bb61 100644
+--- a/api/routes/shipyard/formal_outbound.py
++++ b/api/routes/shipyard/formal_outbound.py
+@@ -17,6 +17,7 @@ from schemas.shipyard import (
+     ConfirmOutboundLoadingRequest,
+     ConfirmOutboundManifestRequest,
+     ConfirmOutboundTaskRequest,
++    CreateOutboundReturnRequest,
+     ManualOutboundManifestRequest,
+     UnloadOutboundOrderRequest,
+     VoidInboundManifestRequest,
+@@ -41,6 +42,7 @@ from services.shipyard.outbound_manifest_service import (
+     list_outbound_orders,
+     void_outbound_manifest,
+ )
++from services.shipyard.outbound_return_service import create_outbound_return
+ from services.shipyard.outbound_turnover_service import (
+     EXCEPTION_PHOTO_KINDS,
+     OUTBOUND_EXCEPTION_ROLES,
+@@ -606,6 +608,33 @@ def unload_shipyard_outbound_order(outbound_order_id, validated):
+     )
+ 
+ 
++@shipyard_bp.post("/outbound/orders/<uuid:outbound_order_id>/returns")
++@require_auth
++@require_shipyard_roles(*FORMAL_OUTBOUND_EDIT_ROLES)
++@require_admin_or_page_permission(OUTBOUND_PAGE)
++@validate_body(CreateOutboundReturnRequest)
++@with_db
++def create_shipyard_outbound_return(outbound_order_id, validated):
++    # D-27: the return lives on the order detail page, but only the ticket
++    # moves -- the order, loading confirmation, task and pallets stay as they
++    # are, so the warehouse check has to go through the order header.
++    current = get_outbound_order_payload(
++        g.db,
++        outbound_order_id=str(outbound_order_id),
++    )
++    ok, denied = check_warehouse_access(current["order"]["warehouse_id"])
++    if not ok:
++        return denied
++    return jsonify(
++        create_outbound_return(
++            g.db,
++            outbound_order_id=str(outbound_order_id),
++            validated=validated,
++            returned_by=g.current_user["username"],
++        )
++    )
++
++
+ @shipyard_bp.get("/outbound/photos/<uuid:photo_id>")
+ @require_auth
+ @require_shipyard_roles(*FORMAL_OUTBOUND_MOBILE_ROLES)
+diff --git a/api/schemas/shipyard.py b/api/schemas/shipyard.py
+index 46323ab..e5bc9e8 100644
+--- a/api/schemas/shipyard.py
++++ b/api/schemas/shipyard.py
+@@ -319,6 +319,32 @@ class UnloadOutboundOrderRequest(BaseModel):
+         return _strip_required_text(value)
+ 
+ 
++class CreateOutboundReturnRequest(BaseModel):
++    """Put one whole ticket of a loaded order back into stock (退回入库, B53).
++
++    The quantity is never accepted from the caller: it is derived from the
++    ticket's latest OUTBOUND ledger row (D-27), so a return can only undo the
++    movement the system itself recorded.
++    """
++
++    model_config = ConfigDict(extra="forbid")
++
++    ticket_id: UUID
++    reason: str = Field(..., min_length=1, max_length=500)
++    idempotency_key: str = Field(..., min_length=8, max_length=128)
++    client_device_id: str | None = Field(None, max_length=128)
++
++    @field_validator("reason", "idempotency_key", mode="before")
++    @classmethod
++    def strip_return_required(cls, value: str) -> str:
++        return _strip_required_text(value)
++
++    @field_validator("client_device_id")
++    @classmethod
++    def strip_return_client_device(cls, value: str | None) -> str | None:
++        return _strip_text(value) or None
++
++
+ # --- Manual outbound manifest (B22) ---------------------------------------
+ # A manual manifest is created directly as PARSED, so every NOT NULL column of
+ # shipyard_outbound_manifest_lines must be produced here; a field left out
+diff --git a/api/services/shipyard/errors.py b/api/services/shipyard/errors.py
+index 5602569..5b85c32 100644
+--- a/api/services/shipyard/errors.py
++++ b/api/services/shipyard/errors.py
+@@ -167,6 +167,24 @@ class OutboundReversalExistsError(ShipyardConflictError):
+     code = "outbound_reversal_exists"
+ 
+ 
++class OutboundOrderStateConflictError(ShipyardStateError):
++    """D-27: only a LOADED order can take a ticket back into stock."""
++
++    code = "outbound_order_state_conflict"
++
++
++class OutboundReturnExistsError(ShipyardConflictError):
++    """The same ticket was already returned on this outbound order."""
++
++    code = "outbound_return_exists"
++
++
++class OutboundReturnKeyReuseError(ShipyardConflictError):
++    """An idempotency key was reused for a different ticket on the same order."""
++
++    code = "outbound_return_key_conflict"
++
++
+ class OutboundReversalNotFoundError(ShipyardNotFoundError):
+     code = "outbound_reversal_not_found"
+ 
+diff --git a/api/services/shipyard/outbound_manifest_service.py b/api/services/shipyard/outbound_manifest_service.py
+index 639573a..229c7ab 100644
+--- a/api/services/shipyard/outbound_manifest_service.py
++++ b/api/services/shipyard/outbound_manifest_service.py
+@@ -1674,6 +1674,41 @@ def get_outbound_order_payload(
+         {"outbound_order_id": outbound_order_id},
+     ).fetchall()
+     tasks = _order_tasks(db, outbound_order_id)
++    # D-27 returns: one row per ticket that already went back to stock. The
++    # flags below let the detail page mark a ticket without a second request.
++    returns = db.execute(
++        text(
++            """
++            SELECT r.return_id, r.ticket_id, t.ticket_no, r.quantity,
++                   r.reason, r.returned_by, r.created_at
++              FROM shipyard_outbound_returns r
++              JOIN shipyard_cargo_tickets t ON t.ticket_id = r.ticket_id
++             WHERE r.outbound_order_id = :outbound_order_id
++             ORDER BY r.created_at, r.return_id
++            """
++        ),
++        {"outbound_order_id": outbound_order_id},
++    ).fetchall()
++    returned_ticket_ids = {str(row.ticket_id) for row in returns}
++    # Order lines carry the outbound manifest's own ticket_no, not the cargo
++    # ticket number, so the line flag has to go through the task relation.
++    returned_line_ids = {
++        str(task.order_line_id)
++        for task in tasks
++        if str(task.ticket_id) in returned_ticket_ids
++    }
++    return_payloads = [
++        {
++            "return_id": str(row.return_id),
++            "ticket_id": str(row.ticket_id),
++            "ticket_no": row.ticket_no,
++            "quantity": _decimal_text(row.quantity),
++            "reason": row.reason,
++            "returned_by": row.returned_by,
++            "created_at": _iso(row.created_at),
++        }
++        for row in returns
++    ]
+     task_payloads = []
+     for task in tasks:
+         pallets = db.execute(
+@@ -1722,6 +1757,7 @@ def get_outbound_order_payload(
+                 "expected_tag_suffixes": list(task.expected_tag_suffixes),
+                 "location_path_snapshot": task.location_path_snapshot,
+                 "status": task.status,
++                "returned": str(task.ticket_id) in returned_ticket_ids,
+                 "confirmation": (
+                     {
+                         "confirmation_id": str(task.confirmation_id),
+@@ -1770,6 +1806,7 @@ def get_outbound_order_payload(
+                 )
+             ),
+             "status": line.status,
++            "returned": str(line.order_line_id) in returned_line_ids,
+             "demand_date": _iso(line.demand_date),
+             "tasks": [
+                 task
+@@ -1831,6 +1868,7 @@ def get_outbound_order_payload(
+         },
+         "lines": line_payloads,
+         "tasks": task_payloads,
++        "returns": return_payloads,
+         "summary": {
+             "line_count": len(lines),
+             "task_count": len(tasks),
+diff --git a/api/services/shipyard/outbound_return_service.py b/api/services/shipyard/outbound_return_service.py
+new file mode 100644
+index 0000000..47317ba
+--- /dev/null
++++ b/api/services/shipyard/outbound_return_service.py
+@@ -0,0 +1,403 @@
++"""Return a ticket of a loaded outbound order to stock (退回入库, B53 / D-27).
++
++The movement is ticket-level, exactly like the outbound it undoes: the ticket
++goes ``OUTBOUND -> IN_STOCK``, its ``on_hand_quantity`` is restored and one
++positive ``RETURN`` ledger row records the balance. The outbound order, its
++loading confirmation, the outbound task and the pallet statuses are
++deliberately untouched -- D-27 keeps "where the goods physically are" an
++operator decision, and the next outbound has to go through the normal
++allocation path again.
++
++The returned quantity is never supplied by the caller: it is the opposite of
++the ticket's latest ``OUTBOUND`` ledger delta, so a return can only undo a
++movement the system itself wrote.
++"""
++
++from __future__ import annotations
++
++from datetime import datetime
++from decimal import Decimal
++from typing import Any
++
++from sqlalchemy import text
++
++from constants import (
++    ACTION_SHIPYARD_TICKET_RETURNED,
++    SHIPYARD_LEDGER_OUTBOUND,
++    SHIPYARD_LEDGER_RETURN,
++    SHIPYARD_OUTBOUND_ORDER_LOADED,
++    SHIPYARD_TICKET_IN_STOCK,
++    SHIPYARD_TICKET_OUTBOUND,
++)
++from services.audit_service import write_audit_log
++from services.shipyard.errors import (
++    OutboundOrderNotFoundError,
++    OutboundOrderStateConflictError,
++    OutboundReturnExistsError,
++    OutboundReturnKeyReuseError,
++    OutboundStateError,
++    TicketNotFoundError,
++)
++
++_RETURN_SELECT = """
++    SELECT r.return_id, r.warehouse_id, r.outbound_order_id, r.ticket_id,
++           r.quantity, r.reason, r.idempotency_key, r.returned_by,
++           r.created_at
++      FROM shipyard_outbound_returns r
++     WHERE r.outbound_order_id = :outbound_order_id
++"""
++
++
++def _iso(value: Any) -> str | None:
++    if value is None:
++        return None
++    if isinstance(value, datetime):
++        return value.isoformat()
++    return str(value)
++
++
++def _decimal_text(value: Any) -> str:
++    return format(Decimal(value), "f")
++
++
++def _advisory_lock(db, key: str) -> None:
++    db.execute(
++        text("SELECT pg_advisory_xact_lock(hashtextextended(:key, 0))"),
++        {"key": key},
++    )
++
++
++def _order(db, outbound_order_id: str, *, for_update: bool):
++    lock = "FOR UPDATE" if for_update else ""
++    return db.execute(
++        text(
++            f"""
++            SELECT outbound_order_id, warehouse_id, outbound_order_no, status
++              FROM shipyard_outbound_orders
++             WHERE outbound_order_id = :outbound_order_id
++             {lock}
++            """  # nosec B608
++        ),
++        {"outbound_order_id": outbound_order_id},
++    ).fetchone()
++
++
++def _ticket(db, *, outbound_order_id: str, ticket_id: str, for_update: bool):
++    """Ticket row plus whether it belongs to the order (through a task)."""
++    lock = "FOR UPDATE OF c" if for_update else ""
++    return db.execute(
++        text(
++            f"""
++            SELECT c.ticket_id, c.ticket_no, c.status, c.on_hand_quantity,
++                   c.received_quantity, c.assigned_bin_id,
++                   c.location_path_snapshot,
++                   EXISTS (
++                       SELECT 1
++                         FROM shipyard_outbound_tasks t
++                        WHERE t.outbound_order_id = :outbound_order_id
++                          AND t.ticket_id = c.ticket_id
++                   ) AS in_order
++              FROM shipyard_cargo_tickets c
++             WHERE c.ticket_id = :ticket_id
++             {lock}
++            """  # nosec B608
++        ),
++        {"ticket_id": ticket_id, "outbound_order_id": outbound_order_id},
++    ).fetchone()
++
++
++def _return_by_key(db, *, outbound_order_id: str, idempotency_key: str):
++    return db.execute(
++        text(
++            f"{_RETURN_SELECT} AND r.idempotency_key = :idempotency_key"  # nosec B608
++        ),
++        {
++            "outbound_order_id": outbound_order_id,
++            "idempotency_key": idempotency_key,
++        },
++    ).fetchone()
++
++
++def _return_by_ticket(db, *, outbound_order_id: str, ticket_id: str):
++    return db.execute(
++        text(f"{_RETURN_SELECT} AND r.ticket_id = :ticket_id"),  # nosec B608
++        {"outbound_order_id": outbound_order_id, "ticket_id": ticket_id},
++    ).fetchone()
++
++
++def _return_payload(return_row, ticket) -> dict[str, Any]:
++    return {
++        "return": {
++            "return_id": str(return_row.return_id),
++            "warehouse_id": return_row.warehouse_id,
++            "outbound_order_id": str(return_row.outbound_order_id),
++            "ticket_id": str(return_row.ticket_id),
++            "ticket_no": ticket.ticket_no,
++            "quantity": _decimal_text(return_row.quantity),
++            "reason": return_row.reason,
++            "returned_by": return_row.returned_by,
++            "created_at": _iso(return_row.created_at),
++        },
++        "ticket": {
++            "ticket_id": str(ticket.ticket_id),
++            "ticket_no": ticket.ticket_no,
++            "status": ticket.status,
++            "on_hand_quantity": _decimal_text(ticket.on_hand_quantity),
++        },
++    }
++
++
++def create_outbound_return(
++    db,
++    *,
++    outbound_order_id: str,
++    validated,
++    returned_by: str,
++) -> dict[str, Any]:
++    # Serialise attempts on the same (order, ticket) so a concurrent duplicate
++    # gets a typed 409 instead of a raw integrity error.
++    _advisory_lock(
++        db, f"{outbound_order_id}:{validated.ticket_id}:outbound-return"
++    )
++    order = _order(db, outbound_order_id, for_update=True)
++    if order is None:
++        raise OutboundOrderNotFoundError("正式出库单不存在")
++
++    # Idempotent replay comes first: the same key must return the same record
++    # even if the order has moved on (or been unloaded) since the first call.
++    existing_key = _return_by_key(
++        db,
++        outbound_order_id=outbound_order_id,
++        idempotency_key=validated.idempotency_key,
++    )
++    if existing_key is not None:
++        if str(existing_key.ticket_id) != str(validated.ticket_id):
++            raise OutboundReturnKeyReuseError(
++                "该幂等键已用于另一张票货的退回",
++                {
++                    "idempotency_key": validated.idempotency_key,
++                    "ticket_id": str(existing_key.ticket_id),
++                },
++            )
++        return _return_payload(
++            existing_key,
++            _ticket(
++                db,
++                outbound_order_id=outbound_order_id,
++                ticket_id=str(existing_key.ticket_id),
++                for_update=False,
++            ),
++        )
++
++    ticket = _ticket(
++        db,
++        outbound_order_id=outbound_order_id,
++        ticket_id=str(validated.ticket_id),
++        for_update=True,
++    )
++    if ticket is None:
++        raise TicketNotFoundError(
++            "票货不存在", {"ticket_id": str(validated.ticket_id)}
++        )
++    if not ticket.in_order:
++        raise TicketNotFoundError(
++            "该票货不属于此出库单",
++            {
++                "ticket_id": str(ticket.ticket_id),
++                "outbound_order_id": outbound_order_id,
++            },
++        )
++
++    # A second return of the same ticket is the useful answer, not "ticket is
++    # not OUTBOUND": the ticket is already back in stock by then.
++    existing_ticket = _return_by_ticket(
++        db,
++        outbound_order_id=outbound_order_id,
++        ticket_id=str(ticket.ticket_id),
++    )
++    if existing_ticket is not None:
++        raise OutboundReturnExistsError(
++            "该票货已经退回入库，不能重复退回",
++            {
++                "return_id": str(existing_ticket.return_id),
++                "ticket_id": str(ticket.ticket_id),
++                "outbound_order_id": outbound_order_id,
++            },
++        )
++
++    if order.status != SHIPYARD_OUTBOUND_ORDER_LOADED:
++        raise OutboundOrderStateConflictError(
++            "只有已装车的出库单可以退回入库",
++            {
++                "outbound_order_id": outbound_order_id,
++                "outbound_order_no": order.outbound_order_no,
++                "status": order.status,
++            },
++        )
++
++    if ticket.status != SHIPYARD_TICKET_OUTBOUND:
++        raise OutboundStateError(
++            "只有已出库的票货可以退回入库",
++            {
++                "ticket_id": str(ticket.ticket_id),
++                "ticket_no": ticket.ticket_no,
++                "ticket_status": ticket.status,
++            },
++        )
++    if Decimal(ticket.on_hand_quantity) != 0:
++        raise OutboundStateError(
++            "票货库存不为零，不能退回入库",
++            {
++                "ticket_id": str(ticket.ticket_id),
++                "on_hand_quantity": _decimal_text(ticket.on_hand_quantity),
++            },
++        )
++
++    last_outbound = db.execute(
++        text(
++            """
++            SELECT quantity_delta
++              FROM shipyard_stock_ledger
++             WHERE ticket_id = :ticket_id
++               AND source_type = :source_type
++             ORDER BY ledger_id DESC
++             LIMIT 1
++            """
++        ),
++        {
++            "ticket_id": str(ticket.ticket_id),
++            "source_type": SHIPYARD_LEDGER_OUTBOUND,
++        },
++    ).fetchone()
++    if last_outbound is None:
++        raise OutboundStateError(
++            "该票货没有出库流水，无法退回入库",
++            {"ticket_id": str(ticket.ticket_id)},
++        )
++    quantity = -Decimal(last_outbound.quantity_delta)
++    if quantity <= 0:
++        raise OutboundStateError(
++            "出库流水数量异常，无法退回入库",
++            {
++                "ticket_id": str(ticket.ticket_id),
++                "quantity_delta": _decimal_text(last_outbound.quantity_delta),
++            },
++        )
++    balance_after = Decimal(ticket.on_hand_quantity) + quantity
++    if balance_after > Decimal(ticket.received_quantity):
++        raise OutboundStateError(
++            "退回后库存超过收货数量",
++            {
++                "ticket_id": str(ticket.ticket_id),
++                "quantity": _decimal_text(quantity),
++                "on_hand_quantity": _decimal_text(ticket.on_hand_quantity),
++                "received_quantity": _decimal_text(ticket.received_quantity),
++            },
++        )
++
++    inserted = db.execute(
++        text(
++            """
++            INSERT INTO shipyard_outbound_returns
++                (warehouse_id, outbound_order_id, ticket_id, quantity,
++                 reason, idempotency_key, returned_by)
++            VALUES
++                (:warehouse_id, :outbound_order_id, :ticket_id, :quantity,
++                 :reason, :idempotency_key, :returned_by)
++             RETURNING return_id, created_at
++            """
++        ),
++        {
++            "warehouse_id": order.warehouse_id,
++            "outbound_order_id": outbound_order_id,
++            "ticket_id": str(ticket.ticket_id),
++            "quantity": quantity,
++            "reason": validated.reason,
++            "idempotency_key": validated.idempotency_key,
++            "returned_by": returned_by,
++        },
++    ).fetchone()
++    updated = db.execute(
++        text(
++            """
++            UPDATE shipyard_cargo_tickets
++               SET on_hand_quantity = on_hand_quantity + :quantity,
++                   status = :in_stock,
++                   updated_at = NOW()
++             WHERE ticket_id = :ticket_id
++             RETURNING ticket_id, ticket_no, status, on_hand_quantity
++            """
++        ),
++        {
++            "quantity": quantity,
++            "in_stock": SHIPYARD_TICKET_IN_STOCK,
++            "ticket_id": str(ticket.ticket_id),
++        },
++    ).fetchone()
++    db.execute(
++        text(
++            """
++            INSERT INTO shipyard_stock_ledger
++                (ticket_id, source_type, source_id, quantity_delta,
++                 balance_after, warehouse_id, bin_id,
++                 location_path_snapshot, actor)
++            VALUES
++                (:ticket_id, :source_type, :source_id, :quantity_delta,
++                 :balance_after, :warehouse_id, :bin_id,
++                 :location_path_snapshot, :actor)
++            """
++        ),
++        {
++            "ticket_id": str(ticket.ticket_id),
++            "source_type": SHIPYARD_LEDGER_RETURN,
++            "source_id": str(inserted.return_id),
++            "quantity_delta": quantity,
++            "balance_after": updated.on_hand_quantity,
++            "warehouse_id": order.warehouse_id,
++            "bin_id": ticket.assigned_bin_id,
++            "location_path_snapshot": ticket.location_path_snapshot,
++            "actor": returned_by,
++        },
++    )
++    write_audit_log(
++        db,
++        action_type=ACTION_SHIPYARD_TICKET_RETURNED,
++        entity_type="shipyard_cargo_ticket",
++        entity_id=0,
++        user_id=returned_by,
++        warehouse_id=order.warehouse_id,
++        device_id=validated.client_device_id,
++        details={
++            "return_id": str(inserted.return_id),
++            "outbound_order_id": outbound_order_id,
++            "outbound_order_no": order.outbound_order_no,
++            "ticket_id": str(ticket.ticket_id),
++            "ticket_no": ticket.ticket_no,
++            "quantity": _decimal_text(quantity),
++            "reason": validated.reason,
++            "previous_ticket_status": ticket.status,
++            "ticket_status": updated.status,
++            "balance_after": _decimal_text(updated.on_hand_quantity),
++            "ledger_source_id": str(inserted.return_id),
++        },
++    )
++    db.commit()
++    return {
++        "return": {
++            "return_id": str(inserted.return_id),
++            "warehouse_id": order.warehouse_id,
++            "outbound_order_id": outbound_order_id,
++            "ticket_id": str(ticket.ticket_id),
++            "ticket_no": updated.ticket_no,
++            "quantity": _decimal_text(quantity),
++            "reason": validated.reason,
++            "returned_by": returned_by,
++            "created_at": _iso(inserted.created_at),
++        },
++        "ticket": {
++            "ticket_id": str(updated.ticket_id),
++            "ticket_no": updated.ticket_no,
++            "status": updated.status,
++            "on_hand_quantity": _decimal_text(updated.on_hand_quantity),
++        },
++    }
+diff --git a/api/tests/conftest.py b/api/tests/conftest.py
+index b358906..b9b9800 100644
+--- a/api/tests/conftest.py
++++ b/api/tests/conftest.py
+@@ -107,6 +107,7 @@ ALL_TABLES = [
+     "shipyard_receipt_exception_lines",
+     "shipyard_receipt_exceptions",
+     "shipyard_outbound_loading_confirmations",
++    "shipyard_outbound_returns",
+     "shipyard_outbound_reversals",
+     "shipyard_outbound_exception_pallets",
+     "shipyard_outbound_confirmation_pallets",
+diff --git a/api/tests/shipyard/test_outbound_returns.py b/api/tests/shipyard/test_outbound_returns.py
+new file mode 100644
+index 0000000..b36c28b
+--- /dev/null
++++ b/api/tests/shipyard/test_outbound_returns.py
+@@ -0,0 +1,837 @@
++"""Returns to stock for a loaded outbound order (退回入库, B53 / D-27).
++
++A loaded order may take a whole ticket back into the warehouse: the ticket goes
++``OUTBOUND -> IN_STOCK``, its ``on_hand_quantity`` is restored and one positive
++``RETURN`` ledger row records the balance. The order, its loading confirmation,
++the outbound task and the pallet statuses stay exactly as they were.
++"""
++
++import os
++import uuid
++from pathlib import Path
++
++import psycopg2
++import pytest
++
++from db_test_context import get_raw_connection
++from shipyard.helpers import (
++    outbound_manifest_bytes,
++    upload_outbound_manifest,
++)
++from tests.shipyard.test_outbound_reversals import _load, _outbound_ticket
++
++ORDERS_URL = "/api/shipyard/outbound/orders/{order_id}"
++RETURNS_URL = ORDERS_URL + "/returns"
++UNLOAD_URL = ORDERS_URL + "/unload"
++RETURN_ACTION = "SHIPYARD_TICKET_RETURNED"
++
++MIGRATION_PATH = (
++    Path(__file__).resolve().parents[3]
++    / "db"
++    / "migrations"
++    / "102_shipyard_outbound_returns.sql"
++)
++SCHEMA_PATH = Path(__file__).resolve().parents[3] / "db" / "schema.sql"
++
++
++def _sql(query, params=None):
++    conn = get_raw_connection()
++    cursor = conn.cursor()
++    cursor.execute(query, params)
++    rows = cursor.fetchall()
++    cursor.close()
++    return rows
++
++
++def _execute(query, params=None):
++    conn = get_raw_connection()
++    cursor = conn.cursor()
++    cursor.execute(query, params)
++    cursor.close()
++
++
++def _one(query, params=None):
++    rows = _sql(query, params)
++    assert rows, query
++    return rows[0]
++
++
++def _scalar(query, params=None):
++    return _one(query, params)[0]
++
++
++def _return(
++    client,
++    headers,
++    outbound_order_id,
++    ticket_id,
++    *,
++    key=None,
++    reason="装错船，退回仓库",
++):
++    return client.post(
++        RETURNS_URL.format(order_id=outbound_order_id),
++        json={
++            "ticket_id": ticket_id,
++            "reason": reason,
++            "idempotency_key": key or f"return-{uuid.uuid4()}",
++            "client_device_id": "WX-B53",
++        },
++        headers=headers,
++    )
++
++
++def _loaded_order(client, headers, monkeypatch):
++    flow = _outbound_ticket(client, headers, monkeypatch)
++    _load(client, headers, flow["order"]["outbound_order_id"])
++    return flow
++
++
++def _ticket_row(ticket_id):
++    return _one(
++        """
++        SELECT status, on_hand_quantity, received_quantity, updated_at
++          FROM shipyard_cargo_tickets
++         WHERE ticket_id = %s
++        """,
++        (ticket_id,),
++    )
++
++
++def _ledger_rows(ticket_id):
++    return _sql(
++        """
++        SELECT source_type, source_id, quantity_delta, balance_after,
++               bin_id, location_path_snapshot
++          FROM shipyard_stock_ledger
++         WHERE ticket_id = %s
++         ORDER BY ledger_id
++        """,
++        (ticket_id,),
++    )
++
++
++def _return_rows(outbound_order_id):
++    return _sql(
++        """
++        SELECT return_id, ticket_id, quantity, reason, returned_by
++          FROM shipyard_outbound_returns
++         WHERE outbound_order_id = %s
++         ORDER BY created_at
++        """,
++        (outbound_order_id,),
++    )
++
++
++def _order_row(outbound_order_id):
++    return _one(
++        """
++        SELECT status, updated_at
++          FROM shipyard_outbound_orders
++         WHERE outbound_order_id = %s
++        """,
++        (outbound_order_id,),
++    )
++
++
++def _loading_rows(outbound_order_id):
++    return _sql(
++        """
++        SELECT loading_confirmation_id, voided_at, loaded_by
++          FROM shipyard_outbound_loading_confirmations
++         WHERE outbound_order_id = %s
++         ORDER BY created_at
++        """,
++        (outbound_order_id,),
++    )
++
++
++def _task_rows(outbound_order_id):
++    return _sql(
++        """
++        SELECT task_id, status, updated_at
++          FROM shipyard_outbound_tasks
++         WHERE outbound_order_id = %s
++         ORDER BY task_id
++        """,
++        (outbound_order_id,),
++    )
++
++
++def _pallets(ticket_id):
++    return _sql(
++        """
++        SELECT status, COUNT(*)
++          FROM shipyard_pallet_units
++         WHERE ticket_id = %s
++         GROUP BY status
++         ORDER BY status
++        """,
++        (ticket_id,),
++    )
++
++
++def _audit_rows():
++    return _sql(
++        """
++        SELECT action_type, entity_type, device_id, details
++          FROM audit_log
++         WHERE action_type = %s
++         ORDER BY log_id
++        """,
++        (RETURN_ACTION,),
++    )
++
++
++def _snapshot(flow):
++    """Everything a refused or successful return must (not) change."""
++    ticket_id = flow["ticket"]["ticket_id"]
++    order_id = flow["order"]["outbound_order_id"]
++    return {
++        "order": _order_row(order_id),
++        "loading": _loading_rows(order_id),
++        "tasks": _task_rows(order_id),
++        "pallets": _pallets(ticket_id),
++        "ticket": _ticket_row(ticket_id),
++        "ledger": _ledger_rows(ticket_id),
++        "returns": _return_rows(order_id),
++        "audit": len(_audit_rows()),
++    }
++
++
++# --- migration and schema -------------------------------------------------
++
++
++def test_migration_102_is_idempotent_and_adds_the_return_table():
++    connection = psycopg2.connect(os.environ["DATABASE_URL"])
++    connection.autocommit = True
++    try:
++        migration = MIGRATION_PATH.read_text(encoding="utf-8")
++        connection.cursor().execute(migration)
++        connection.cursor().execute(migration)
++
++        cursor = connection.cursor()
++        cursor.execute(
++            """
++            SELECT column_name, data_type, is_nullable,
++                   character_maximum_length
++              FROM information_schema.columns
++             WHERE table_schema = 'public'
++               AND table_name = 'shipyard_outbound_returns'
++            """
++        )
++        columns = {row[0]: row[1:] for row in cursor.fetchall()}
++        assert set(columns) == {
++            "return_id",
++            "warehouse_id",
++            "outbound_order_id",
++            "ticket_id",
++            "quantity",
++            "reason",
++            "idempotency_key",
++            "returned_by",
++            "created_at",
++        }
++        assert columns["quantity"] == ("numeric", "NO", None)
++        assert columns["reason"] == ("character varying", "NO", 500)
++        assert columns["idempotency_key"] == ("character varying", "NO", 128)
++        assert columns["returned_by"] == ("character varying", "NO", 100)
++        assert columns["created_at"][:2] == ("timestamp with time zone", "NO")
++
++        cursor.execute(
++            """
++            SELECT pg_get_constraintdef(oid)
++              FROM pg_constraint
++             WHERE conrelid = 'shipyard_outbound_returns'::regclass
++               AND contype = 'u'
++            """
++        )
++        unique_defs = [row[0] for row in cursor.fetchall()]
++        assert any(
++            "(outbound_order_id, ticket_id)" in definition
++            for definition in unique_defs
++        )
++        assert any(
++            "(outbound_order_id, idempotency_key)" in definition
++            for definition in unique_defs
++        )
++
++        cursor.execute(
++            """
++            SELECT pg_get_constraintdef(oid)
++              FROM pg_constraint
++             WHERE conrelid = 'shipyard_outbound_returns'::regclass
++               AND contype = 'c'
++            """
++        )
++        check_defs = " ".join(row[0] for row in cursor.fetchall())
++        assert "quantity > " in check_defs
++        assert "btrim" in check_defs
++
++        cursor.execute(
++            """
++            SELECT pg_get_constraintdef(oid)
++              FROM pg_constraint
++             WHERE conrelid = 'shipyard_outbound_returns'::regclass
++               AND contype = 'f'
++            """
++        )
++        foreign_defs = [row[0] for row in cursor.fetchall()]
++        assert len(foreign_defs) == 3
++        assert sum("ON DELETE RESTRICT" in row for row in foreign_defs) == 2
++
++        cursor.execute(
++            """
++            SELECT indexname
++              FROM pg_indexes
++             WHERE schemaname = 'public'
++               AND tablename = 'shipyard_outbound_returns'
++            """
++        )
++        indexes = {row[0] for row in cursor.fetchall()}
++        assert "ix_shipyard_outbound_return_warehouse" in indexes
++
++        cursor.execute(
++            """
++            SELECT pg_get_constraintdef(oid)
++              FROM pg_constraint
++             WHERE conname = 'shipyard_stock_ledger_source_type'
++            """
++        )
++        ledger_kind = cursor.fetchone()[0]
++        cursor.close()
++        assert "RETURN" in ledger_kind
++        assert "RESTOCK" in ledger_kind
++    finally:
++        connection.close()
++
++
++def test_schema_sql_carries_the_return_table_and_ledger_kind():
++    schema = SCHEMA_PATH.read_text(encoding="utf-8")
++    assert "CREATE TABLE IF NOT EXISTS shipyard_outbound_returns (" in schema
++    assert "idempotency_key    VARCHAR(128) NOT NULL" in schema
++    assert "ix_shipyard_outbound_return_warehouse" in schema
++    assert "'RECEIPT', 'OUTBOUND', 'ADJUSTMENT', 'RESTOCK', 'RETURN'" in schema
++
++
++# --- the happy path -------------------------------------------------------
++
++
++def test_return_puts_the_ticket_back_in_stock_and_writes_one_ledger_row(
++    client, auth_headers, monkeypatch
++):
++    flow = _loaded_order(client, auth_headers, monkeypatch)
++    ticket_id = flow["ticket"]["ticket_id"]
++    order_id = flow["order"]["outbound_order_id"]
++    assert _ticket_row(ticket_id)[:3] == ("OUTBOUND", 0, 4)
++    outbound_ledger = [
++        row for row in _ledger_rows(ticket_id) if row[0] == "OUTBOUND"
++    ]
++    assert len(outbound_ledger) == 1
++    ledger_before = _ledger_rows(ticket_id)
++
++    response = _return(
++        client,
++        auth_headers,
++        order_id,
++        ticket_id,
++        reason="  装错船，退回仓库  ",
++    )
++
++    assert response.status_code == 200, response.get_json()
++    body = response.get_json()
++    assert set(body) == {"return", "ticket"}
++    returned = body["return"]
++    assert set(returned) == {
++        "return_id",
++        "warehouse_id",
++        "outbound_order_id",
++        "ticket_id",
++        "ticket_no",
++        "quantity",
++        "reason",
++        "returned_by",
++        "created_at",
++    }
++    assert returned["warehouse_id"] == 1
++    assert returned["outbound_order_id"] == order_id
++    assert returned["ticket_id"] == ticket_id
++    assert returned["ticket_no"] == flow["ticket"]["ticket_no"]
++    assert returned["quantity"] == "4.000"
++    assert returned["reason"] == "装错船，退回仓库"
++    assert returned["returned_by"] == "admin"
++    assert returned["created_at"]
++    assert body["ticket"] == {
++        "ticket_id": ticket_id,
++        "ticket_no": flow["ticket"]["ticket_no"],
++        "status": "IN_STOCK",
++        "on_hand_quantity": "4.000",
++    }
++
++    assert _ticket_row(ticket_id)[:3] == ("IN_STOCK", 4, 4)
++    ledger = _ledger_rows(ticket_id)
++    assert len(ledger) == len(ledger_before) + 1
++    source_type, source_id, delta, balance, bin_id, location = ledger[-1]
++    assert source_type == "RETURN"
++    assert str(source_id) == returned["return_id"]
++    assert delta == 4
++    assert balance == 4
++    assert bin_id == outbound_ledger[0][4]
++    assert location == outbound_ledger[0][5]
++
++    audit = _audit_rows()
++    assert len(audit) == 1
++    action_type, entity_type, device_id, details = audit[0]
++    assert action_type == RETURN_ACTION
++    assert entity_type == "shipyard_cargo_ticket"
++    assert device_id == "WX-B53"
++    assert details["return_id"] == returned["return_id"]
++    assert details["outbound_order_id"] == order_id
++    assert details["outbound_order_no"] == flow["order"]["outbound_order_no"]
++    assert details["ticket_id"] == ticket_id
++    assert details["ticket_no"] == flow["ticket"]["ticket_no"]
++    assert details["quantity"] == "4.000"
++    assert details["reason"] == "装错船，退回仓库"
++    assert details["previous_ticket_status"] == "OUTBOUND"
++    assert details["ticket_status"] == "IN_STOCK"
++    assert details["balance_after"] == "4.000"
++
++    # D-27: only the ticket moves.
++    order = _order_row(order_id)
++    assert order[0] == "LOADED"
++    assert [row[1] for row in _task_rows(order_id)] == ["OUTBOUND"]
++    loading = _loading_rows(order_id)
++    assert len(loading) == 1
++    assert loading[0][1] is None
++    assert _pallets(ticket_id) == [("OUTBOUND", 2)]
++
++
++# --- refusals -------------------------------------------------------------
++
++
++def test_return_refuses_an_order_that_is_not_loaded(
++    client, auth_headers, monkeypatch
++):
++    flow = _outbound_ticket(client, auth_headers, monkeypatch)
++    assert _order_row(flow["order"]["outbound_order_id"])[0] == "OUTBOUND"
++    before = _snapshot(flow)
++
++    response = _return(
++        client,
++        auth_headers,
++        flow["order"]["outbound_order_id"],
++        flow["ticket"]["ticket_id"],
++    )
++
++    assert response.status_code == 409, response.get_json()
++    body = response.get_json()
++    assert body["error"] == "outbound_order_state_conflict"
++    assert body["message"] == "只有已装车的出库单可以退回入库"
++    assert body["status"] == "OUTBOUND"
++    assert body["outbound_order_id"] == flow["order"]["outbound_order_id"]
++    assert body["outbound_order_no"] == flow["order"]["outbound_order_no"]
++    assert _snapshot(flow) == before
++
++
++def test_return_refuses_a_ticket_from_another_order(
++    client, auth_headers, monkeypatch
++):
++    first = _loaded_order(client, auth_headers, monkeypatch)
++    second = _loaded_order(client, auth_headers, monkeypatch)
++    before = _snapshot(first)
++
++    response = _return(
++        client,
++        auth_headers,
++        first["order"]["outbound_order_id"],
++        second["ticket"]["ticket_id"],
++    )
++
++    assert response.status_code == 404, response.get_json()
++    assert response.get_json()["error"] == "ticket_not_found"
++    assert response.get_json()["message"] == "该票货不属于此出库单"
++    assert _snapshot(first) == before
++
++
++def test_return_refuses_a_duplicate_of_the_same_ticket(
++    client, auth_headers, monkeypatch
++):
++    flow = _loaded_order(client, auth_headers, monkeypatch)
++    first = _return(
++        client,
++        auth_headers,
++        flow["order"]["outbound_order_id"],
++        flow["ticket"]["ticket_id"],
++    )
++    assert first.status_code == 200, first.get_json()
++    before = _snapshot(flow)
++
++    duplicate = _return(
++        client,
++        auth_headers,
++        flow["order"]["outbound_order_id"],
++        flow["ticket"]["ticket_id"],
++        reason="再退一次",
++    )
++
++    assert duplicate.status_code == 409, duplicate.get_json()
++    body = duplicate.get_json()
++    assert body["error"] == "outbound_return_exists"
++    assert body["message"] == "该票货已经退回入库，不能重复退回"
++    assert body["return_id"] == first.get_json()["return"]["return_id"]
++    assert body["ticket_id"] == flow["ticket"]["ticket_id"]
++    assert _snapshot(flow) == before
++    assert len(_return_rows(flow["order"]["outbound_order_id"])) == 1
++    assert len(_ledger_rows(flow["ticket"]["ticket_id"])) == 3
++
++
++def test_return_refuses_a_ticket_that_is_not_outbound_any_more(
++    client, auth_headers, monkeypatch
++):
++    flow = _loaded_order(client, auth_headers, monkeypatch)
++    ticket_id = flow["ticket"]["ticket_id"]
++    order_id = flow["order"]["outbound_order_id"]
++    assert _return(client, auth_headers, order_id, ticket_id).status_code == 200
++    # Remove the return trail so the duplicate check cannot fire first; this
++    # isolates the "ticket is not OUTBOUND" gate from "already returned".
++    _execute(
++        "DELETE FROM shipyard_outbound_returns WHERE outbound_order_id = %s",
++        (order_id,),
++    )
++    _execute(
++        "DELETE FROM shipyard_stock_ledger"
++        " WHERE ticket_id = %s AND source_type = 'RETURN'",
++        (ticket_id,),
++    )
++    assert _ticket_row(ticket_id)[0] == "IN_STOCK"
++
++    response = _return(client, auth_headers, order_id, ticket_id)
++
++    assert response.status_code == 409, response.get_json()
++    body = response.get_json()
++    assert body["error"] == "outbound_state_conflict"
++    assert body["message"] == "只有已出库的票货可以退回入库"
++    assert body["ticket_status"] == "IN_STOCK"
++    assert _return_rows(order_id) == []
++
++
++def test_return_refuses_a_quantity_that_would_exceed_received(
++    client, auth_headers, monkeypatch
++):
++    flow = _loaded_order(client, auth_headers, monkeypatch)
++    ticket_id = flow["ticket"]["ticket_id"]
++    _execute(
++        "UPDATE shipyard_cargo_tickets SET received_quantity = 2"
++        " WHERE ticket_id = %s",
++        (ticket_id,),
++    )
++    ledger_before = _ledger_rows(ticket_id)
++    ticket_before = _ticket_row(ticket_id)
++
++    response = _return(
++        client,
++        auth_headers,
++        flow["order"]["outbound_order_id"],
++        ticket_id,
++    )
++
++    assert response.status_code == 409, response.get_json()
++    body = response.get_json()
++    assert body["error"] == "outbound_state_conflict"
++    assert body["message"] == "退回后库存超过收货数量"
++    assert body["quantity"] == "4.000"
++    assert body["received_quantity"] == "2.000"
++    assert _ledger_rows(ticket_id) == ledger_before
++    assert _ticket_row(ticket_id) == ticket_before
++    assert _return_rows(flow["order"]["outbound_order_id"]) == []
++
++
++# --- idempotency ----------------------------------------------------------
++
++
++def test_replaying_the_idempotency_key_returns_the_same_record(
++    client, auth_headers, monkeypatch
++):
++    flow = _loaded_order(client, auth_headers, monkeypatch)
++    order_id = flow["order"]["outbound_order_id"]
++    ticket_id = flow["ticket"]["ticket_id"]
++    key = f"return-{uuid.uuid4()}"
++
++    first = _return(client, auth_headers, order_id, ticket_id, key=key)
++    assert first.status_code == 200, first.get_json()
++    replay = _return(client, auth_headers, order_id, ticket_id, key=key)
++
++    assert replay.status_code == 200, replay.get_json()
++    assert replay.get_json()["return"] == first.get_json()["return"]
++    assert len(_return_rows(order_id)) == 1
++    assert len(_ledger_rows(ticket_id)) == 3
++    assert len(_audit_rows()) == 1
++
++    # The replay still answers with the original record after the order moved
++    # on: idempotency comes before the LOADED gate.
++    unload = client.post(
++        UNLOAD_URL.format(order_id=order_id),
++        json={"reason": "车又走了"},
++        headers=auth_headers,
++    )
++    assert unload.status_code == 200, unload.get_json()
++    assert unload.get_json()["order"]["status"] == "OUTBOUND"
++    replay_after_unload = _return(
++        client, auth_headers, order_id, ticket_id, key=key
++    )
++    assert replay_after_unload.status_code == 200, replay_after_unload.get_json()
++    assert (
++        replay_after_unload.get_json()["return"]
++        == first.get_json()["return"]
++    )
++    assert len(_return_rows(order_id)) == 1
++
++
++def test_the_same_key_cannot_be_reused_for_another_ticket(
++    client, auth_headers, monkeypatch
++):
++    first = _loaded_order(client, auth_headers, monkeypatch)
++    second = _loaded_order(client, auth_headers, monkeypatch)
++    key = f"return-{uuid.uuid4()}"
++    assert (
++        _return(
++            client,
++            auth_headers,
++            first["order"]["outbound_order_id"],
++            first["ticket"]["ticket_id"],
++            key=key,
++        ).status_code
++        == 200
++    )
++
++    response = _return(
++        client,
++        auth_headers,
++        first["order"]["outbound_order_id"],
++        second["ticket"]["ticket_id"],
++        key=key,
++    )
++
++    assert response.status_code == 409, response.get_json()
++    body = response.get_json()
++    assert body["error"] == "outbound_return_key_conflict"
++    assert body["ticket_id"] == first["ticket"]["ticket_id"]
++    assert _ticket_row(second["ticket"]["ticket_id"])[0] == "OUTBOUND"
++
++
++# --- access control and validation ---------------------------------------
++
++
++def test_return_is_scoped_to_the_order_warehouse_and_role(
++    client, auth_headers, monkeypatch
++):
++    flow = _loaded_order(client, auth_headers, monkeypatch)
++    order_id = flow["order"]["outbound_order_id"]
++    ticket_id = flow["ticket"]["ticket_id"]
++
++    other_warehouse_user = _create_role_user(
++        client,
++        auth_headers,
++        role="SHIPYARD_MANAGER",
++        page_keys=["shipyard-outbound"],
++        warehouse_ids=[2],
++    )
++    denied = _return(client, other_warehouse_user, order_id, ticket_id)
++    assert denied.status_code == 403, denied.get_json()
++    assert denied.get_json()["error"] == "Access denied for this warehouse"
++
++    receiver = _create_role_user(
++        client,
++        auth_headers,
++        role="RECEIVER",
++        page_keys=["shipyard-outbound"],
++        warehouse_ids=[1],
++    )
++    forbidden = _return(client, receiver, order_id, ticket_id)
++    assert forbidden.status_code == 403, forbidden.get_json()
++    assert forbidden.get_json()["error"] == "role_forbidden"
++
++    outbound_operator = _create_role_user(
++        client,
++        auth_headers,
++        role="OUTBOUND",
++        page_keys=["shipyard-outbound"],
++        warehouse_ids=[1],
++    )
++    mobile_forbidden = _return(client, outbound_operator, order_id, ticket_id)
++    assert mobile_forbidden.status_code == 403, mobile_forbidden.get_json()
++    assert mobile_forbidden.get_json()["error"] == "role_forbidden"
++
++    unknown = _return(client, auth_headers, uuid.uuid4(), ticket_id)
++    assert unknown.status_code == 404, unknown.get_json()
++    assert unknown.get_json()["error"] == "outbound_order_not_found"
++
++    unknown_ticket = _return(client, auth_headers, order_id, uuid.uuid4())
++    assert unknown_ticket.status_code == 404, unknown_ticket.get_json()
++    assert unknown_ticket.get_json()["error"] == "ticket_not_found"
++
++    assert _return_rows(order_id) == []
++    assert _ticket_row(ticket_id)[0] == "OUTBOUND"
++
++
++def _login(client, username, password):
++    response = client.post(
++        "/api/auth/login",
++        json={"username": username, "password": password},
++    )
++    assert response.status_code == 200, response.get_json()
++    return {"Authorization": f"Bearer {response.get_json()['token']}"}
++
++
++def _create_role_user(client, admin_headers, *, role, page_keys, warehouse_ids):
++    username = f"ret-{uuid.uuid4().hex[:12]}"
++    password = "RoleDemo2026!"
++    created = client.post(
++        "/api/admin/users",
++        json={
++            "username": username,
++            "password": password,
++            "full_name": f"{role} return",
++            "role": role,
++            "warehouse_ids": warehouse_ids,
++        },
++        headers=admin_headers,
++    )
++    assert created.status_code == 201, created.get_json()
++    permissions = client.put(
++        f"/api/admin/users/{created.get_json()['user_id']}/permissions",
++        json={"page_keys": page_keys},
++        headers=admin_headers,
++    )
++    assert permissions.status_code == 200, permissions.get_json()
++    return _login(client, username, password)
++
++
++@pytest.mark.parametrize(
++    "body",
++    [
++        {"ticket_id": "ticket", "reason": "ok", "idempotency_key": "k" * 8},
++        {"reason": "ok", "idempotency_key": "k" * 8},
++        {"ticket_id": "00000000-0000-0000-0000-000000000001", "reason": "   ",
++         "idempotency_key": "k" * 8},
++        {"ticket_id": "00000000-0000-0000-0000-000000000001",
++         "reason": "x" * 501, "idempotency_key": "k" * 8},
++        {"ticket_id": "00000000-0000-0000-0000-000000000001", "reason": "ok",
++         "idempotency_key": "short"},
++        {"ticket_id": "00000000-0000-0000-0000-000000000001", "reason": "ok",
++         "idempotency_key": "k" * 8, "extra": True},
++    ],
++)
++def test_return_validates_the_body(client, auth_headers, body):
++    # Body validation runs before the service, so no real order is needed.
++    response = client.post(
++        RETURNS_URL.format(order_id=uuid.uuid4()),
++        json=body,
++        headers=auth_headers,
++    )
++
++    assert response.status_code == 400, response.get_json()
++    assert response.get_json()["error"] == "validation_error"
++    assert _scalar("SELECT COUNT(*) FROM shipyard_outbound_returns") == 0
++
++
++# --- order detail and the next outbound ----------------------------------
++
++
++def test_detail_payload_lists_the_return_and_marks_the_ticket(
++    client, auth_headers, monkeypatch
++):
++    flow = _loaded_order(client, auth_headers, monkeypatch)
++    order_id = flow["order"]["outbound_order_id"]
++    ticket_id = flow["ticket"]["ticket_id"]
++
++    before = client.get(ORDERS_URL.format(order_id=order_id), headers=auth_headers)
++    assert before.status_code == 200, before.get_json()
++    before_body = before.get_json()
++    assert set(before_body) == {"order", "lines", "tasks", "returns", "summary"}
++    assert before_body["returns"] == []
++    before_line = before_body["lines"][0]
++    before_task = before_body["tasks"][0]
++    assert before_line["returned"] is False
++    assert before_task["returned"] is False
++
++    assert _return(client, auth_headers, order_id, ticket_id).status_code == 200
++
++    after = client.get(ORDERS_URL.format(order_id=order_id), headers=auth_headers)
++    assert after.status_code == 200, after.get_json()
++    after_body = after.get_json()
++    assert set(after_body) == set(before_body)
++    returns = after_body["returns"]
++    assert len(returns) == 1
++    assert set(returns[0]) == {
++        "return_id",
++        "ticket_id",
++        "ticket_no",
++        "quantity",
++        "reason",
++        "returned_by",
++        "created_at",
++    }
++    assert returns[0]["ticket_id"] == ticket_id
++    assert returns[0]["ticket_no"] == flow["ticket"]["ticket_no"]
++    assert returns[0]["quantity"] == "4.000"
++    assert returns[0]["reason"] == "装错船，退回仓库"
++    assert returns[0]["returned_by"] == "admin"
++
++    after_line = after_body["lines"][0]
++    after_task = after_body["tasks"][0]
++    assert after_line["returned"] is True
++    assert after_task["returned"] is True
++    # Existing keys are neither removed nor renamed; only the flag flips.
++    assert set(after_line) == set(before_line)
++    assert set(after_task) == set(before_task)
++    assert set(after_body["order"]) == set(before_body["order"])
++    assert after_body["summary"] == before_body["summary"]
++
++
++def test_a_returned_ticket_is_in_stock_but_reallocation_is_still_blocked(
++    client, auth_headers, monkeypatch
++):
++    """Pin the D-27 side effect the task book asks about.
++
++    The return only moves the ticket: the old outbound task and the pallet rows
++    stay as they are, so the normal allocation query (which excludes tickets
++    that already have a task) does not pick the ticket up again. Re-outbounding
++    the same ticket therefore needs a decision the task book does not make; the
++    report raises it instead of guessing.
++    """
++    flow = _loaded_order(client, auth_headers, monkeypatch)
++    order_id = flow["order"]["outbound_order_id"]
++    ticket_id = flow["ticket"]["ticket_id"]
++    assert _return(client, auth_headers, order_id, ticket_id).status_code == 200
++
++    preview = upload_outbound_manifest(
++        client,
++        auth_headers,
++        outbound_manifest_bytes(
++            ship_no=flow["ship_no"],
++            factory_shipment_no=f"CX-RET-{uuid.uuid4().hex[:8]}",
++            material_code="MAT-REV",
++            item_name="船用支架",
++            item_spec="S-REV",
++            demand_quantity=4,
++        ),
++        file_name=f"outbound-return-{uuid.uuid4().hex}.xlsx",
++    )
++    assert preview.status_code == 201, preview.get_json()
++    manifest_id = preview.get_json()["manifest"]["manifest_id"]
++    confirmed = client.post(
++        f"/api/shipyard/outbound/formal-manifests/{manifest_id}/confirm",
++        json={},
++        headers=auth_headers,
++    )
++
++    assert confirmed.status_code == 200, confirmed.get_json()
++    new_order = confirmed.get_json()
++    assert new_order["order"]["outbound_order_id"] != order_id
++    assert new_order["tasks"] == []
++    assert new_order["lines"][0]["status"] == "SHORTAGE"
++    # The stock is back and stays back; the old task and pallets are untouched.
++    assert _ticket_row(ticket_id)[:3] == ("IN_STOCK", 4, 4)
++    assert [row[1] for row in _task_rows(order_id)] == ["OUTBOUND"]
++    assert _pallets(ticket_id) == [("OUTBOUND", 2)]
+diff --git a/db/migrations/102_shipyard_outbound_returns.sql b/db/migrations/102_shipyard_outbound_returns.sql
+new file mode 100644
+index 0000000..a0d0a6a
+--- /dev/null
++++ b/db/migrations/102_shipyard_outbound_returns.sql
+@@ -0,0 +1,53 @@
++-- 102: returns to stock (退回入库, B53 / D-27). A loaded outbound order may take
++-- a whole ticket back into the warehouse: the ticket becomes IN_STOCK again and
++-- one positive RETURN ledger row restores its on_hand_quantity. The outbound
++-- order, its loading confirmation, the outbound task and the pallet statuses
++-- are deliberately untouched -- the movement is ticket-level only.
++--
++-- Re-running this migration must be safe (IF NOT EXISTS / DROP ... IF EXISTS).
++
++SET lock_timeout = '5s';
++SET statement_timeout = '120s';
++
++BEGIN;
++
++DO $$
++BEGIN
++    ALTER TABLE shipyard_stock_ledger
++        DROP CONSTRAINT IF EXISTS shipyard_stock_ledger_source_type;
++    ALTER TABLE shipyard_stock_ledger
++        ADD CONSTRAINT shipyard_stock_ledger_source_type
++        CHECK (source_type IN (
++            'RECEIPT', 'OUTBOUND', 'ADJUSTMENT', 'RESTOCK', 'RETURN'
++        ));
++END $$;
++
++CREATE TABLE IF NOT EXISTS shipyard_outbound_returns (
++    return_id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
++    warehouse_id       INT NOT NULL REFERENCES warehouses(warehouse_id),
++    outbound_order_id  UUID NOT NULL
++                           REFERENCES shipyard_outbound_orders(outbound_order_id)
++                           ON DELETE RESTRICT,
++    ticket_id          UUID NOT NULL
++                           REFERENCES shipyard_cargo_tickets(ticket_id)
++                           ON DELETE RESTRICT,
++    quantity           NUMERIC(18,3) NOT NULL,
++    reason             VARCHAR(500) NOT NULL,
++    idempotency_key    VARCHAR(128) NOT NULL,
++    returned_by        VARCHAR(100) NOT NULL,
++    created_at         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
++    -- One return per ticket per order: a second one is a caller mistake, not a
++    -- second movement.
++    CONSTRAINT uq_shipyard_outbound_return_ticket
++        UNIQUE (outbound_order_id, ticket_id),
++    CONSTRAINT uq_shipyard_outbound_return_key
++        UNIQUE (outbound_order_id, idempotency_key),
++    CONSTRAINT shipyard_outbound_return_quantity CHECK (quantity > 0),
++    CONSTRAINT shipyard_outbound_return_reason
++        CHECK (length(btrim(reason)) > 0)
++);
++
++CREATE INDEX IF NOT EXISTS ix_shipyard_outbound_return_warehouse
++    ON shipyard_outbound_returns (warehouse_id, created_at);
++
++COMMIT;
+diff --git a/db/schema.sql b/db/schema.sql
+index bc2cd48..6b175f1 100644
+--- a/db/schema.sql
++++ b/db/schema.sql
+@@ -3193,7 +3193,7 @@ BEGIN
+     ALTER TABLE shipyard_stock_ledger
+         ADD CONSTRAINT shipyard_stock_ledger_source_type
+         CHECK (source_type IN (
+-            'RECEIPT', 'OUTBOUND', 'ADJUSTMENT', 'RESTOCK'
++            'RECEIPT', 'OUTBOUND', 'ADJUSTMENT', 'RESTOCK', 'RETURN'
+         ));
+ END $$;
+ 
+@@ -3402,4 +3402,34 @@ CREATE INDEX IF NOT EXISTS ix_shipyard_outbound_exception_warehouse
+     ON shipyard_outbound_exception_pallets (warehouse_id, created_at);
+ 
+ CREATE INDEX IF NOT EXISTS ix_shipyard_outbound_exception_ticket
+-    ON shipyard_outbound_exception_pallets (ticket_id);
+\ No newline at end of file
++    ON shipyard_outbound_exception_pallets (ticket_id);
++
++-- mig 102: returns to stock (退回入库, D-27). A loaded order may take a whole
++-- ticket back into the warehouse: the ticket becomes IN_STOCK and one positive
++-- RETURN ledger row restores its on_hand_quantity. The order, its loading
++-- confirmation, the outbound task and the pallet statuses stay untouched.
++CREATE TABLE IF NOT EXISTS shipyard_outbound_returns (
++    return_id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
++    warehouse_id       INT NOT NULL REFERENCES warehouses(warehouse_id),
++    outbound_order_id  UUID NOT NULL
++                           REFERENCES shipyard_outbound_orders(outbound_order_id)
++                           ON DELETE RESTRICT,
++    ticket_id          UUID NOT NULL
++                           REFERENCES shipyard_cargo_tickets(ticket_id)
++                           ON DELETE RESTRICT,
++    quantity           NUMERIC(18,3) NOT NULL,
++    reason             VARCHAR(500) NOT NULL,
++    idempotency_key    VARCHAR(128) NOT NULL,
++    returned_by        VARCHAR(100) NOT NULL,
++    created_at         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
++    CONSTRAINT uq_shipyard_outbound_return_ticket
++        UNIQUE (outbound_order_id, ticket_id),
++    CONSTRAINT uq_shipyard_outbound_return_key
++        UNIQUE (outbound_order_id, idempotency_key),
++    CONSTRAINT shipyard_outbound_return_quantity CHECK (quantity > 0),
++    CONSTRAINT shipyard_outbound_return_reason
++        CHECK (length(btrim(reason)) > 0)
++);
++
++CREATE INDEX IF NOT EXISTS ix_shipyard_outbound_return_warehouse
++    ON shipyard_outbound_returns (warehouse_id, created_at);
+\ No newline at end of file
